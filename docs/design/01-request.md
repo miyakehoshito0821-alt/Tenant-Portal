@@ -232,3 +232,24 @@ journey
 | E2E テスト・CI | この案件では扱わない（要件定義書 §3 Out of Scope） | 与件（お題） | 検証設計、L4 インフラ・実行環境 |
 | 版の方針 | メジャーを指定するのは Tailwind CSS（v4）だけ。それ以外は土台を作る時点の公式ドキュメントで互換性を確かめて最新の安定版を使う。依存が噛み合わなければ、噛み合う中でいちばん新しい組み合わせにして理由を ADR に残す。Next.js と Tailwind CSS は `create-next-app@latest` が入れた版をそのまま使い、土台のタスクで実際の版をこの表に書き、同じコミットで索引 §5 に 1 行足す | 与件（お題） | — |
 | 選定した版（土台作成後に追記） | — （土台作成後に追記） | 土台作成時に選定 | — （正はロックファイル） |
+
+### 実装上の注意（お題）
+
+2026-10-07 に利用者から受け取った「このスタックのハマりどころ」をそのまま写す。土台作成と L4 の各段で読む。
+
+- create-next-app は --eslint を明示して初期化する。指定しないと ESLint が入らず、npm run lint が失敗することがある
+- .eslintrc.json を新しく作らない。create-next-app が生成する eslint.config.mjs（flat config）と競合する。ルールは eslint.config.mjs に追記する
+- TypeScript のスクリプト実行は ts-node ではなく tsx を使う。ts-node は Next.js の moduleResolution: "bundler" と相性が悪い
+- マイグレーションに supabase-js を使わない（raw SQL を実行できない）。pg（node-postgres）で SUPABASE_DB_URL につないで流す
+- スクリプトでは dotenv で .env.local を明示的に読む。.env.local は Next.js の実行時にしか読み込まれない
+- シーダーもマイグレーションと同じく pg（node-postgres）でつなぐ。全行の削除は SQL の DELETE か TRUNCATE で行い、外部キーがあれば子テーブルから消す（まとめて消すなら TRUNCATE … CASCADE）
+- マイグレーションのファイル名の連番（001_ 002_ …）を重複させない。辞書順がそのまま実行順になる
+- 外部キーの順序を守る。クリアは子テーブルから、投入は親テーブルから
+- faker のロケールは日本語に固定する（@faker-js/faker/locale/ja）
+- 自前認証では auth.uid() を使う RLS ポリシーは書けない（auth.uid() は Supabase Auth の利用者 ID）。RLS を使うか、サーバー側で所有者を確認するかをデータモデルの段で決める
+- npm run dev をフォアグラウンドで実行しない（セッションがブロックされる）。バックグラウンドで起動し、curl で応答を確認してから停止する
+- Supabase 無料プランの DB は1プロジェクト 500MB まで
+- SUPABASE_DB_URL は Supabase の Dashboard → Connect → Session pooler の URI を使う
+- Supabase のキーは新しい形式を使う。ブラウザ用は NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY（sb_publishable_…）、サーバー用は SUPABASE_SECRET_KEY（sb_secret_…）。旧形式の anon / service_role キーは使わない。Secret key はブラウザから使うと 401 で拒否されるので、サーバー側（Route Handlers / Server Actions / スクリプト）でだけ使う
+- 接続情報は .env.local に置く。値を設計書・コミット・会話に書かない
+- create-next-app@latest が入れる Tailwind CSS は v4。CSS は @import "tailwindcss"; で読み込み、デザイントークンは src/app/globals.css の @theme ブロックに書く。tailwind.config.ts と @tailwind base / components / utilities は使わない
