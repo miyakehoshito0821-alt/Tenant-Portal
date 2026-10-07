@@ -203,8 +203,32 @@ journey
 
 ### 技術前提（L2 の境界で確認。設計の産物ではなく与件）
 
-L3・L4 の段は L2 のあとに導出する。どの段がどの技術前提を必要とするかもそのときに決まるため、各行はその時点で確認して書き込む。
+2026-10-07、L2 の境界で確認した（お題の与件）。
 
 | 項目 | 内容 | 出どころ | 使う段 |
 |------|------|---------|--------|
+| フロントエンド: フレームワーク / 言語 | Next.js（App Router）/ TypeScript（strict） | 与件（お題） | L3 画面構成 |
+| フロントエンド: CSS の方式 | Tailwind CSS v4。デザイントークンは `src/app/globals.css` の `@theme` ブロックに書き、`tailwind.config.ts` は作らない（v4 を名指しするのは v3 の書き方を使わないため） | 与件（お題） | L3 画面構成（モックの媒体を決める） |
+| フロントエンド: 部品キット | 使わない。Tailwind のユーティリティクラスで自作する | 与件（お題） | L3 画面構成 |
+| フロントエンド: アイコン / フォント | アイコンは絵文字ではなくアイコンライブラリを使う。フォントは `next/font/google` で読み込む | 与件（お題） | L3 画面構成 |
+| フロントエンド: アイコンライブラリ・フォームライブラリの具体名 | 未定 — L3 画面構成で決める | 与件（お題）で決める段を指定 | L3 画面構成 |
+| フロントエンド: クライアント状態 | React の `useState` のみ。状態管理ライブラリは入れない | 与件（お題） | L3 画面構成 |
+| 入出力のバリデーション | Zod | 与件（お題） | L4 API・IPO 契約 |
+| アプリの形と境界 | Next.js の単一アプリ（`backend/`・`frontend/` に分けない）。サーバー側は Route Handlers（`src/app/api/`）と Server Actions（`src/app/actions/`）。OpenAPI からの API クライアント自動生成は行わない | 与件（お題） | L4 API・IPO 契約（変種を決める） |
+| バックエンドの言語 | TypeScript（Next.js と同じ） | 与件（お題） | L4 API・IPO 契約 |
+| 構成の原則 | Presentation（画面・API ルート、`src/app/`）→ services（`src/domain/services/`）→ repositories（`src/domain/repositories/`）の 3 層、依存は一方向。Supabase クライアントの直叩きは禁止し、必ず repository 経由にする | 与件（お題） | L4 API・IPO 契約 |
+| データストア: 種類 / エンジン | リレーショナル / Supabase の PostgreSQL（JSONB・UUID・配列・全文検索を使える） | 与件（お題） | L4 データモデル（変種を決める。エンジンもここから読む） |
+| データストア: 接続 | アプリからは `@supabase/supabase-js`、スクリプトからは `pg`（node-postgres）で `SUPABASE_DB_URL` につなぐ。接続情報は `.env.local` に `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` / `SUPABASE_DB_URL` の 4 つを置く（Git 管理外） | 与件（お題） | L4 データモデル、L4 インフラ・実行環境 |
+| データストア: ファイル保管 | ファイル保管サービスは使わない（Supabase Storage も使わない） | 与件（お題） | L4 回答生成の方式、L4 データモデル |
+| データストア: ORM / マイグレーション / シーダー | ORM は使わず SQL を直接書く。マイグレーションは `db/migrations/` の連番 SQL を名前順に流す自作の仕組み。シーダーのダミーデータは日本語 | 与件（お題） | L4 データモデル |
+| データストア: RLS | `auth.uid()` を使う RLS ポリシーは書けない（Supabase Auth を使わないため）。RLS の扱いはデータモデルで決める | 与件（お題）で決める段を指定 | L4 データモデル |
+| 認証 | 自前で実装する。パスワードはハッシュ化して `users` テーブルに保存する。Supabase Auth は使わない | 与件（お題） | L4 API・IPO 契約、L4 データモデル |
+| 認証: パスワードハッシュのライブラリ / セッション管理の方式 | 未定 — L4 API・IPO 契約で決める | 与件（お題）で決める段を指定 | L4 API・IPO 契約 |
+| LLM（AI API） | アプリから LLM の API を呼ぶ。呼び出しはサーバー側（Route Handlers / Server Actions）だけで、ブラウザからは直接呼ばない。出力は Structured Output（JSON）で受け取り Zod で検証する。API キーは `.env.local` にサーバー専用の環境変数として置き、`NEXT_PUBLIC_` を付けない | 与件（お題） | L4 回答生成の方式、L4 API・IPO 契約 |
+| LLM: API 名 / モデル名 | 未定 — L4 回答生成の方式で決める（お題の技術スタック表の記載を、その段に入るときに利用者から受け取る） | 与件（お題）の表に従う | L4 回答生成の方式 |
+| 実行場所 | 開発中はローカル（`http://localhost:3000`）。デプロイ先はアプリが Vercel、DB が Supabase（Build の最後に公開 URL で動作を確認する）。設定はそれぞれの管理画面で行う。Docker は使わない | 与件（お題） | L4 インフラ・実行環境（引き継ぐ） |
+| ランタイム / パッケージマネージャ | Node.js の現行の LTS（Next.js が対応している版）/ npm に固定 | 与件（お題） | L4 インフラ・実行環境 |
+| テスト・品質チェック | テストは Vitest（環境 jsdom）、コンポーネントテストは React Testing Library。E2E テストは書かない。Lint は ESLint（flat config、プロジェクト初期化の時点で入れる）、整形は Prettier、型チェックは tsc | 与件（お題） | 検証設計 |
+| E2E テスト・CI | この案件では扱わない（要件定義書 §3 Out of Scope） | 与件（お題） | 検証設計、L4 インフラ・実行環境 |
+| 版の方針 | メジャーを指定するのは Tailwind CSS（v4）だけ。それ以外は土台を作る時点の公式ドキュメントで互換性を確かめて最新の安定版を使う。依存が噛み合わなければ、噛み合う中でいちばん新しい組み合わせにして理由を ADR に残す。Next.js と Tailwind CSS は `create-next-app@latest` が入れた版をそのまま使い、土台のタスクで実際の版をこの表に書き、同じコミットで索引 §5 に 1 行足す | 与件（お題） | — |
 | 選定した版（土台作成後に追記） | — （土台作成後に追記） | 土台作成時に選定 | — （正はロックファイル） |
