@@ -240,3 +240,48 @@ describe("TC-67 データベースの制約: T-01 properties / T-02 tenants", ()
     ).rejects.toThrow(/foreign key/);
   });
 });
+
+describe("TC-67 データベースの制約: T-05 tenant_sessions", () => {
+  async function tenantId(): Promise<string> {
+    const p = await client.query<{ id: string }>(
+      `insert into properties (name, emergency_name, emergency_tel, office_name, office_tel)
+       values ('デモ', '防災', '03-1234-5678', '管理', '03-1234-5679') returning id`,
+    );
+    const t = await client.query<{ id: string }>(
+      "insert into tenants (property_id, name, code_hmac) values ($1, 'テナント', $2) returning id",
+      [p.rows[0].id, "d".repeat(64)],
+    );
+    return t.rows[0].id;
+  }
+
+  it("TC-67 T-05 expires_at が created_at + 90 日でなければ入らない", async () => {
+    const id = await tenantId();
+    await expect(
+      client.query(
+        `insert into tenant_sessions (token_hash, tenant_id, code_version, created_at, expires_at)
+         values ($1, $2, 1, '2026-10-10T00:00:00Z', '2027-01-07T00:00:00Z')`,
+        ["e".repeat(64), id],
+      ),
+    ).rejects.toThrow(/check constraint/);
+  });
+
+  it("TC-67 T-05 expires_at = created_at + 90 日なら入り、token_hash は重複できない", async () => {
+    const id = await tenantId();
+    const insert = () =>
+      client.query(
+        `insert into tenant_sessions (token_hash, tenant_id, code_version, created_at, expires_at)
+         values ($1, $2, 1, '2026-10-10T00:00:00Z', '2027-01-08T00:00:00Z')`,
+        ["e".repeat(64), id],
+      );
+    await insert();
+    await expect(insert()).rejects.toThrow(/duplicate key/);
+  });
+
+  it("TC-67 T-06 fail_count が負なら入らない", async () => {
+    await expect(
+      client.query(
+        "insert into code_attempts (ip, fail_count) values ('203.0.113.1', -1)",
+      ),
+    ).rejects.toThrow(/check constraint/);
+  });
+});

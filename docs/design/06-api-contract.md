@@ -190,14 +190,14 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 | パラメータ | 位置 | 型 | 必須 | 制約 | 意味 | 由来 |
 |-----------|------|-----|------|------|------|------|
 | code | フォーム | string | Yes | 前後の空白とハイフンを除いて 0〜64 文字（それより長ければ E-CODE-INVALID） | テナントコード | S-01.E-07 |
-| （接続元） | ヘッダ `x-forwarded-for` の先頭 | inet | — | Vercel が付ける値 | 接続元の IP アドレス | R-01-3 |
+| （接続元） | ヘッダ `x-forwarded-for` の先頭 | inet | — | Vercel が付ける値。無い・IP アドレスの形でないときは `0.0.0.0` として 1 つの共通の枠で数える（ローカルの開発など。タスク 8 で補足） | 接続元の IP アドレス | R-01-3 |
 
 **Process**
 
 1. T-06 を接続元で読む。locked_until が未来なら E-RATE-LIMITED（`until` = locked_until）
 2. code を大文字にし、ハイフンと空白を除く。空なら手順 4 の「違う」へ
 3. HMAC-SHA256 を計算し、T-02 を code_hmac で探す
-4. 見つからない、T-02.status が inactive、または T-01.status が inactive のとき（R-01-2）: T-06 の fail_count を 1 増やし（無ければ 1 で作る）、last_failed_at を今にする。fail_count が 10 になったら locked_until を今 + 15 分にし、E-RATE-LIMITED。そうでなければ E-CODE-INVALID
+4. 見つからない、T-02.status が inactive、または T-01.status が inactive のとき（R-01-2）: T-06 の fail_count を 1 増やし（無ければ 1 で作る）、last_failed_at を今にする。fail_count が 10 になったら locked_until を今 + 15 分にし、E-RATE-LIMITED。そうでなければ E-CODE-INVALID。受付停止が明けた行（locked_until が過去）で誤ったときは、R-01-3「10 回続けて」に合わせて fail_count を 1 から数え直し、locked_until を空にする（タスク 8 で補足）
 5. T-06 のその接続元の行を消す
 6. ランダムな 32 バイトのトークンを作り、T-05 に（token_hash, tenant_id, code_version = T-02.code_version, expires_at = 今 + 90 日）を書く
 7. Cookie `tp_tenant` を設定し、S-02 へリダイレクトする

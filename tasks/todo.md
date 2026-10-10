@@ -144,16 +144,16 @@
 **触るファイル:** `db/migrations/003_properties_tenants.sql`, `src/domain/tenant-code.ts`, `src/domain/repositories/properties.ts`, `src/domain/repositories/tenants.ts`, `scripts/seed.ts`, テスト 2 本
 **大きさ:** M
 
-### - [ ] タスク 8: テナントコードで入場する（API-01・API-02）
+### - [x] タスク 8: テナントコードで入場する（API-01・API-02）
 
 **説明:** `004_` で T-05 tenant_sessions と T-06 code_attempts を作る。services `getTenantEntry`（API-02）と、Server Action `enterWithTenantCode`（API-01）を作る。Cookie `tp_tenant`（HttpOnly・Secure・SameSite=Lax・Path=/・90 日、中身はランダムな 32 バイトで DB には SHA-256）、接続元ごとの 10 回 / 15 分の受付停止、コードの版と物件・テナントの状態による失効を、API・IPO 契約書のとおりに入れる。時計と乱数は引数で受ける。
 
 **受入基準:**
-- [ ] TC-01〜TC-05 が通る
-- [ ] TC-67 の T-05 の行（expires_at = created_at + 90 日）が通る
+- [x] TC-01〜TC-05 が通る（TC-05 #4 は API-03 が要るのでタスク 13 で確かめる）
+- [x] TC-67 の T-05 の行（expires_at = created_at + 90 日）が通る
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/tenant-entry.test.ts`、時計を固定）
+- [x] `npm run test:integration`（`tests/integration/tenant-entry.test.ts`、時計を固定）
 
 **依存:** タスク 7
 **設計の参照:** F-01, R-01-1〜R-01-5, AC-01-1〜AC-01-5, API-01, API-02, T-05, T-06, API・IPO 契約書「認証」, TC-01〜TC-05, TC-67

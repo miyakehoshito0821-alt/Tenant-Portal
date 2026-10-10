@@ -38,3 +38,24 @@ export async function findTenantByCodeHmac(
       }
     : null;
 }
+
+// API-02 の手順 4。T-05 の tenant_id で T-02 を読む
+export async function findTenantById(id: string): Promise<Tenant | null> {
+  const { data, error } = await db()
+    .from("tenants")
+    .select("id, property_id, name, code_version, status")
+    .eq("id", id)
+    .maybeSingle<TenantRow>();
+  if (error) {
+    throw new Error(`tenants を読めませんでした: ${error.message}`);
+  }
+  return data
+    ? {
+        id: data.id,
+        propertyId: data.property_id,
+        name: data.name,
+        codeVersion: data.code_version,
+        status: data.status,
+      }
+    : null;
+}

@@ -51,7 +51,24 @@ export type RouteErrorBody = { error: { code: ErrorCode; message: string } };
 export const MESSAGES = {
   // API-33 の 503。画面には出ず、読むのは開発者だけ（2026-10-10 タスク 3 で合意）
   "API-33.E-INTERNAL": "データベースに問い合わせられませんでした。",
+  // S-01 テナントコードの入力（画面設計書 S-01 の要素と入力バリデーション）
+  "S-01.E-09":
+    "テナントコードが正しくありません。入居時の書類に記載のコードを確かめてください。",
+  "S-01.E-13":
+    "接続できませんでした。通信状況を確かめて、もう一度お試しください。",
 } as const;
+
+const jstTime = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+// S-01.E-10。{HH:MM} は解除時刻の日本時間
+export function rateLimitedMessage(until: Date): string {
+  return `入力の誤りが続いたため、15 分間は入力を受け付けません。${jstTime.format(until)} 以降にもう一度お試しください。`;
+}
 
 // T-15 に書く種類のコード（データモデル設計書 T-15.code）
 export type RecordedErrorCode =
