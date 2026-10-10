@@ -28,3 +28,13 @@ export function handoffQuery(filters: HandoffFilters): string {
   const query = params.toString();
   return query ? `?${query}` : "";
 }
+
+// S-09 の絞り込み（URL のクエリ）。kinds はカンマ区切りで、省略は 3 つすべて、空文字は 0 件（API-15）
+export type UnansweredFilters = HandoffFilters & { kinds?: string };
+
+export function unansweredQuery(filters: UnansweredFilters): string {
+  const params = new URLSearchParams(handoffQuery(filters));
+  if (filters.kinds !== undefined) params.set("kinds", filters.kinds);
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}

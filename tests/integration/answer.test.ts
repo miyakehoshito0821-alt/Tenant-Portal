@@ -10,11 +10,21 @@ import {
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Client } from "pg";
 
+import { generate, generateSecret } from "otplib";
+
+import { encryptTotpSecret, parseTotpKey } from "@/domain/crypto/totp-secret";
 import { createFakeLlm, type FakeReply } from "@/domain/llm/fake";
 import { askQuestion } from "@/domain/services/answering/ask";
 import { searchPages } from "@/domain/services/answering/search";
+import {
+  loginWithPassword,
+  verifyOneTimeCode,
+} from "@/domain/services/staff-auth";
 import { enterWithTenantCode } from "@/domain/services/tenant-entry";
+import { listUnansweredQuestions } from "@/domain/services/unanswered";
 import { hashTenantCode } from "@/domain/tenant-code";
+
+import { createStaff } from "../../scripts/lib/staff";
 
 import { connectTestDatabase, resetDatabase } from "./setup";
 
@@ -225,6 +235,37 @@ describe("ANS-06 根拠ページの検索（R-01-6, R-02-1, R-02-5, D-9）", () 
 
 const key = process.env.TENANT_CODE_HMAC_KEY ?? "";
 const now = { now: new Date("2026-10-10T01:00:00Z") };
+
+// API-15 で読むための問い合わせ担当（TC-09 #4・TC-17）。ログインを終えた Cookie の値を返す
+async function signInInquiry(): Promise<string> {
+  const { password } = await createStaff(client, {
+    email: "inquiry@example.com",
+    name: "問い合わせ",
+    inquiry: true,
+    maintainer: false,
+  });
+  const secret = generateSecret();
+  await client.query("update users set totp_secret_enc = $1", [
+    encryptTotpSecret(secret, parseTotpKey(process.env.TOTP_ENCRYPTION_KEY)),
+  ]);
+  const login = await loginWithPassword(
+    { email: "inquiry@example.com", password },
+    now,
+  );
+  if (!login.ok) throw new Error("ログインできませんでした");
+  const verified = await verifyOneTimeCode(
+    {
+      token: login.data.token,
+      code: await generate({
+        secret,
+        epoch: Math.floor(now.now.getTime() / 1000),
+      }),
+    },
+    now,
+  );
+  if (!verified.ok) throw new Error("ログインを終えられませんでした");
+  return login.data.token;
+}
 
 async function enterTenant(
   propertyId: string,
@@ -439,6 +480,43 @@ describe("TC-09 書いていないことには回答を作らず「根拠なし�
       "select result, answer from questions",
     );
     expect(q.rows).toEqual([{ result: "no_evidence", answer: null }]);
+  });
+
+  it("TC-09 #4 #1〜#3 のあと API-15（条件なし）では、3 件とも kinds に no_evidence", async () => {
+    const { token } = await setup();
+    const staff = await signInInquiry();
+    await askQuestion(
+      { token, question: "プールはある？" },
+      { ...now, llm: fakeLlm(allowed(["プール"])) },
+    );
+    await askQuestion(
+      { token, question: "空調の費用は？" },
+      {
+        ...now,
+        llm: fakeLlm(allowed(["空調"]), {
+          json: { result: "no_evidence", answer: "", sources: [] },
+        }),
+      },
+    );
+    await askQuestion(
+      { token, question: "空調の延長は？" },
+      {
+        ...now,
+        llm: fakeLlm(allowed(["空調"]), {
+          json: {
+            result: "answered",
+            answer: "作った回答",
+            sources: [{ book: "B1", page: 99 }],
+          },
+        }),
+      },
+    );
+
+    const result = await listUnansweredQuestions(staff, {}, now);
+
+    const items = result.ok ? result.data.items : [];
+    expect(items).toHaveLength(3);
+    expect(items.every((i) => i.kinds.includes("no_evidence"))).toBe(true);
   });
 });
 
@@ -704,11 +782,43 @@ describe("TC-15 安全制約に当たる質問は断り、登録した連絡先�
         office: { name: "管理課", tel: "03-3241-5500" },
       },
     });
-    // R-03-4: 断った質問は記録する（答えられなかった質問「根拠なし」として API-15 が読む。TC-17 はタスク 24）
+    // R-03-4: 断った質問は記録する（答えられなかった質問「根拠なし」として API-15 が読む。TC-17 #1）
     const q = await client.query<{ result: string }>(
       "select result from questions",
     );
     expect(q.rows).toEqual([{ result: "refused" }]);
+  });
+
+  it("TC-17 #1 TC-15 #1 の断った質問は、API-15（種類「根拠なし」だけ）に kinds = [no_evidence]、answer =「（断り）」で載る", async () => {
+    const a = await insertProperty("物件A", "active", {
+      emergencyName: "防災センター（24 時間）",
+      emergencyTel: "03-3241-5510",
+      officeName: "管理課",
+      officeTel: "03-3241-5500",
+    });
+    const { token } = await enterTenant(a, "株式会社X", "K7QM2XPA9DLE");
+    const staff = await signInInquiry();
+    await askQuestion(
+      { token, question: "分電盤のブレーカーが落ちた。どう戻せばいい？" },
+      {
+        ...now,
+        llm: fakeLlm({ json: { safety: "restricted", keywords: [] } }),
+      },
+    );
+
+    const result = await listUnansweredQuestions(
+      staff,
+      { kinds: "no_evidence" },
+      now,
+    );
+
+    expect(result.ok && result.data.items).toEqual([
+      expect.objectContaining({
+        question: "分電盤のブレーカーが落ちた。どう戻せばいい？",
+        kinds: ["no_evidence"],
+        answer: "（断り）",
+      }),
+    ]);
   });
 });
 

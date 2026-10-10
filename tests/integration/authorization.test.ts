@@ -7,12 +7,15 @@ import {
   it,
   vi,
 } from "vitest";
+import { NextRequest } from "next/server";
 import { generate, generateSecret } from "otplib";
 import type { Client } from "pg";
 
+import { GET as getUnansweredCsv } from "@/app/api/unanswered-questions.csv/route";
 import { decideStaffAccess } from "@/app/staff/access";
 import { getHandoff, listHandoffs } from "@/domain/services/handoff-list";
 import { getPropertyOptions } from "@/domain/services/property-options";
+import { listUnansweredQuestions } from "@/domain/services/unanswered";
 import { encryptTotpSecret, parseTotpKey } from "@/domain/crypto/totp-secret";
 import {
   getCurrentStaff,
@@ -201,7 +204,7 @@ describe("職員画面のガード（画面設計書「権限と表示」、API-
 });
 
 describe("TC-27 問い合わせ担当だけが一覧・CSV・テナントを使える", () => {
-  it("TC-27 #1 保守担当だけの職員は API-13・API-14 が E-FORBIDDEN（C.E-12 の文言）。API-15・API-17 はタスク 24・25 で足す", async () => {
+  it("TC-27 #1 保守担当だけの職員は API-13・API-14・API-15 が E-FORBIDDEN（C.E-12 の文言）。API-17 はタスク 25 で足す", async () => {
     const token = await signIn("maintainer@example.com", {
       inquiry: false,
       maintainer: true,
@@ -223,6 +226,25 @@ describe("TC-27 問い合わせ担当だけが一覧・CSV・テナントを使�
         now: new Date(),
       }),
     ).toEqual(forbidden);
+    expect(
+      await listUnansweredQuestions(token, {}, { now: new Date() }),
+    ).toEqual(forbidden);
+  });
+
+  it("TC-27 #2 保守担当だけの職員の GET /api/unanswered-questions.csv は 403 E-FORBIDDEN", async () => {
+    const token = await signIn("maintainer@example.com", {
+      inquiry: false,
+      maintainer: true,
+    });
+
+    const res = await getUnansweredCsv(
+      new NextRequest("http://localhost/api/unanswered-questions.csv", {
+        headers: { cookie: `tp_staff=${token}` },
+      }),
+    );
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).error.code).toBe("E-FORBIDDEN");
   });
 });
 

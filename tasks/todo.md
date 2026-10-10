@@ -448,18 +448,18 @@
 **触るファイル:** `src/domain/services/handoff-list.ts`, `src/app/staff/handoffs/page.tsx`, `src/app/staff/handoffs/[id]/page.tsx`, テスト 3〜4 本
 **大きさ:** M
 
-### - [ ] タスク 24: 答えられなかった質問と CSV（API-15・API-16・S-09）
+### - [x] タスク 24: 答えられなかった質問と CSV（API-15・API-16・S-09）
 
 **持ち越し（タスク 13・16・21 から）:** TC-17 と TC-09 #4（タスク 13）、TC-18 #1 の「API-15 で Q の kinds に unresolved」（タスク 16）、TC-20 #4 の「API-15（種類「引き継がれた」）に Q2〜Q4 が載り、Q1 は載らない」（タスク 21）を、API-15 で一覧を読んで確かめる。
 
 **説明:** services `listUnansweredQuestions`（3 種類、複数の種類はすべて、物件・期間・種類で絞り込み、最大 200 件、試し質問を含めない）と Route Handler `GET /api/unanswered-questions.csv`（件数の上限なし、連絡先なし、Excel で文字化けしない形）、S-09 を作る。
 
 **受入基準:**
-- [ ] TC-28, TC-29, TC-30, TC-27（CSV の部分）と TC-78 #10 が通る
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-09` と一致する
+- [x] TC-28, TC-29, TC-30, TC-27（CSV の部分）と TC-78 #10 が通る（持ち越しの TC-18 #1・TC-20 #4 は `unanswered.test.ts`、TC-09 #4・TC-17 は API-03 を偽物の LLM で通す準備がある `answer.test.ts` で通る）
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-09` と一致する
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/unanswered.test.ts`, `tests/integration/unanswered-csv.test.ts`, `tests/integration/authorization.test.ts`）、`npm run test:unit`（`s09-unanswered.test.tsx`）
+- [x] `npm run test:integration`（`tests/integration/unanswered.test.ts`, `tests/integration/unanswered-csv.test.ts`, `tests/integration/authorization.test.ts`）、`npm run test:unit`（`s09-unanswered.test.tsx`）
 
 **依存:** タスク 20, タスク 21
 **設計の参照:** F-07, R-07-1〜R-07-4, AC-07-1〜AC-07-4, API-15, API-16, S-09, モック `#S-09`, TC-27〜TC-30, TC-78 #10, TC-57（その画面の行）, 見た目の一致 TC-89（タスク 36）

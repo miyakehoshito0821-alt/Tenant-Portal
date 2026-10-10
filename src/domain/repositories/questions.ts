@@ -300,3 +300,90 @@ export async function listQuestionsUntil(
       unresolved: row.unresolved_at !== null,
     }));
 }
+
+export type UnansweredKind = "no_evidence" | "unresolved" | "handed_off";
+
+export type UnansweredRow = {
+  id: string;
+  createdAt: Date;
+  propertyName: string;
+  tenantName: string;
+  body: string;
+  result: "answered" | "no_evidence" | "refused" | "timeout" | "failed";
+  answer: string | null;
+  sources: { bookName: string; page: number }[];
+  unresolved: boolean;
+  handoffId: string | null;
+};
+
+// 種類の条件（API-15 の手順 3）。PostgREST の or の書式
+const KIND_FILTERS: Record<UnansweredKind, string> = {
+  no_evidence: "result.in.(no_evidence,refused)",
+  unresolved: "unresolved_at.not.is.null",
+  handed_off: "handoff_id.not.is.null",
+};
+
+const unansweredRowSchema = z.object({
+  id: z.string(),
+  created_at: z.string(),
+  body: z.string(),
+  result: z.enum(["answered", "no_evidence", "refused", "timeout", "failed"]),
+  answer: z.string().nullable(),
+  sources: z.array(z.object({ book_name: z.string(), page: z.number() })),
+  unresolved_at: z.string().nullable(),
+  handoff_id: z.string().nullable(),
+  conversations: z.object({
+    properties: z.object({ name: z.string() }),
+    tenants: z.object({ name: z.string() }).nullable(),
+  }),
+});
+
+// API-15・API-16 の手順 3。テナントのやりとり（R-07-4）の質問のうち、種類のどれかに当たるものを新しい順に
+// [offset, offset + limit) の範囲で読む。期間は [from, until)。kinds が空なら呼ばない
+export async function listUnansweredRows(input: {
+  kinds: UnansweredKind[];
+  propertyId?: string;
+  from?: Date;
+  until?: Date;
+  offset: number;
+  limit: number;
+}): Promise<UnansweredRow[]> {
+  let query = db()
+    .from("questions")
+    .select(
+      "id, created_at, body, result, answer, sources, unresolved_at, handoff_id, conversations!inner(kind, property_id, properties(name), tenants(name))",
+    )
+    .eq("conversations.kind", "tenant")
+    .or(input.kinds.map((kind) => KIND_FILTERS[kind]).join(","));
+  if (input.propertyId) {
+    query = query.eq("conversations.property_id", input.propertyId);
+  }
+  if (input.from) query = query.gte("created_at", input.from.toISOString());
+  if (input.until) query = query.lt("created_at", input.until.toISOString());
+  // 何回かに分けて読んでも順序がずれないよう、日時が同じなら ID で並べる
+  const { data, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(input.offset, input.offset + input.limit - 1);
+  if (error) {
+    throw new Error(`questions を読めませんでした: ${error.message}`);
+  }
+  return z
+    .array(unansweredRowSchema)
+    .parse(data)
+    .map((row) => ({
+      id: row.id,
+      createdAt: new Date(row.created_at),
+      propertyName: row.conversations.properties.name,
+      tenantName: row.conversations.tenants?.name ?? "",
+      body: row.body,
+      result: row.result,
+      answer: row.answer,
+      sources: row.sources.map((s) => ({
+        bookName: s.book_name,
+        page: s.page,
+      })),
+      unresolved: row.unresolved_at !== null,
+      handoffId: row.handoff_id,
+    }));
+}

@@ -12,3 +12,8 @@ const jst = new Intl.DateTimeFormat("sv-SE", {
 export function formatJstDateTime(date: Date): string {
   return jst.format(date);
 }
+
+// 日本時間の YYYY-MM-DD（API-16 のファイル名）
+export function formatJstDate(date: Date): string {
+  return formatJstDateTime(date).slice(0, 10);
+}
