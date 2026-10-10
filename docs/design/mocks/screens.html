@@ -497,6 +497,11 @@ section.screen.is-active { display: block; }
             </div></fieldset>
           <button class="btn-ghost" id="s09-clear" data-id="S-09.E-08">条件を外す</button>
         </div>
+        <dl class="grid sm:grid-cols-[8rem_1fr] gap-x-3 gap-y-1 text-xs text-fg-muted card p-3" data-id="S-09.E-13" data-f="F-07">
+          <dt class="font-bold">根拠なし</dt><dd>マニュアルに当たる記載が見つからなかった質問と、安全制約で断った質問。回答した時点で自動で付きます。</dd>
+          <dt class="font-bold">解決しなかった</dt><dd>テナントが回答に「解決しなかった」を押した質問。押した時点で自動で付きます。</dd>
+          <dt class="font-bold">引き継がれた</dt><dd>テナントが「管理会社につなぐ」で引き継いだやりとりのうち、上の 2 つに当たる質問。引き継いだ時点で自動で付きます。</dd>
+        </dl>
         <p class="text-sm text-fg-meta" data-st-not="loading error" data-id="S-09.E-09"><span id="s09-count">0</span> 件（新しい順）。行を押すと回答と根拠を表示します。CSV には連絡先を含めません。</p>
         <div class="card overflow-x-auto" data-st="init">
           <table class="list-table" data-id="S-09.E-10" data-f="F-07">
@@ -706,14 +711,14 @@ const HANDOFFS = [
     log: [ { q: '駐輪場の空きはありますか', kind: 'none' } ] },
 ];
 const UNANSWERED = [
-  { at: '2026-10-09 22:16', prop: 'p1', tenant: '株式会社アオバ設計', q: '電気は自分で触らないので、明日の朝に誰か見に来てもらえる？', a: '（回答なし）', src: '', kinds: ['none', 'handoff'] },
-  { at: '2026-10-09 22:14', prop: 'p1', tenant: '株式会社アオバ設計', q: '分電盤のブレーカーが落ちた。どう戻せばいい？', a: '（断り）', src: '', kinds: ['none', 'handoff'] },
+  { at: '2026-10-09 22:16', prop: 'p1', tenant: '株式会社アオバ設計', q: '電気は自分で触らないので、明日の朝に誰か見に来てもらえる？', a: '（回答なし）', src: '', kinds: ['none', 'handoff'], ho: 'h1' },
+  { at: '2026-10-09 22:14', prop: 'p1', tenant: '株式会社アオバ設計', q: '分電盤のブレーカーが落ちた。どう戻せばいい？', a: '（断り）', src: '', kinds: ['none', 'handoff'], ho: 'h1' },
   { at: '2026-10-09 11:40', prop: 'p1', tenant: 'みなと会計事務所', q: '来客用の駐車場はありますか', a: '（回答なし）', src: '', kinds: ['none'] },
-  { at: '2026-10-08 13:58', prop: 'p2', tenant: '株式会社ミライ精工', q: '会議室の予約はどこからできますか', a: '共用会議室は、利用日の 3 営業日前までに中央管理室へ申込書を提出して予約します。', src: '館内ルール p.5', kinds: ['unresolved', 'handoff'] },
+  { at: '2026-10-08 13:58', prop: 'p2', tenant: '株式会社ミライ精工', q: '会議室の予約はどこからできますか', a: '共用会議室は、利用日の 3 営業日前までに中央管理室へ申込書を提出して予約します。', src: '館内ルール p.5', kinds: ['unresolved', 'handoff'], ho: 'h2' },
   { at: '2026-10-07 19:05', prop: 'p2', tenant: 'カフェ・ソレイユ 西口店', q: '油の廃棄はどうすればいい？', a: '厨房の廃油は、指定の回収業者が毎週火曜に回収します。', src: 'テナントマニュアル p.41', kinds: ['unresolved'] },
   { at: '2026-10-06 09:12', prop: 'p3', tenant: '港南ロジスティクス株式会社', q: '大型トラックは何トンまで搬入口に入れますか', a: '（回答なし）', src: '', kinds: ['none'] },
   { at: '2026-10-03 16:45', prop: 'p1', tenant: 'ライフリンク株式会社', q: '消火器の使い方を社員に教えたい', a: '（断り）', src: '', kinds: ['none'] },
-  { at: '2025-09-30 10:18', prop: 'p4', tenant: '株式会社オオミヤ印刷', q: '駐輪場の空きはありますか', a: '（回答なし）', src: '', kinds: ['none', 'handoff'] },
+  { at: '2025-09-30 10:18', prop: 'p4', tenant: '株式会社オオミヤ印刷', q: '駐輪場の空きはありますか', a: '（回答なし）', src: '', kinds: ['none', 'handoff'], ho: 'h3' },
 ];
 const USERS = {
   tenant:  { label: 'テナント担当者（U-01）', sub: '株式会社アオバ設計' },
@@ -902,6 +907,19 @@ function showPending(sel, scr) {
 function showError(sel, scr) {
   $(sel).insertAdjacentHTML('beforeend', `<div class="notice notice-error" data-id="${scr === 'S-13' ? 'S-13.E-14' : 'S-02.E-21'}"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><div><p>回答を取得できませんでした。通信状況を確かめて、もう一度送ってください。</p><button type="button" class="btn-secondary btn-sm mt-2" data-retry="${scr}"><i data-lucide="refresh-cw" class="size-4"></i>もう一度送る</button></div></div>`); icons();
 }
+/* 答えられなかった質問への記録（Q1: 根拠なし・断った・解決しなかった質問だけが対象） */
+let minute = 20;
+function stamp() { return '2026-10-10 21:' + String(minute++).padStart(2, '0'); }
+function registerUA(r) {
+  const kind = (r.kind === 'none' || r.kind === 'refusal') ? 'none' : (r.kind === 'answer' && r.unresolved) ? 'unresolved' : null;
+  if (!kind) return null;
+  if (!r.ua) {
+    r.ua = { at: stamp(), prop: 'p1', tenant: '株式会社アオバ設計', q: r.q, a: r.kind === 'refusal' ? '（断り）' : r.kind === 'none' ? '（回答なし）' : r.a.replace(/<[^>]+>/g, ''), src: (r.src || []).map(([b, p]) => `${b} p.${p}`).join('、'), kinds: [] };
+    UNANSWERED.unshift(r.ua);
+  }
+  if (!r.ua.kinds.includes(kind)) r.ua.kinds.push(kind);
+  return r.ua;
+}
 function clearChat() { app.chat = []; app.handedOff = false; renderChat('#s02-log', 'S-02', []); }
 function seedChat() {
   app.handedOff = false;
@@ -929,6 +947,7 @@ function ask(scr, q) {
   window.scrollTo(0, document.body.scrollHeight);
   setTimeout(() => {
     list[list.length - 1] = { q, ...respond(q, last && last.topic) };
+    if (scr === 'S-02') registerUA(list[list.length - 1]);
     renderChat(sel, scr, list);
     $(sel).lastElementChild.scrollIntoView({ block: 'nearest' });
   }, 1200);
@@ -943,7 +962,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-src]');
   if (t) { const [b, p] = t.dataset.src.split('|'); openPage(b, p); return; }
   const u = e.target.closest('[data-unresolved]');
-  if (u) { app.chat[+u.dataset.unresolved].unresolved = true; renderChat('#s02-log', 'S-02', app.chat); return; }
+  if (u) { const it = app.chat[+u.dataset.unresolved]; it.unresolved = true; registerUA(it); renderChat('#s02-log', 'S-02', app.chat); return; }
   if (e.target.closest('[data-handoff]')) { openHandoff(); return; }
   const r = e.target.closest('[data-retry]');
   if (r) { const scr = r.dataset.retry; r.closest('.notice').remove(); const list = scr === 'S-13' ? trialChat : app.chat; const lastQ = list.length ? list[list.length - 1].q : '平日の夜に空調を延長したい'; ask(scr, lastQ); return; }
@@ -982,8 +1001,10 @@ $('#s04-form').addEventListener('submit', e => {
   setState('S-04', 'loading');
   setTimeout(() => {
     app.handedOff = true;
+    const hid = 'h' + Date.now(), hat = stamp();
+    app.chat.filter(r => r.q).forEach(r => { const row = registerUA(r); if (row) { if (!row.kinds.includes('handoff')) row.kinds.push('handoff'); row.ho = hid; } });
     app.chat.push({ kind: 'done', ...v });
-    HANDOFFS.unshift({ id: 'h' + Date.now(), at: '2026-10-10 21:30', prop: 'p1', tenant: '株式会社アオバ設計', name: v.name, dept: $('#s04-dept').value, tel: v.tel, mail: v.mail, how: v.how, log: app.chat.filter(r => r.q).map(r => ({ ...r })) });
+    HANDOFFS.unshift({ id: hid, at: hat, prop: 'p1', tenant: '株式会社アオバ設計', name: v.name, dept: $('#s04-dept').value, tel: v.tel, mail: v.mail, how: v.how, log: app.chat.filter(r => r.q).map(r => ({ ...r })) });
     renderChat('#s02-log', 'S-02', app.chat);
     closeOverlay();
     setTimeout(() => $('#s02-log').lastElementChild.scrollIntoView({ block: 'center' }), 50);
@@ -1048,7 +1069,8 @@ function renderUnanswered() {
   fillPropSelects();
   const rows = filteredUnanswered();
   $('#s09-count').textContent = rows.length;
-  $('#s09-rows').innerHTML = rows.map((u, i) => `<tr class="clickable" data-expand="${i}" tabindex="0"><td class="whitespace-nowrap">${u.at}</td><td>${esc(propName(u.prop))}</td><td>${esc(u.tenant)}</td><td>${esc(u.q)}</td><td><div class="flex flex-wrap gap-1">${u.kinds.map(k => `<span class="badge ${k === 'handoff' ? 'badge-ok' : 'badge-busy'}">${KIND_LABEL[k]}</span>`).join('')}</div></td></tr><tr hidden data-expanded="${i}"><td></td><td colspan="4" class="bg-main-100"><p class="text-xs text-fg-meta">回答</p><p>${esc(u.a)}</p><p class="text-xs text-fg-meta mt-2">根拠</p><p>${esc(u.src || '—')}</p></td></tr>`).join('');
+  $('#s09-rows').innerHTML = rows.map((u, i) => `<tr class="clickable" data-expand="${i}" tabindex="0"><td class="whitespace-nowrap">${u.at}</td><td>${esc(propName(u.prop))}</td><td>${esc(u.tenant)}</td><td>${esc(u.q)}</td><td><div class="flex flex-wrap gap-1">${u.kinds.map(k => `<span class="badge ${k === 'handoff' ? 'badge-ok' : 'badge-busy'}">${KIND_LABEL[k]}</span>`).join('')}</div></td></tr><tr hidden data-expanded="${i}"><td></td><td colspan="4" class="bg-main-100"><p class="text-xs text-fg-meta">回答</p><p>${esc(u.a)}</p><p class="text-xs text-fg-meta mt-2">根拠</p><p>${esc(u.src || '—')}</p>${u.ho ? `<a class="btn-ghost mt-2 -ml-2" href="#S-08" data-open-handoff="${u.ho}" data-id="S-09.E-14" data-f="F-06"><i data-lucide="chevron-right" class="size-4"></i>引き継ぎの詳細を見る</a>` : ''}</td></tr>`).join('');
+  icons();
   const st = $('#S-09').dataset.state;
   if (st === 'init' || st === 'empty') setState('S-09', rows.length ? 'init' : 'empty');
 }
