@@ -13,6 +13,7 @@ export type StaffSession = {
   createdAt: Date;
   authenticatedAt: Date | null;
   lastActiveAt: Date;
+  pendingTotpSecretEnc: string | null;
 };
 
 const sessionRowSchema = z.object({
@@ -22,6 +23,7 @@ const sessionRowSchema = z.object({
   created_at: z.string(),
   authenticated_at: z.string().nullable(),
   last_active_at: z.string(),
+  pending_totp_secret_enc: z.string().nullable(),
 });
 
 // API-08 の手順 4。パスワードを確かめた段階（pending_mfa）で作る
@@ -49,7 +51,9 @@ export async function findStaffSessionByTokenHash(
 ): Promise<StaffSession | null> {
   const { data, error } = await db()
     .from("staff_sessions")
-    .select("id, user_id, stage, created_at, authenticated_at, last_active_at")
+    .select(
+      "id, user_id, stage, created_at, authenticated_at, last_active_at, pending_totp_secret_enc",
+    )
     .eq("token_hash", tokenHash)
     .maybeSingle();
   if (error) {
@@ -66,6 +70,7 @@ export async function findStaffSessionByTokenHash(
       ? new Date(row.authenticated_at)
       : null,
     lastActiveAt: new Date(row.last_active_at),
+    pendingTotpSecretEnc: row.pending_totp_secret_enc,
   };
 }
 
@@ -114,4 +119,36 @@ export async function deleteStaffSessionByTokenHash(
   if (error) {
     throw new Error(`staff_sessions を消せませんでした: ${error.message}`);
   }
+}
+
+// API-10 の手順 2。表示中の鍵がまだ無いときだけ書く（同時に開いても最初の鍵が残る）
+export async function setPendingTotpSecret(
+  id: string,
+  secretEnc: string,
+): Promise<void> {
+  const { error } = await db()
+    .from("staff_sessions")
+    .update({ pending_totp_secret_enc: secretEnc })
+    .eq("id", id)
+    .eq("stage", "pending_mfa")
+    .is("pending_totp_secret_enc", null);
+  if (error) {
+    throw new Error(`staff_sessions を更新できませんでした: ${error.message}`);
+  }
+}
+
+// API-11 の手順 4。T-03 と T-04 を 1 つのトランザクションで更新する（010 の confirm_totp_enrollment）。
+// コード待ちで表示中の鍵があるセッションでなければ false
+export async function confirmTotpEnrollmentInDb(
+  id: string,
+  now: Date,
+): Promise<boolean> {
+  const { data, error } = await db().rpc("confirm_totp_enrollment", {
+    p_session_id: id,
+    p_now: now.toISOString(),
+  });
+  if (error) {
+    throw new Error(`認証アプリの登録を確定できませんでした: ${error.message}`);
+  }
+  return z.boolean().parse(data);
 }

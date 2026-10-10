@@ -100,3 +100,16 @@ export async function resetLoginFailures(
     throw new Error(`users を更新できませんでした: ${error.message}`);
   }
 }
+
+// API-10 の手順 3。otpauth URI のアカウント名に使う
+export async function findUserEmail(id: string): Promise<string | null> {
+  const { data, error } = await db()
+    .from("users")
+    .select("email")
+    .eq("id", id)
+    .maybeSingle<{ email: string }>();
+  if (error) {
+    throw new Error(`users を読めませんでした: ${error.message}`);
+  }
+  return data?.email ?? null;
+}

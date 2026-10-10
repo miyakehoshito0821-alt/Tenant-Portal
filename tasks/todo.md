@@ -349,15 +349,15 @@
 **触るファイル:** `src/domain/repositories/staff-sessions.ts`, `src/domain/services/staff-auth.ts`, `src/app/actions/staff-auth.ts`, テスト 2 本
 **大きさ:** M
 
-### - [ ] タスク 19: 認証アプリの登録（API-10・API-11）
+### - [x] タスク 19: 認証アプリの登録（API-10・API-11）
 
 **説明:** services `getTotpEnrollment`（表示中の鍵を返し直す、QR を用意する）と Server Action `confirmTotpEnrollment` を作る。
 
 **受入基準:**
-- [ ] TC-60 が通る
+- [x] TC-60 が通る（#3 の「API-13 は E-UNAUTHENTICATED」は API-13 を作るタスク 23 で確かめる）
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/staff-auth.test.ts`、TOTP の検証器と時計を差し替え）
+- [x] `npm run test:integration`（`tests/integration/staff-auth.test.ts`、TOTP の検証器と時計を差し替え）
 
 **依存:** タスク 18
 **設計の参照:** F-12, R-12-5, AC-12-6, API-10, API-11, T-03, T-04, TC-60
@@ -427,6 +427,8 @@
 **大きさ:** S
 
 ### - [ ] タスク 23: 引き継ぎの一覧と詳細（API-13・API-14・S-07・S-08）
+
+**持ち越し（タスク 19 から）:** TC-60 #3 の「認証アプリの登録を終える前（pending_mfa）の API-13 は E-UNAUTHENTICATED」を確かめる。
 
 **説明:** services `listHandoffs`（新しい順に最大 200 件、物件と期間で絞り込み）と `getHandoff`（その時点までのやりとり、保存期間を過ぎた連絡先は出さない）を作り、S-07・S-08 を作る。S-08 の根拠のタブから S-03 を開く。「対応状況はこのポータルでは管理しない」の一行を出す。
 

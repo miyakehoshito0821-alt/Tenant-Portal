@@ -535,7 +535,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 **Process**
 
 1. Cookie の T-04 を読む。無効なら S-05 へリダイレクト。T-03.totp_secret_enc があれば S-06 へリダイレクト
-2. T-04.pending_totp_secret_enc が空なら、otplib で秘密鍵を作り、`TOTP_ENCRYPTION_KEY` で暗号化して書く
+2. T-04.pending_totp_secret_enc が空なら、otplib で秘密鍵を作り、`TOTP_ENCRYPTION_KEY` で暗号化して書く（空のときだけ書き、書いたあと読み直す。同時に開いても先に書かれた鍵を使う。タスク 19 で補足）
 3. 発行者「テナントポータル」、アカウント名 = 職員のメールアドレスの otpauth URI を作り、QR コード（SVG）にする
 
 **Output**
@@ -567,7 +567,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 1. Cookie の T-04 を読む（API-09 の手順 1 と同じ）。pending_totp_secret_enc が空なら E-UNAUTHENTICATED
 2. T-03.login_locked_until が未来なら E-RATE-LIMITED
 3. pending_totp_secret_enc を復号してコードを照合する。違えば API-08 の手順 3 と同じく数えて E-CREDENTIALS か E-RATE-LIMITED
-4. 1 つのトランザクションで: T-03.totp_secret_enc = その値、login_fail_count = 0。T-04 を stage = active、authenticated_at・last_active_at = 今、pending_totp_secret_enc = NULL
+4. 1 つのトランザクションで: T-03.totp_secret_enc = その値、login_fail_count = 0。T-04 を stage = active、authenticated_at・last_active_at = 今、pending_totp_secret_enc = NULL（supabase-js にトランザクションが無いので DB の関数 `confirm_totp_enrollment`（010）で行う。タスク 19 で補足）
 5. API-09 の手順 5 と同じくリダイレクトする
 
 **Output（成功）**: S-07 / S-11 へのリダイレクト

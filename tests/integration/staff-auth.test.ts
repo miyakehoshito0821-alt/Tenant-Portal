@@ -11,7 +11,11 @@ import { generate, generateSecret } from "otplib";
 import type { Client } from "pg";
 
 import { verifyPassword } from "@/domain/crypto/password";
-import { encryptTotpSecret, parseTotpKey } from "@/domain/crypto/totp-secret";
+import {
+  decryptTotpSecret,
+  encryptTotpSecret,
+  parseTotpKey,
+} from "@/domain/crypto/totp-secret";
 import {
   STAFF_COOKIE,
   getCurrentStaff,
@@ -19,6 +23,10 @@ import {
   logout,
   verifyOneTimeCode,
 } from "@/domain/services/staff-auth";
+import {
+  confirmTotpEnrollment,
+  getTotpEnrollment,
+} from "@/domain/services/totp-enrollment";
 
 import { createStaff, resetStaffPassword } from "../../scripts/lib/staff";
 
@@ -525,5 +533,211 @@ describe("API-30 の補足", () => {
       ok: true,
       data: { status: "none" },
     });
+  });
+});
+
+describe("TC-60 初回ログインで認証アプリを登録する", () => {
+  // 認証アプリ未登録の職員を作り、API-08 を通した Cookie の値を返す
+  async function newcomer(
+    roles: { inquiry: boolean; maintainer: boolean } = {
+      inquiry: true,
+      maintainer: false,
+    },
+  ): Promise<{ token: string; password: string }> {
+    const { password } = await createStaff(client, {
+      email: "new@example.com",
+      name: "新人",
+      ...roles,
+    });
+    const login = await loginWithPassword(
+      { email: "new@example.com", password },
+      { now: at("10:00:00") },
+    );
+    if (!login.ok) throw new Error("ログインできませんでした");
+    expect(login.data.next).toBe("S-14");
+    return { token: login.data.token, password };
+  }
+
+  async function newcomerRow() {
+    const { rows } = await client.query<{
+      totp_secret_enc: string | null;
+      login_fail_count: number;
+    }>(
+      "select totp_secret_enc, login_fail_count from users where email = 'new@example.com'",
+    );
+    return rows[0];
+  }
+
+  async function pendingSecret(): Promise<string | null> {
+    const { rows } = await client.query<{
+      pending_totp_secret_enc: string | null;
+    }>("select pending_totp_secret_enc from staff_sessions");
+    return rows[0]?.pending_totp_secret_enc ?? null;
+  }
+
+  async function ready(token: string, now = at("10:01:00")) {
+    const result = await getTotpEnrollment(token, { now });
+    if (!result.ok || result.data.status !== "ready") {
+      throw new Error("登録の準備ができませんでした");
+    }
+    return result.data;
+  }
+
+  it("TC-60 #2 API-10 を 2 回呼んでも同じ manualKey（4 文字ずつ空白で区切った Base32）。QR コードは SVG。T-04 に暗号化した鍵を持ち、T-03 は空のまま", async () => {
+    const { token } = await newcomer();
+
+    const first = await ready(token);
+    const second = await ready(token, at("10:02:00"));
+
+    expect(first.manualKey).toMatch(/^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$/);
+    expect(second.manualKey).toBe(first.manualKey);
+    expect(first.qrSvg).toMatch(/^<svg[\s\S]*<\/svg>\s*$/);
+    const stored = await pendingSecret();
+    expect(stored).not.toBeNull();
+    expect(stored).not.toContain(first.manualKey.replaceAll(" ", ""));
+    expect(decryptTotpSecret(stored ?? "", key)).toBe(
+      first.manualKey.replaceAll(" ", ""),
+    );
+    expect((await newcomerRow()).totp_secret_enc).toBeNull();
+  });
+
+  it("TC-60 #3 登録を終える前は API-30 が none", async () => {
+    const { token } = await newcomer();
+    await ready(token);
+
+    expect(await getCurrentStaff(token, { now: at("10:02:00") })).toEqual({
+      ok: true,
+      data: { status: "none" },
+    });
+  });
+
+  it("TC-60 #4 違うコードは E-CREDENTIALS と S-14.E-08 の文言で、誤りを 1 回数える", async () => {
+    const { token } = await newcomer();
+    const { manualKey } = await ready(token);
+    const right = await code(manualKey.replaceAll(" ", ""), at("10:02:00"));
+
+    const result = await confirmTotpEnrollment(
+      { token, code: right === "000000" ? "111111" : "000000" },
+      { now: at("10:02:00") },
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "E-CREDENTIALS",
+        message:
+          "コードが正しくありません。アプリに表示されている最新のコードを入力してください",
+      },
+    });
+    expect((await newcomerRow()).login_fail_count).toBe(1);
+    expect((await sessions())[0].stage).toBe("pending_mfa");
+  });
+
+  it("TC-60 #5 正しいコードで S-07 へ。T-03 に暗号化した鍵（manualKey とは違う文字列）、T-04 は active で pending の鍵は消える", async () => {
+    const { token } = await newcomer();
+    const { manualKey } = await ready(token);
+    const secret = manualKey.replaceAll(" ", "");
+    const now = at("10:02:00");
+    await client.query("update users set login_fail_count = 2");
+
+    const result = await confirmTotpEnrollment(
+      { token, code: await code(secret, now) },
+      { now },
+    );
+
+    expect(result).toEqual({ ok: true, data: { next: "S-07" } });
+    const row = await newcomerRow();
+    expect(row.login_fail_count).toBe(0);
+    expect(row.totp_secret_enc).not.toBeNull();
+    expect(row.totp_secret_enc).not.toContain(secret);
+    expect(decryptTotpSecret(row.totp_secret_enc ?? "", key)).toBe(secret);
+    expect(await sessions()).toEqual([
+      { stage: "active", authenticated_at: now, last_active_at: now },
+    ]);
+    expect(await pendingSecret()).toBeNull();
+    const current = await getCurrentStaff(token, { now: at("10:03:00") });
+    expect(current.ok && current.data.status).toBe("active");
+  });
+
+  it("TC-60 #5 保守担当だけの職員は S-11 へ", async () => {
+    const { token } = await newcomer({ inquiry: false, maintainer: true });
+    const { manualKey } = await ready(token);
+    const now = at("10:02:00");
+
+    const result = await confirmTotpEnrollment(
+      { token, code: await code(manualKey.replaceAll(" ", ""), now) },
+      { now },
+    );
+
+    expect(result).toEqual({ ok: true, data: { next: "S-11" } });
+  });
+
+  it("TC-60 #6 登録を終えた職員の次のログインは S-06 へ。API-10 は S-06 へのリダイレクトを返す", async () => {
+    const { token, password } = await newcomer();
+    const { manualKey } = await ready(token);
+    const now = at("10:02:00");
+    await confirmTotpEnrollment(
+      { token, code: await code(manualKey.replaceAll(" ", ""), now) },
+      { now },
+    );
+
+    const next = await loginWithPassword(
+      { email: "new@example.com", password },
+      { now: at("11:00:00") },
+    );
+    if (!next.ok) throw new Error("ログインできませんでした");
+
+    expect(next.data.next).toBe("S-06");
+    expect(
+      await getTotpEnrollment(next.data.token, { now: at("11:00:30") }),
+    ).toEqual({ ok: true, data: { status: "redirect", to: "S-06" } });
+  });
+
+  it("仮のセッションが無い・10 分を過ぎたときは、API-10 は S-05 へのリダイレクト、API-11 は E-UNAUTHENTICATED", async () => {
+    const { token } = await newcomer();
+    const { manualKey } = await ready(token);
+    const later = at("10:10:01");
+
+    expect(await getTotpEnrollment(undefined, { now: later })).toEqual({
+      ok: true,
+      data: { status: "redirect", to: "S-05" },
+    });
+    expect(await getTotpEnrollment(token, { now: later })).toEqual({
+      ok: true,
+      data: { status: "redirect", to: "S-05" },
+    });
+    const result = await confirmTotpEnrollment(
+      { token, code: await code(manualKey.replaceAll(" ", ""), later) },
+      { now: later },
+    );
+    expect(result.ok || result.error.code).toBe("E-UNAUTHENTICATED");
+  });
+
+  it("API-10 を開く前（pending の鍵が無い）の API-11 は E-UNAUTHENTICATED", async () => {
+    const { token } = await newcomer();
+
+    const result = await confirmTotpEnrollment(
+      { token, code: "123456" },
+      { now: at("10:01:00") },
+    );
+
+    expect(result.ok || result.error.code).toBe("E-UNAUTHENTICATED");
+  });
+
+  it("受付停止中は、正しいコードでも E-RATE-LIMITED（S-14.E-12）", async () => {
+    const { token } = await newcomer();
+    const { manualKey } = await ready(token);
+    const now = at("10:02:00");
+    await client.query(
+      "update users set login_locked_until = $1 where email = 'new@example.com'",
+      [at("10:15:00")],
+    );
+
+    const result = await confirmTotpEnrollment(
+      { token, code: await code(manualKey.replaceAll(" ", ""), now) },
+      { now },
+    );
+
+    expect(result.ok || result.error.code).toBe("E-RATE-LIMITED");
   });
 });

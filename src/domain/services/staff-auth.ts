@@ -18,6 +18,7 @@ import {
   findStaffSessionByTokenHash,
   insertStaffSession,
   touchStaffSession,
+  type StaffSession,
 } from "@/domain/repositories/staff-sessions";
 import {
   findUserByEmail,
@@ -63,7 +64,24 @@ function tokenHash(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function rateLimited(until: Date): ActionResult<never> {
+// API-09・API-10・API-11 の手順 1。パスワードを確かめた段階（pending_mfa）で、作成から 10 分以内のセッション。
+// それ以外は null（呼び出し元が E-UNAUTHENTICATED か S-05 へのリダイレクトにする）
+export async function findPendingSession(
+  token: string | undefined,
+  operation: "API-09" | "API-10" | "API-11",
+  now: Date,
+): Promise<StaffSession | null> {
+  const session = token
+    ? await findStaffSessionByTokenHash(tokenHash(token))
+    : null;
+  return session &&
+    staffStageAllows(session.stage, operation) &&
+    now.getTime() - session.createdAt.getTime() <= PENDING_MS
+    ? session
+    : null;
+}
+
+export function rateLimited(until: Date): ActionResult<never> {
   return {
     ok: false,
     error: {
@@ -143,14 +161,8 @@ export async function verifyOneTimeCode(
   const requestId = newRequestId();
   try {
     // 手順 1
-    const session = input.token
-      ? await findStaffSessionByTokenHash(tokenHash(input.token))
-      : null;
-    if (
-      !session ||
-      !staffStageAllows(session.stage, "API-09") ||
-      deps.now.getTime() - session.createdAt.getTime() > PENDING_MS
-    ) {
+    const session = await findPendingSession(input.token, "API-09", deps.now);
+    if (!session) {
       return {
         ok: false,
         error: { code: "E-UNAUTHENTICATED", message: MESSAGES["S-05.E-08"] },
