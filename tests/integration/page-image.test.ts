@@ -11,12 +11,21 @@ import { NextRequest } from "next/server";
 import type { Client } from "pg";
 
 import { GET } from "@/app/api/page-images/[versionId]/[page]/route";
+import { generate, generateSecret } from "otplib";
+
+import { encryptTotpSecret, parseTotpKey } from "@/domain/crypto/totp-secret";
+import {
+  loginWithPassword,
+  verifyOneTimeCode,
+} from "@/domain/services/staff-auth";
 import { enterWithTenantCode } from "@/domain/services/tenant-entry";
 import { hashTenantCode } from "@/domain/tenant-code";
 
+import { createStaff } from "../../scripts/lib/staff";
+
 import { connectTestDatabase, resetDatabase } from "./setup";
 
-// TC-08 根拠のページ画像を開ける（API-05）。#2（問い合わせ担当でログイン）は職員のログイン（タスク 18〜20）で足す
+// TC-08 根拠のページ画像を開ける（API-05）
 let client: Client;
 const key = process.env.TENANT_CODE_HMAC_KEY ?? "";
 const webp = Buffer.from(
@@ -82,14 +91,47 @@ async function enter(propertyId: string, code: string): Promise<string> {
   return entered.data.token;
 }
 
+// 問い合わせ担当でログインを終え、Cookie tp_staff の値を返す
+async function signInInquiry(): Promise<string> {
+  const { password } = await createStaff(client, {
+    email: "sato@example.com",
+    name: "佐藤",
+    inquiry: true,
+    maintainer: false,
+  });
+  const secret = generateSecret();
+  await client.query("update users set totp_secret_enc = $1", [
+    encryptTotpSecret(secret, parseTotpKey(process.env.TOTP_ENCRYPTION_KEY)),
+  ]);
+  const now = new Date();
+  const login = await loginWithPassword(
+    { email: "sato@example.com", password },
+    { now },
+  );
+  if (!login.ok) throw new Error("ログインできませんでした");
+  const verified = await verifyOneTimeCode(
+    {
+      token: login.data.token,
+      code: await generate({
+        secret,
+        epoch: Math.floor(now.getTime() / 1000),
+      }),
+    },
+    { now },
+  );
+  if (!verified.ok) throw new Error("ログインを終えられませんでした");
+  return login.data.token;
+}
+
 async function get(
   versionId: string,
   page: string,
   token?: string,
+  cookieName = "tp_tenant",
 ): Promise<Response> {
   const request = new NextRequest(
     `http://localhost/api/page-images/${versionId}/${page}`,
-    { headers: token ? { cookie: `tp_tenant=${token}` } : {} },
+    { headers: token ? { cookie: `${cookieName}=${token}` } : {} },
   );
   return GET(request, { params: Promise.resolve({ versionId, page }) });
 }
@@ -105,6 +147,35 @@ describe("TC-08 根拠のページ画像を開ける（API-05）", () => {
     expect(res.headers.get("Content-Type")).toBe("image/webp");
     expect(res.headers.get("Cache-Control")).toBe("private, max-age=3600");
     expect(Buffer.from(await res.arrayBuffer()).equals(webp)).toBe(true);
+  });
+
+  it("TC-08 #2 問い合わせ担当でログインしていれば、どの物件の版でも 200", async () => {
+    const { versionId } = await propertyWithPage("物件A");
+    const token = await signInInquiry();
+
+    const res = await get(versionId, "12", token, "tp_staff");
+
+    expect(res.status).toBe(200);
+    expect(Buffer.from(await res.arrayBuffer()).equals(webp)).toBe(true);
+  });
+
+  it("ワンタイムコード待ち（pending_mfa）の職員は 401 E-UNAUTHENTICATED", async () => {
+    const { versionId } = await propertyWithPage("物件A");
+    const { password } = await createStaff(client, {
+      email: "sato@example.com",
+      name: "佐藤",
+      inquiry: true,
+      maintainer: false,
+    });
+    const login = await loginWithPassword(
+      { email: "sato@example.com", password },
+      { now: new Date() },
+    );
+    if (!login.ok) throw new Error("ログインできませんでした");
+
+    const res = await get(versionId, "12", login.data.token, "tp_staff");
+
+    expect(res.status).toBe(401);
   });
 
   it("TC-08 #3 物件 B のテナントは 403 E-FORBIDDEN", async () => {

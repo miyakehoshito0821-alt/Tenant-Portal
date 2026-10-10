@@ -8,9 +8,11 @@ import {
 import { newRequestId } from "@/domain/request-id";
 
 import { recordError } from "./error-events";
+import { getCurrentStaff } from "./staff-auth";
 import { getTenantEntry } from "./tenant-entry";
 
-// API-05 根拠ページ画像の取得。職員（is_inquiry・is_maintainer）の経路は職員のログイン（タスク 18〜20）で足す
+// API-05 根拠ページ画像の取得。テナントは自分の物件の版だけ、職員（どの職員も is_inquiry か is_maintainer を持つ。
+// ck_users_has_role）はすべての物件の版を開ける（S-08・S-13 から）
 
 const pathSchema = z.object({
   versionId: z.uuid(),
@@ -21,27 +23,41 @@ const pathSchema = z.object({
 });
 
 export async function getPageImage(
-  input: { token: string | undefined; versionId: string; page: string },
+  input: {
+    token: string | undefined;
+    staffToken?: string | undefined;
+    versionId: string;
+    page: string;
+  },
   deps: { now: Date },
 ): Promise<ActionResult<{ webp: Buffer }>> {
   const requestId = newRequestId();
   const imageError = MESSAGES["S-03.E-06"];
 
-  // 手順 1
+  // 手順 1。テナントの入場か、職員のログイン。テナントなら物件を覚えておき、手順 3 で確かめる
   const entry = await getTenantEntry(input.token, { now: deps.now });
   if (!entry.ok) {
     return { ok: false, error: { code: "E-INTERNAL", message: imageError } };
   }
-  if (entry.data.status !== "active") {
-    const reason = entry.data.status;
-    return {
-      ok: false,
-      error: {
-        code: "E-UNAUTHENTICATED",
-        message: MESSAGES[reason === "expired" ? "S-01.E-04" : "S-01.E-05"],
-        details: { reason },
-      },
-    };
+  let tenantPropertyId: string | null = null;
+  if (entry.data.status === "active") {
+    tenantPropertyId = entry.data.property.id;
+  } else {
+    const staff = await getCurrentStaff(input.staffToken, { now: deps.now });
+    if (!staff.ok) {
+      return { ok: false, error: { code: "E-INTERNAL", message: imageError } };
+    }
+    if (staff.data.status !== "active") {
+      const reason = entry.data.status;
+      return {
+        ok: false,
+        error: {
+          code: "E-UNAUTHENTICATED",
+          message: MESSAGES[reason === "expired" ? "S-01.E-04" : "S-01.E-05"],
+          details: { reason },
+        },
+      };
+    }
   }
 
   // ID やページ番号の形が違えば、存在を教えずに E-NOT-FOUND（共通の入力規則）
@@ -61,7 +77,7 @@ export async function getPageImage(
       };
     }
     // 手順 3
-    if (version.propertyId !== entry.data.property.id) {
+    if (tenantPropertyId && version.propertyId !== tenantPropertyId) {
       return { ok: false, error: { code: "E-FORBIDDEN", message: imageError } };
     }
     // 手順 4

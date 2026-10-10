@@ -329,7 +329,7 @@
 **触るファイル:** `db/migrations/007_users_staff_sessions.sql`, `src/domain/repositories/users.ts`, `src/domain/crypto/password.ts`, `src/domain/crypto/totp-secret.ts`, `scripts/staff-create.ts`, `scripts/staff-reset-password.ts`, `scripts/staff-reset-totp.ts`, テスト 2 本
 **大きさ:** L（スクリプト 3 本は同じ形）
 
-### - [ ] タスク 18: パスワードとワンタイムコードでのログイン（API-08・API-09・API-12・API-30）
+### - [x] タスク 18: パスワードとワンタイムコードでのログイン（API-08・API-09・API-12・API-30）
 
 **持ち越し（タスク 17 から）:** `src/domain/repositories/users.ts`（T-03 をメールアドレスで読む・誤りの回数を書く）はここで作る（タスク 17 のスクリプトは pg で直接書く）。TC-79 #1 の「初回ログインで S-14 に進む」と #2 の「新しいパスワードでログインでき、古いパスワードは E-CREDENTIALS」を `tests/integration/staff-auth.test.ts` で確かめる。`TOTP_ENCRYPTION_KEY`（`openssl rand -base64 32`）を利用者が `.env.local` に入れる。
 
@@ -338,11 +338,11 @@
 **説明:** Server Action `loginWithPassword`・`verifyOneTimeCode`・`logout` と、services `getCurrentStaff` を作る。Cookie `tp_staff`、pending_mfa の 10 分、無操作 30 分・最長 12 時間、同じメールアドレスで 5 回 / 15 分の受付停止、`otplib` の TOTP（30 秒・6 桁・前後 1 ステップ）を契約どおりに入れる。時計と TOTP の検証器は引数で受ける。
 
 **受入基準:**
-- [ ] TC-55, TC-56, TC-58, TC-59, TC-61, TC-62 が通る
-- [ ] TC-68（pending_mfa で職員の操作を許さない、元に戻す遷移が無い）が通る
+- [x] TC-55, TC-56, TC-58, TC-59, TC-61, TC-62 が通る（タスク 17 から持ち越した TC-79 #1・#2 のログインの部分と、タスク 15 から持ち越した TC-08 #2 も通る）
+- [x] TC-68（pending_mfa で職員の操作を許さない、元に戻す遷移が無い）が通る（#3。#1・#2・#4・#5 は T-01・T-08・T-13・T-02 を扱うタスクで `state-transitions.test.ts` に足す）
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/staff-auth.test.ts`）、`npm run test:unit`（`tests/unit/domain/state-transitions.test.ts`）
+- [x] `npm run test:integration`（`tests/integration/staff-auth.test.ts`）、`npm run test:unit`（`tests/unit/domain/state-transitions.test.ts`）
 
 **依存:** タスク 17
 **設計の参照:** F-12, R-12-2, R-12-4, R-12-7, AC-12-1〜AC-12-5, AC-12-7, API-08, API-09, API-12, API-30, API・IPO 契約書「認証」, TC-55, TC-56, TC-58, TC-59, TC-61, TC-62, TC-68

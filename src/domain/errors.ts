@@ -70,6 +70,14 @@ export const MESSAGES = {
     "ページの画像を表示できませんでした。「やりとりに戻る」を押してから、もう一度開いてください。",
   "S-03.E-07":
     "このページは、マニュアルの差し替えか削除により、表示できなくなりました。いまのマニュアルは「物件とマニュアル」で確かめてください。",
+  // S-05 職員ログイン・S-06 ワンタイムコード（画面設計書 S-05・S-06 の要素と入力バリデーション）
+  "S-05.E-08": "メールアドレスまたはパスワードが正しくありません",
+  "S-05.E-11":
+    "接続できませんでした。通信状況を確かめて、もう一度お試しください。",
+  "S-06.E-05":
+    "ワンタイムコードが正しくありません。認証アプリの最新のコードを入力してください",
+  "S-06.E-08":
+    "接続できませんでした。通信状況を確かめて、もう一度お試しください。",
 } as const;
 
 const jstTime = new Intl.DateTimeFormat("ja-JP", {
@@ -100,4 +108,9 @@ export function summarizeError(error: unknown): string {
         : error.name
       : `Unknown: ${String(error)}`;
   return summary.slice(0, SUMMARY_MAX);
+}
+
+// S-05.E-12・S-06.E-09・S-14.E-12（R-12-7）。{HH:MM} は解除時刻の日本時間
+export function staffLoginLockedMessage(until: Date): string {
+  return `ログインの誤りが続いたため、15 分間はログインできません。${jstTime.format(until)} 以降にもう一度お試しください。`;
 }
