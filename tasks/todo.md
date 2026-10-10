@@ -267,18 +267,18 @@
 **触るファイル:** `src/app/page.tsx`, `src/app/_components/Conversation.tsx`, `src/app/_components/AnswerCard.tsx`, `src/components/IndexTab.tsx`, テスト 2 本
 **大きさ:** M
 
-### - [ ] タスク 15: 根拠ページの画像（API-05・S-03）
+### - [x] タスク 15: 根拠ページの画像（API-05・S-03）
 
 **持ち越し（タスク 14 から）:** S-02.E-12 のインデックスタブを押したら S-03 を開く（AnswerCard の onOpenSource をつなぐ）。
 
 **説明:** Route Handler `GET /api/page-images/{versionId}/{page}` で WebP を返す（テナントは自分の物件だけ、職員は権限で。削除済みの版は E-VERSION-DELETED）。S-03 をモックの `#S-03` どおり、インデックスタブから開くダイアログとして作る。
 
 **受入基準:**
-- [ ] TC-08 と TC-78 #3 が通る
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-03` と一致する
+- [x] TC-08 と TC-78 #3 が通る（TC-08 #2 の問い合わせ担当の経路は、職員のログインができるタスク 18 で足す）
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-03` と一致する
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/page-image.test.ts`）、`npm run test:unit`（`tests/unit/screens/s03-page-viewer.test.tsx`）
+- [x] `npm run test:integration`（`tests/integration/page-image.test.ts`）、`npm run test:unit`（`tests/unit/screens/s03-page-viewer.test.tsx`）
 
 **依存:** タスク 14
 **設計の参照:** F-02, R-02-3, API-05, S-03, T-07〜T-10, モック `docs/design/mocks/screens.html#S-03`, TC-08, TC-78 #3, 見た目の一致 TC-82（タスク 36）
@@ -330,6 +330,8 @@
 **大きさ:** L（スクリプト 3 本は同じ形）
 
 ### - [ ] タスク 18: パスワードとワンタイムコードでのログイン（API-08・API-09・API-12・API-30）
+
+**持ち越し（タスク 15 から）:** API-05 の職員（is_inquiry・is_maintainer）の経路を `src/domain/services/page-images.ts` に足し、TC-08 #2 を `tests/integration/page-image.test.ts` に足す。
 
 **説明:** Server Action `loginWithPassword`・`verifyOneTimeCode`・`logout` と、services `getCurrentStaff` を作る。Cookie `tp_staff`、pending_mfa の 10 分、無操作 30 分・最長 12 時間、同じメールアドレスで 5 回 / 15 分の受付停止、`otplib` の TOTP（30 秒・6 桁・前後 1 ステップ）を契約どおりに入れる。時計と TOTP の検証器は引数で受ける。
 

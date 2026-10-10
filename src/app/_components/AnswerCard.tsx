@@ -5,8 +5,7 @@ import { IndexTab } from "@/components/IndexTab";
 import type { AskResult } from "@/domain/services/answering/ask";
 
 // S-02 の回答・根拠なし・断りのカード（画面設計書 S-02 の E-11〜E-18、モックの cardHtml）。
-// 「解決しなかった」（API-06）はタスク 16、「管理会社につなぐ」（S-04）はタスク 22、
-// インデックスタブ（S-03）はタスク 15 で押したときの動きをつなぐ
+// 「解決しなかった」（API-06）はタスク 16、「管理会社につなぐ」（S-04）はタスク 22 で押したときの動きをつなぐ
 
 type Question = Omit<AskResult["question"], "id">;
 

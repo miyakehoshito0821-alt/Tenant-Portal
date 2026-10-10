@@ -9,13 +9,20 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 
 import type { ActionResult } from "@/domain/errors";
 import { QUESTION_MAX } from "@/domain/schemas/question";
 import type { AskResult } from "@/domain/services/answering/ask";
 
 import { AnswerCard } from "./AnswerCard";
+import { PageViewer, type PageSource } from "./PageViewer";
 
 // S-02 質問とやりとり（画面設計書 S-02、モック #S-02）。やりとりはこの画面の useState だけに持ち、
 // 開き直すと新しいやりとりになる（R-02-4、API-03 の conversationId は Q10）
@@ -58,6 +65,9 @@ export function Conversation({
   const [conversationId, setConversationId] = useState<string | undefined>();
   const [draft, setDraft] = useState("");
   const [lengthError, setLengthError] = useState(false);
+  // S-03 で開いている根拠のページ
+  const [openSource, setOpenSource] = useState<PageSource | null>(null);
+  const closeSource = useCallback(() => setOpenSource(null), []);
   // やりとりの項目のキー（連番）
   const nextKey = useRef(0);
   const pending = items.some((item) => item.state === "pending");
@@ -121,6 +131,12 @@ export function Conversation({
       ),
     );
     await run(item.key, item.question);
+  }
+
+  // S-03 を開く。ブラウザの戻るで閉じられるよう、履歴を 1 つ積む（画面設計書 S-03 操作「閉じる」）
+  function openPage(source: PageSource): void {
+    window.history.pushState(null, "");
+    setOpenSource(source);
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -200,6 +216,7 @@ export function Conversation({
                 key={`${item.key}-a`}
                 propertyName={propertyName}
                 question={item.result}
+                onOpenSource={openPage}
               />
             ) : item.state === "pending" ? (
               <div
@@ -283,6 +300,8 @@ export function Conversation({
           </p>
         </form>
       </div>
+
+      {openSource && <PageViewer source={openSource} onClose={closeSource} />}
     </div>
   );
 }

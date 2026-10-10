@@ -14,7 +14,9 @@ import type { AskResult } from "@/domain/services/answering/ask";
 
 // 入場が無効になったら画面を読み直し、サーバーが S-01 を出す
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+// 本物の useRouter と同じく、毎回同じインスタンスを返す
+const router = { refresh };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 beforeEach(() => refresh.mockClear());
 afterEach(cleanup);
@@ -318,5 +320,35 @@ describe("TC-78 #2 S-02 質問とやりとり", () => {
     expect(byId("S-02.E-05")).not.toBeNull();
     await send("駐輪場は？");
     expect(ask).toHaveBeenLastCalledWith({ question: "駐輪場は？" });
+  });
+
+  it("E-12 のインデックスタブを押すと履歴を 1 つ積んで S-03 を開き、戻る（popstate）で閉じてやりとりとタブのフォーカスが元に戻る", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {})),
+    );
+    const pushState = vi.spyOn(window.history, "pushState");
+    renderS02(vi.fn(async () => answered("c-1", "q-1")));
+    await send("空調を延長したい");
+
+    const tab = byId("S-02.E-12") as HTMLElement;
+    tab.focus();
+    fireEvent.click(tab);
+
+    expect(pushState).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(byId("S-03.E-02")?.textContent).toBe("設備利用ガイド");
+    expect(byId("S-03.E-03")?.textContent).toBe("p.12");
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith("/api/page-images/v1/12");
+
+    await act(async () => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(byId("S-02.E-11")).not.toBeNull();
+    expect(document.activeElement).toBe(byId("S-02.E-12"));
+
+    pushState.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

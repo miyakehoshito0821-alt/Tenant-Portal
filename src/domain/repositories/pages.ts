@@ -42,3 +42,42 @@ export async function searchActivePages(input: {
     body: row.body,
   }));
 }
+
+// API-05。版と、その版の冊の物件を読む。版が無ければ null
+export async function findVersionProperty(
+  versionId: string,
+): Promise<{ propertyId: string } | null> {
+  const { data, error } = await db()
+    .from("book_versions")
+    // books への外部キーは book_id と active_version_id の 2 本あるので、制約名で book_id の方を選ぶ
+    .select("id, books!book_versions_book_id_fkey!inner(property_id)")
+    .eq("id", versionId)
+    .maybeSingle<{ id: string; books: { property_id: string } }>();
+  if (error) {
+    throw new Error(`book_versions を読めませんでした: ${error.message}`);
+  }
+  return data ? { propertyId: data.books.property_id } : null;
+}
+
+// API-05。版のページの画像（T-10.webp）を読む。ページか画像が無ければ null。
+// PostgREST の JSON では bytea は Postgres の hex 形式（\x で始まる文字列）で返る
+export async function findPageImage(input: {
+  versionId: string;
+  page: number;
+}): Promise<Buffer | null> {
+  const { data, error } = await db()
+    .from("pages")
+    .select("id, page_images(webp)")
+    .eq("version_id", input.versionId)
+    .eq("page_number", input.page)
+    .maybeSingle<{ id: string; page_images: { webp: string } | null }>();
+  if (error) {
+    throw new Error(`page_images を読めませんでした: ${error.message}`);
+  }
+  const hex = data?.page_images?.webp;
+  if (!hex) return null;
+  if (!hex.startsWith("\\x")) {
+    throw new Error("page_images.webp が hex 形式ではありません");
+  }
+  return Buffer.from(hex.slice(2), "hex");
+}
