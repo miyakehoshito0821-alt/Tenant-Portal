@@ -558,7 +558,13 @@ describe("TC-67 データベースの制約: T-11 conversations / T-12 questions
   });
 
   it("TC-67 T-12 同じやりとりに同じ seq は入らない。body 500 文字、解決しなかった回答への handoff_id は入る（境界）", async () => {
-    const { conversationId } = await tenantConversation();
+    const { conversationId, propertyId, tenantId } = await tenantConversation();
+    // handoff_id は T-13 を指す（012 で外部キーを足した）ので、本物の引き継ぎを作って使う
+    const handoff = await client.query<{ id: string }>(
+      `insert into handoffs (conversation_id, tenant_id, property_id, callback, contact_name, contact_tel)
+       values ($1, $2, $3, 'tel', '山本', '03-1234-5678') returning id`,
+      [conversationId, tenantId, propertyId],
+    );
     await insertQuestion(conversationId, { body: "あ".repeat(500) });
     await expect(insertQuestion(conversationId)).rejects.toThrow(
       /uq_questions_conversation_seq/,
@@ -568,7 +574,7 @@ describe("TC-67 データベースの制約: T-11 conversations / T-12 questions
       result: "answered",
       answer: "回答",
       unresolved_at: "2026-10-10T00:00:00Z",
-      handoff_id: "00000000-0000-0000-0000-000000000001",
+      handoff_id: handoff.rows[0].id,
     });
   });
 
@@ -753,6 +759,161 @@ describe("TC-67 データベースの制約: T-03 users / T-04 staff_sessions", 
     );
     await expect(
       client.query("delete from users where id = $1", [userId]),
+    ).rejects.toThrow(/foreign key/);
+  });
+});
+
+describe("TC-67 データベースの制約: T-13 handoffs", () => {
+  async function conversation(): Promise<{
+    id: string;
+    tenantId: string;
+    propertyId: string;
+  }> {
+    const p = await client.query<{ id: string }>(
+      `insert into properties (name, emergency_name, emergency_tel, office_name, office_tel)
+       values ('物件A', '防災', '03-1234-5678', '管理', '03-1234-5679') returning id`,
+    );
+    const t = await client.query<{ id: string }>(
+      "insert into tenants (property_id, name, code_hmac) values ($1, 'テナント', md5(random()::text)) returning id",
+      [p.rows[0].id],
+    );
+    const c = await client.query<{ id: string }>(
+      "insert into conversations (kind, property_id, tenant_id) values ('tenant', $1, $2) returning id",
+      [p.rows[0].id, t.rows[0].id],
+    );
+    return {
+      id: c.rows[0].id,
+      tenantId: t.rows[0].id,
+      propertyId: p.rows[0].id,
+    };
+  }
+
+  type Contact = {
+    callback?: string;
+    name?: string | null;
+    dept?: string | null;
+    tel?: string | null;
+    email?: string | null;
+    purgedAt?: string | null;
+  };
+
+  async function insertHandoff(
+    c: { id: string; tenantId: string; propertyId: string },
+    contact: Contact = {},
+  ): Promise<string> {
+    const { rows } = await client.query<{ id: string }>(
+      `insert into handoffs (conversation_id, tenant_id, property_id, callback, contact_name,
+                             contact_dept, contact_tel, contact_email, contact_purged_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+      [
+        c.id,
+        c.tenantId,
+        c.propertyId,
+        contact.callback ?? "tel",
+        contact.name === undefined ? "山本" : contact.name,
+        contact.dept ?? null,
+        contact.tel === undefined ? "03-1234-5678" : contact.tel,
+        contact.email ?? null,
+        contact.purgedAt ?? null,
+      ],
+    );
+    return rows[0].id;
+  }
+
+  it("TC-67 T-13 1 つのやりとりの引き継ぎは 1 回だけ（uq_handoffs_conversation）", async () => {
+    const c = await conversation();
+    await insertHandoff(c);
+
+    await expect(insertHandoff(c)).rejects.toThrow(/uq_handoffs_conversation/);
+  });
+
+  it("TC-67 T-13 callback が一覧に無い値、電話が数字 9 桁・英字入り、メールが 255 文字、名前・部署が 51 文字なら入らない", async () => {
+    const cases: Contact[] = [
+      { callback: "fax" },
+      { tel: "03-1234-567" },
+      { tel: "03-1234-ABCD" },
+      { callback: "mail", tel: null, email: `${"a".repeat(243)}@example.com` },
+      { name: "あ".repeat(51) },
+      { dept: "あ".repeat(51) },
+    ];
+    for (const contact of cases) {
+      const c = await conversation();
+      await expect(insertHandoff(c, contact)).rejects.toThrow(
+        /check constraint/,
+      );
+    }
+  });
+
+  it("TC-67 T-13 連絡先があるあいだは、氏名・電話かメール・折り返しの方法に合う連絡先が要る（ck_handoffs_contact）", async () => {
+    const cases: Contact[] = [
+      { name: null },
+      { tel: null, email: null },
+      { callback: "tel", tel: null, email: "a@example.com" },
+      { callback: "mail", tel: "03-1234-5678", email: null },
+    ];
+    for (const contact of cases) {
+      const c = await conversation();
+      await expect(insertHandoff(c, contact)).rejects.toThrow(
+        /ck_handoffs_contact/,
+      );
+    }
+  });
+
+  it("TC-67 T-13 連絡先を消したあとは 4 列とも空（ck_handoffs_purged）", async () => {
+    const c = await conversation();
+    await expect(
+      insertHandoff(c, { purgedAt: "2027-10-09T00:00:00Z" }),
+    ).rejects.toThrow(/ck_handoffs_purged/);
+
+    const id = await insertHandoff(c, {
+      name: null,
+      tel: null,
+      purgedAt: "2027-10-09T00:00:00Z",
+    });
+    expect(id).toEqual(expect.any(String));
+  });
+
+  it("TC-67 T-13 電話 10 桁・11 桁、メールだけで折り返しはメール、部署 50 文字は入る（境界）", async () => {
+    for (const contact of [
+      { tel: "0312345678" },
+      { tel: "090-1234-5678", dept: "あ".repeat(50) },
+      { callback: "mail", tel: null, email: "yamamoto@example.com" },
+    ] satisfies Contact[]) {
+      const c = await conversation();
+      expect(await insertHandoff(c, contact)).toEqual(expect.any(String));
+    }
+  });
+
+  it("TC-67 外部キー: 引き継ぎを消すと質問の handoff_id が空になり（SET NULL）、やりとりを消すと引き継ぎも消える（CASCADE）", async () => {
+    const c = await conversation();
+    const id = await insertHandoff(c);
+    await client.query(
+      "insert into questions (conversation_id, seq, body, result, elapsed_ms, handoff_id) values ($1, 1, '質問', 'no_evidence', 10, $2)",
+      [c.id, id],
+    );
+
+    await client.query("delete from handoffs where id = $1", [id]);
+    const q = await client.query<{ handoff_id: string | null }>(
+      "select handoff_id from questions",
+    );
+    expect(q.rows[0].handoff_id).toBeNull();
+
+    const again = await insertHandoff(c);
+    await client.query("delete from conversations where id = $1", [c.id]);
+    const h = await client.query("select id from handoffs where id = $1", [
+      again,
+    ]);
+    expect(h.rows).toHaveLength(0);
+  });
+
+  it("TC-67 外部キー: 存在しない引き継ぎを質問の handoff_id に入れられない", async () => {
+    const c = await conversation();
+
+    await expect(
+      client.query(
+        "insert into questions (conversation_id, seq, body, result, elapsed_ms, handoff_id) values ($1, 1, '質問', 'no_evidence', 10, gen_random_uuid())",
+        [c.id],
+      ),
     ).rejects.toThrow(/foreign key/);
   });
 });

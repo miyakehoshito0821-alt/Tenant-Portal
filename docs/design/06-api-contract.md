@@ -433,9 +433,9 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 3. T-11 を読む。kind = tenant かつ tenant_id = 入場中のテナントでなければ E-FORBIDDEN
 4. T-13 をこのやりとりで探す。あれば手順 9 へ（1 回目の結果を返す）
 5. 同じやりとりの T-12 のうち、result が no_evidence / refused、または unresolved_at がある質問を選ぶ。1 件も無ければ E-CONFLICT（R-05-1）
-6. 1 つのトランザクションで: T-13 に（conversation_id, tenant_id, property_id, callback, contact_*）を書き、手順 5 の質問の handoff_id をその ID にする（R-05-8）
+6. 1 つのトランザクションで: T-13 に（conversation_id, tenant_id, property_id, callback, contact_*）を書き、手順 5 の質問の handoff_id をその ID にする（R-05-8）。supabase-js にトランザクションが無いので DB の関数 `create_handoff`（012）で行う。同時に送られて先に記録されていれば何も書かず、その引き継ぎを返す（メールは先の送信が送る）（タスク 21 で補足）
 7. T-03 から status = active かつ is_inquiry の職員を全員読む（R-05-7）。環境変数 `MAIL_REDIRECT_TO` があるときは、宛先をそのアドレス 1 つに差し替え、件名の先頭に「【デモ】」を付ける（Resend の独自ドメインなしの制約、インフラ・実行環境設計書 §0）
-8. Resend で 1 人 1 通（差し替え時は 1 通）、S-15 のテキストメールを送る（送信元 `MAIL_FROM`、`Idempotency-Key` = 引き継ぎ ID + 宛先）。失敗してもこの操作は成功とし、失敗をサーバーのログと T-15（code = E-MAIL-FAILED）に残す（Q8）
+8. Resend で 1 人 1 通（差し替え時は 1 通）、S-15 のテキストメールを送る（送信元 `MAIL_FROM`、`Idempotency-Key` = 引き継ぎ ID + 宛先）。失敗してもこの操作は成功とし、失敗をサーバーのログと T-15（code = E-MAIL-FAILED）に残す（Q8）。S-08 のリンクを作れない（`APP_BASE_URL` が無い）ときも送らずに同じく残す。T-15 には宛先のアドレスを残さず、送れなかった件数と送信口の返した種類だけを残す（タスク 21 で補足）
 9. `{ handoffId, callback, contactTel or contactEmail }` を返す
 
 **Output（成功）**

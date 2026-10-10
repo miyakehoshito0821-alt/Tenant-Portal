@@ -375,7 +375,7 @@
 
 **確かめ方:**
 - [x] `npm run test:unit`（`tests/unit/screens/s05-login.test.tsx`, `s06-one-time-code.test.tsx`, `s14-totp-enrollment.test.tsx`, `common-layout.test.tsx`）、`npm run test:integration`（`tests/integration/authorization.test.ts`）
-- [ ] 手で: シーダーの職員で S-05 → S-14 → 権限に応じた最初の画面まで進める（認証アプリは利用者のスマホで）
+- [x] 手で: シーダーの職員で S-05 → S-14 → 権限に応じた最初の画面まで進める（認証アプリは利用者のスマホで）
 
 **依存:** タスク 4, タスク 19
 **設計の参照:** F-12, S-05, S-06, S-14, C.E-02〜C.E-12, 画面設計書「権限と表示」, モック `#S-05`・`#S-06`・`#S-14`, TC-78 #5〜#7・#15, 見た目の一致 TC-84〜TC-86（タスク 36）
@@ -383,25 +383,25 @@
 **大きさ:** L（3 画面と共通レイアウト。画面は小さい）
 
 ### Checkpoint 4: 職員のログイン
-- [ ] 4 つの検査と `npm run build` が通る
-- [ ] 利用者が ENV-01 で、スクリプトで作った職員が S-05 → S-14 → 権限に応じたメニューまで進めることを確かめる
+- [x] 4 つの検査と `npm run build` が通る
+- [x] 利用者が ENV-01 で、スクリプトで作った職員が S-05 → S-14 → 権限に応じたメニューまで進めることを確かめる
 
 ---
 
 ## Phase 5: 引き継ぎと問い合わせ担当（J-01-5 / J-02 / F-05〜F-08）
 
-### - [ ] タスク 21: 引き継ぎと通知メール（API-07・S-15）
+### - [x] タスク 21: 引き継ぎと通知メール（API-07・S-15）
 
 **持ち越し（タスク 13 から）:** T-13 handoffs を作るマイグレーションで、T-12.handoff_id → T-13.id の外部キー（ON DELETE SET NULL）を足す。
 
-**説明:** `008_` で T-13 handoffs を作る。引き継ぎの入力の Zod スキーマ（R-05-2〜R-05-5）、services と Server Action `createHandoff`（同じやりとりの 2 回目は 1 回目の結果、引き継いだ時点までの根拠なし・断り・解決しなかった質問に「引き継がれた」）、S-15 の本文（連絡先を載せない、ADR-005）を作る。宛先は「問い合わせ担当」の有効な職員全員（`MAIL_REDIRECT_TO` があればそこだけ）。メールの失敗では引き継ぎを成功のままにし、T-15 に残す。
+**説明:** `012_`（`008_` は使用済み）で T-13 handoffs を作る。引き継ぎの入力の Zod スキーマ（R-05-2〜R-05-5）、services と Server Action `createHandoff`（同じやりとりの 2 回目は 1 回目の結果、引き継いだ時点までの根拠なし・断り・解決しなかった質問に「引き継がれた」）、S-15 の本文（連絡先を載せない、ADR-005）を作る。宛先は「問い合わせ担当」の有効な職員全員（`MAIL_REDIRECT_TO` があればそこだけ）。メールの失敗では引き継ぎを成功のままにし、T-15 に残す。
 
 **受入基準:**
-- [ ] TC-19, TC-20, TC-21, TC-23, TC-66, TC-94（S-15 の本文とモックの文字列の突き合わせ）が通る
-- [ ] TC-67 の T-13 の行が通る
+- [x] TC-19, TC-20, TC-21, TC-23, TC-66, TC-94（S-15 の本文とモックの文字列の突き合わせ）が通る（TC-20 #2・#3 は API-13・API-14 のタスク 23、#4 は API-15 のタスク 24 で確かめる）
+- [x] TC-67 の T-13 の行が通る
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/schemas/handoff.test.ts`）、`npm run test:integration`（`tests/integration/handoff.test.ts`, `tests/integration/error-events.test.ts`、Resend は偽物）
+- [x] `npm run test:unit`（`tests/unit/schemas/handoff.test.ts`）、`npm run test:integration`（`tests/integration/handoff.test.ts`, `tests/integration/error-events.test.ts`、Resend は偽物）
 
 **依存:** タスク 6, タスク 13, タスク 17
 **設計の参照:** F-05, R-05-1〜R-05-8, AC-05-1〜AC-05-5, AC-05-7, API-07, S-15, T-13, ADR-003, ADR-005, モック `#S-15`, TC-19〜TC-21, TC-23, TC-66, TC-67, TC-94
@@ -409,6 +409,8 @@
 **大きさ:** L
 
 ### - [ ] タスク 22: S-04 管理会社につなぐ
+
+**持ち越し（タスク 21 から）:** Server Action `createHandoff`（`src/app/actions/handoff.ts`）は、S-02 の `askQuestion` と同じく引数（conversationId と入力欄の値）で呼ぶ形で作ってある。入力の確かめは `parseHandoffInput`（`src/domain/schemas/handoff.ts`）を画面でも使う。
 
 **持ち越し（タスク 14 から）:** S-02.E-16 を押したら S-04 を開く（AnswerCard の onHandoff をつなぐ）。引き継ぎ済みの状態（E-19、以後の E-16 は「このやりとりは管理会社に引き継ぎ済みです。」）と TC-78 #2 の該当部分。
 
@@ -430,6 +432,8 @@
 
 **持ち越し（タスク 19 から）:** TC-60 #3 の「認証アプリの登録を終える前（pending_mfa）の API-13 は E-UNAUTHENTICATED」を確かめる。
 
+**持ち越し（タスク 21 から）:** TC-20 #2（API-13 の先頭が引き継ぎで firstQuestion = Q1）と #3（API-14 の questions が Q1〜Q4 の全部、連絡先と折り返しの方法が入力どおり）を確かめる。
+
 **説明:** services `listHandoffs`（新しい順に最大 200 件、物件と期間で絞り込み）と `getHandoff`（その時点までのやりとり、保存期間を過ぎた連絡先は出さない）を作り、S-07・S-08 を作る。S-08 の根拠のタブから S-03 を開く。「対応状況はこのポータルでは管理しない」の一行を出す。
 
 **受入基準:**
@@ -446,7 +450,7 @@
 
 ### - [ ] タスク 24: 答えられなかった質問と CSV（API-15・API-16・S-09）
 
-**持ち越し（タスク 13・16 から）:** TC-17 と TC-09 #4（タスク 13）、TC-18 #1 の「API-15 で Q の kinds に unresolved」（タスク 16）を、API-15 で一覧を読んで確かめる。
+**持ち越し（タスク 13・16・21 から）:** TC-17 と TC-09 #4（タスク 13）、TC-18 #1 の「API-15 で Q の kinds に unresolved」（タスク 16）、TC-20 #4 の「API-15（種類「引き継がれた」）に Q2〜Q4 が載り、Q1 は載らない」（タスク 21）を、API-15 で一覧を読んで確かめる。
 
 **説明:** services `listUnansweredQuestions`（3 種類、複数の種類はすべて、物件・期間・種類で絞り込み、最大 200 件、試し質問を含めない）と Route Handler `GET /api/unanswered-questions.csv`（件数の上限なし、連絡先なし、Excel で文字化けしない形）、S-09 を作る。
 

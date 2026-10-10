@@ -113,3 +113,19 @@ export async function findUserEmail(id: string): Promise<string | null> {
   }
   return data?.email ?? null;
 }
+
+// API-07 の手順 7。通知の宛先（有効な問い合わせ担当の全員、R-05-7）
+export async function listActiveInquiryEmails(): Promise<string[]> {
+  const { data, error } = await db()
+    .from("users")
+    .select("email")
+    .eq("status", "active")
+    .eq("is_inquiry", true);
+  if (error) {
+    throw new Error(`users を読めませんでした: ${error.message}`);
+  }
+  return z
+    .array(z.object({ email: z.string() }))
+    .parse(data)
+    .map((row) => row.email);
+}

@@ -188,3 +188,35 @@ export async function markQuestionUnresolved(
     throw new Error(`questions を更新できませんでした: ${error.message}`);
   }
 }
+
+// API-07 の手順 5。引き継げる質問（根拠なし・断り・解決しなかった）の数（R-05-1）
+export async function countHandoffTargets(
+  conversationId: string,
+): Promise<number> {
+  const { count, error } = await db()
+    .from("questions")
+    .select("id", { count: "exact", head: true })
+    .eq("conversation_id", conversationId)
+    .or("result.in.(no_evidence,refused),unresolved_at.not.is.null");
+  if (error) {
+    throw new Error(`questions を読めませんでした: ${error.message}`);
+  }
+  return count ?? 0;
+}
+
+// S-15.E-06 の「最初の質問」
+export async function findFirstQuestionBody(
+  conversationId: string,
+): Promise<string | null> {
+  const { data, error } = await db()
+    .from("questions")
+    .select("body")
+    .eq("conversation_id", conversationId)
+    .order("seq", { ascending: true })
+    .limit(1)
+    .maybeSingle<{ body: string }>();
+  if (error) {
+    throw new Error(`questions を読めませんでした: ${error.message}`);
+  }
+  return data?.body ?? null;
+}
