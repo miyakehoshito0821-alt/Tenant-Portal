@@ -107,3 +107,4 @@ L3・L4 の段が決まったら、その段の接頭辞を足す。番号は 2 
 | 2026-10-10 | タスク 10: ページ検索のインデックス | データモデル設計書 §4 の T-09 (body, queries) の PGroonga のインデックスを、式 (ARRAY[body] \|\| queries) で作ると補足（PGroonga の公式の書き方）。シーダーのデモのページ画像の置き場所 db/seed/demo-pages/ を SPEC.md の Project Structure に追加 | — |
 | 2026-10-10 | タスク 11: Structured Output の enum | SDK の zodOutputFormat の変換が、API の受け付ける enum・const まで説明文に移して外すことが分かった。ANS-05 の safety の 2 値を API の側でも縛るため、送る JSON Schema を手で書けるようにし（検証は Zod のまま）、回答生成の方式の「共通: LLM の呼び出し」と ANS-05 に補足 | — |
 | 2026-10-10 | タスク 12: 検索と回答の細部 | 回答生成の方式 ANS-06 に、検索を DB の関数 search_pages（security invoker・実行は service_role だけ）で行うこと、検索語のエスケープと OR のつなぎ方、関連度のためにインデックスを使わせることを補足。ANS-07 に、冊の識別子を短い記号（B1 …）にすることと result の enum を補足 | — |
+| 2026-10-10 | タスク 13: API-03 の細部と外部キーの順序 | API・IPO 契約書 API-03 に、空の質問の文言・conversationId の形が違うときの E-NOT-FOUND・E-UNAUTHENTICATED の message を補足。データモデル設計書 §7 に、外部キーの先の表がまだ無いときは後のマイグレーションで足すと補足（T-11.user_id・T-12.handoff_id） | — |

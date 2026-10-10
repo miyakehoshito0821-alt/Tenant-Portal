@@ -39,8 +39,8 @@ export type AppError = {
   message: string;
   // 入力欄の名前ごとのメッセージ（E-VALIDATION）
   fields?: Record<string, string>;
-  // E-RATE-LIMITED の解除時刻（ISO 8601）
-  details?: { until: string };
+  // E-RATE-LIMITED の解除時刻（ISO 8601）、E-UNAUTHENTICATED の理由（API-02）
+  details?: { until?: string; reason?: "none" | "expired" | "revoked" };
 };
 
 export type ActionResult<T> =
@@ -52,10 +52,18 @@ export const MESSAGES = {
   // API-33 の 503。画面には出ず、読むのは開発者だけ（2026-10-10 タスク 3 で合意）
   "API-33.E-INTERNAL": "データベースに問い合わせられませんでした。",
   // S-01 テナントコードの入力（画面設計書 S-01 の要素と入力バリデーション）
+  "S-01.E-04":
+    "前回の入力から 90 日が過ぎたため、テナントコードをもう一度入力してください。",
+  "S-01.E-05":
+    "このブラウザに保存されていたテナントコードは使えなくなりました。新しいテナントコードを入力してください。",
   "S-01.E-09":
     "テナントコードが正しくありません。入居時の書類に記載のコードを確かめてください。",
   "S-01.E-13":
     "接続できませんでした。通信状況を確かめて、もう一度お試しください。",
+  // S-02 質問とやりとり（画面設計書 S-02 の要素と入力バリデーション）
+  "S-02.E-21":
+    "回答を取得できませんでした。通信状況を確かめて、もう一度送ってください。",
+  "S-02.E-24": "質問は 500 文字以内で入力してください",
 } as const;
 
 const jstTime = new Intl.DateTimeFormat("ja-JP", {

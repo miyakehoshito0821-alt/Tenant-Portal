@@ -294,6 +294,9 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 | E-FORBIDDEN | 他のテナントのやりとり ID | S-02.E-21 |
 | E-TIMEOUT | 18 秒の打ち切り | S-02.E-21 |
 | E-INTERNAL | LLM・検索・DB の失敗 | S-02.E-21 |
+| E-NOT-FOUND | conversationId が UUID の形でない（共通の入力規則） | S-02.E-21 |
+
+補足（タスク 13）: 空の質問（画面からは送らない）にも E-24 の文言で E-VALIDATION を返す。E-UNAUTHENTICATED の message は `details.reason` に応じて S-01.E-04（expired）か S-01.E-05（revoked・none）の文言にする（画面は reason で S-01 を出し分ける）。
 
 ### API-04 試し質問
 

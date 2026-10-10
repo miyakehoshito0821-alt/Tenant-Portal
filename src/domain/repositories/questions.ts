@@ -1,0 +1,143 @@
+import { z } from "zod";
+
+import { db } from "./db";
+
+// T-11 conversations と T-12 questions
+
+export type Conversation = {
+  id: string;
+  kind: "tenant" | "trial";
+  propertyId: string;
+  tenantId: string | null;
+};
+
+export async function findConversation(
+  id: string,
+): Promise<Conversation | null> {
+  const { data, error } = await db()
+    .from("conversations")
+    .select("id, kind, property_id, tenant_id")
+    .eq("id", id)
+    .maybeSingle<{
+      id: string;
+      kind: "tenant" | "trial";
+      property_id: string;
+      tenant_id: string | null;
+    }>();
+  if (error) {
+    throw new Error(`conversations を読めませんでした: ${error.message}`);
+  }
+  return data
+    ? {
+        id: data.id,
+        kind: data.kind,
+        propertyId: data.property_id,
+        tenantId: data.tenant_id,
+      }
+    : null;
+}
+
+// API-03 の手順 3。テナントの最初の質問でやりとりを作る（property_id はテナントの物件）
+export async function insertTenantConversation(input: {
+  propertyId: string;
+  tenantId: string;
+  now: Date;
+}): Promise<string> {
+  const at = input.now.toISOString();
+  const { data, error } = await db()
+    .from("conversations")
+    .insert({
+      kind: "tenant",
+      property_id: input.propertyId,
+      tenant_id: input.tenantId,
+      created_at: at,
+      last_question_at: at,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error) {
+    throw new Error(`conversations に書けませんでした: ${error.message}`);
+  }
+  return data.id;
+}
+
+export type PastQuestion = { seq: number; body: string; answer: string | null };
+
+const pastQuestionsSchema = z.array(
+  z.object({
+    seq: z.number().int(),
+    body: z.string(),
+    answer: z.string().nullable(),
+  }),
+);
+
+// API-03 の手順 4。同じやりとりの直近の質問を seq の降順に読む（D-11）
+export async function listRecentQuestions(
+  conversationId: string,
+  limit: number,
+): Promise<PastQuestion[]> {
+  const { data, error } = await db()
+    .from("questions")
+    .select("seq, body, answer")
+    .eq("conversation_id", conversationId)
+    .order("seq", { ascending: false })
+    .limit(limit);
+  if (error) {
+    throw new Error(`questions を読めませんでした: ${error.message}`);
+  }
+  return pastQuestionsSchema.parse(data);
+}
+
+export type StoredSource = {
+  bookId: string;
+  bookName: string;
+  versionId: string;
+  page: number;
+};
+
+// ANS-10。1 質問 1 件で記録し、やりとりの last_question_at を今にする（R-02-6）
+export async function insertQuestion(input: {
+  conversationId: string;
+  seq: number;
+  body: string;
+  result: "answered" | "no_evidence" | "refused" | "timeout" | "failed";
+  answer: string | null;
+  sources: StoredSource[];
+  elapsedMs: number;
+  now: Date;
+}): Promise<string> {
+  const at = input.now.toISOString();
+  const { data, error } = await db()
+    .from("questions")
+    .insert({
+      conversation_id: input.conversationId,
+      seq: input.seq,
+      body: input.body,
+      result: input.result,
+      answer: input.answer,
+      // T-12.sources は根拠の写し（Q13）
+      sources: input.sources.map((s) => ({
+        book_id: s.bookId,
+        book_name: s.bookName,
+        version_id: s.versionId,
+        page: s.page,
+      })),
+      elapsed_ms: input.elapsedMs,
+      created_at: at,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error) {
+    throw new Error(`questions に書けませんでした: ${error.message}`);
+  }
+  const touched = await db()
+    .from("conversations")
+    .update({ last_question_at: at })
+    .eq("id", input.conversationId);
+  if (touched.error) {
+    throw new Error(
+      `conversations を更新できませんでした: ${touched.error.message}`,
+    );
+  }
+  return data.id;
+}

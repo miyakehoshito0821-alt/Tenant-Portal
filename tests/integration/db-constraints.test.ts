@@ -459,3 +459,126 @@ describe("TC-67 データベースの制約: T-07 books / T-08 book_versions / T
     ).rejects.toThrow(/foreign key/);
   });
 });
+
+describe("TC-67 データベースの制約: T-11 conversations / T-12 questions", () => {
+  async function tenantConversation(): Promise<{
+    conversationId: string;
+    propertyId: string;
+    tenantId: string;
+  }> {
+    const p = await client.query<{ id: string }>(
+      `insert into properties (name, emergency_name, emergency_tel, office_name, office_tel)
+       values ('デモ', '防災', '03-1234-5678', '管理', '03-1234-5679') returning id`,
+    );
+    const t = await client.query<{ id: string }>(
+      "insert into tenants (property_id, name, code_hmac) values ($1, 'テナント', $2) returning id",
+      [p.rows[0].id, "9".repeat(64)],
+    );
+    const c = await client.query<{ id: string }>(
+      "insert into conversations (kind, property_id, tenant_id) values ('tenant', $1, $2) returning id",
+      [p.rows[0].id, t.rows[0].id],
+    );
+    return {
+      conversationId: c.rows[0].id,
+      propertyId: p.rows[0].id,
+      tenantId: t.rows[0].id,
+    };
+  }
+
+  it.each([
+    [
+      "tenant なのに tenant_id が無い",
+      "insert into conversations (kind, property_id) values ('tenant', $1)",
+    ],
+    [
+      "tenant なのに user_id もある",
+      "insert into conversations (kind, property_id, tenant_id, user_id) values ('tenant', $1, $2, gen_random_uuid())",
+    ],
+    [
+      "trial なのに user_id が無い",
+      "insert into conversations (kind, property_id, tenant_id) values ('trial', $1, $2)",
+    ],
+    [
+      "kind が一覧に無い",
+      "insert into conversations (kind, property_id, tenant_id) values ('staff', $1, $2)",
+    ],
+  ])("TC-67 T-11 %s なら入らない（ck_conversations_actor）", async (_, sql) => {
+    const { propertyId, tenantId } = await tenantConversation();
+    const params = sql.includes("$2") ? [propertyId, tenantId] : [propertyId];
+    await expect(client.query(sql, params)).rejects.toThrow(/check constraint/);
+  });
+
+  async function insertQuestion(
+    conversationId: string,
+    overrides: Record<string, unknown> = {},
+  ): Promise<void> {
+    const row = {
+      conversation_id: conversationId,
+      seq: 1,
+      body: "質問",
+      result: "no_evidence",
+      elapsed_ms: 10,
+      ...overrides,
+    };
+    const cols = Object.keys(row);
+    await client.query(
+      `insert into questions (${cols.join(", ")}) values (${cols
+        .map((_, i) => `$${i + 1}`)
+        .join(", ")})`,
+      Object.values(row),
+    );
+  }
+
+  it.each([
+    ["body が空", { body: "" }],
+    ["body が 501 文字", { body: "あ".repeat(501) }],
+    ["result が一覧に無い", { result: "unknown" }],
+    ["answered なのに answer が無い", { result: "answered" }],
+    ["no_evidence なのに answer がある", { answer: "回答" }],
+    [
+      "unresolved_at が answered 以外に付く",
+      { unresolved_at: "2026-10-10T00:00:00Z" },
+    ],
+    [
+      "handoff_id が answered（解決しなかったでない）に付く",
+      {
+        result: "answered",
+        answer: "回答",
+        handoff_id: "00000000-0000-0000-0000-000000000001",
+      },
+    ],
+    ["seq が 0", { seq: 0 }],
+    ["elapsed_ms が負", { elapsed_ms: -1 }],
+    ["sources が配列でない", { sources: JSON.stringify({ page: 1 }) }],
+  ])("TC-67 T-12 %s なら入らない", async (_, overrides) => {
+    const { conversationId } = await tenantConversation();
+    await expect(insertQuestion(conversationId, overrides)).rejects.toThrow(
+      /check constraint/,
+    );
+  });
+
+  it("TC-67 T-12 同じやりとりに同じ seq は入らない。body 500 文字、解決しなかった回答への handoff_id は入る（境界）", async () => {
+    const { conversationId } = await tenantConversation();
+    await insertQuestion(conversationId, { body: "あ".repeat(500) });
+    await expect(insertQuestion(conversationId)).rejects.toThrow(
+      /uq_questions_conversation_seq/,
+    );
+    await insertQuestion(conversationId, {
+      seq: 2,
+      result: "answered",
+      answer: "回答",
+      unresolved_at: "2026-10-10T00:00:00Z",
+      handoff_id: "00000000-0000-0000-0000-000000000001",
+    });
+  });
+
+  it("TC-67 外部キー: やりとりを消すと質問も消える（CASCADE）", async () => {
+    const { conversationId } = await tenantConversation();
+    await insertQuestion(conversationId);
+    await client.query("delete from conversations where id = $1", [
+      conversationId,
+    ]);
+    const { rows } = await client.query("select 1 from questions");
+    expect(rows).toHaveLength(0);
+  });
+});

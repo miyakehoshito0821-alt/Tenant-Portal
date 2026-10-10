@@ -234,20 +234,20 @@
 **触るファイル:** `src/domain/services/answering/search.ts`, `src/domain/services/answering/compose.ts`, `src/domain/services/answering/verify.ts`, `src/domain/services/answering/history.ts`, テスト 2〜3 本
 **大きさ:** M
 
-### - [ ] タスク 13: 質問して回答を受け取る（API-03・ANS-10）
+### - [x] タスク 13: 質問して回答を受け取る（API-03・ANS-10）
 
 **説明:** `006_` で T-11 conversations と T-12 questions を作る。Server Action `askQuestion` で、入場の確認 → ANS-05 → ANS-09 か ANS-06〜ANS-08 → ANS-10（結果の種類・根拠・elapsed_ms の記録）を 18 秒の打ち切りつきで通す。入力の規則（1〜500 文字、改行可）は Zod のスキーマで画面と共有する。
 
 **受入基準:**
-- [ ] TC-06, TC-07, TC-09, TC-10, TC-11（結合の部分）, TC-13, TC-14, TC-15, TC-17 が通る
-- [ ] TC-67 の T-11・T-12 の行が通る
+- [x] TC-06, TC-07, TC-09, TC-10, TC-11（結合の部分）, TC-13, TC-14, TC-15, TC-17 が通る（TC-17 と TC-09 #4 は API-15 で一覧を読むので、タスク 24 で確かめる。ここでは記録の result まで）
+- [x] TC-67 の T-11・T-12 の行が通る
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/answer.test.ts`, `tests/integration/unanswered.test.ts` の TC-17、Claude API は偽物）
+- [x] `npm run test:integration`（`tests/integration/answer.test.ts`, `tests/integration/unanswered.test.ts` の TC-17 はタスク 24、Claude API は偽物）
 
 **依存:** タスク 8, タスク 12
 **設計の参照:** F-02, F-03, R-02-1〜R-02-7, R-03-4, API-03, ANS-05〜ANS-10, T-11, T-12, TC-06〜TC-11, TC-13〜TC-15, TC-17, TC-67
-**触るファイル:** `db/migrations/006_conversations_questions.sql`, `src/domain/repositories/questions.ts`, `src/domain/schemas/question.ts`, `src/domain/services/answering/ask.ts`, `src/app/actions/ask.ts`, テスト 2 本
+**触るファイル:** `db/migrations/007_conversations_questions.sql`（006_ はタスク 12 の検索の関数で使ったので 007_）, `src/domain/repositories/questions.ts`, `src/domain/schemas/question.ts`, `src/domain/services/answering/ask.ts`, `src/app/actions/ask.ts`, テスト 2 本
 **大きさ:** L（回答の経路の組み立て。中身はタスク 11・12 で済んでいる）
 
 ### - [ ] タスク 14: S-02 質問とやりとり
@@ -308,6 +308,8 @@
 ## Phase 4: 職員のログイン（F-12）
 
 ### - [ ] タスク 17: 職員のテーブルと運用者のスクリプト
+
+**持ち越し（タスク 13 から）:** T-03 users を作るマイグレーションで、T-11.user_id → T-03.id の外部キー（ON DELETE RESTRICT）を足す。
 
 **説明:** `007_` で T-03 users と T-04 staff_sessions を作る。`@node-rs/argon2` の Argon2id（19MiB・反復 2・並列 1）でのハッシュと、認証アプリの秘密鍵の AES-256-GCM（`TOTP_ENCRYPTION_KEY`）の暗号化・復号を作る。運用者のスクリプト `scripts/staff-create.ts`・`scripts/staff-reset-password.ts`・`scripts/staff-reset-totp.ts` を作る。シーダーにデモの職員（権限 3 通り）を足す。
 
@@ -381,6 +383,8 @@
 ## Phase 5: 引き継ぎと問い合わせ担当（J-01-5 / J-02 / F-05〜F-08）
 
 ### - [ ] タスク 21: 引き継ぎと通知メール（API-07・S-15）
+
+**持ち越し（タスク 13 から）:** T-13 handoffs を作るマイグレーションで、T-12.handoff_id → T-13.id の外部キー（ON DELETE SET NULL）を足す。
 
 **説明:** `008_` で T-13 handoffs を作る。引き継ぎの入力の Zod スキーマ（R-05-2〜R-05-5）、services と Server Action `createHandoff`（同じやりとりの 2 回目は 1 回目の結果、引き継いだ時点までの根拠なし・断り・解決しなかった質問に「引き継がれた」）、S-15 の本文（連絡先を載せない、ADR-005）を作る。宛先は「問い合わせ担当」の有効な職員全員（`MAIL_REDIRECT_TO` があればそこだけ）。メールの失敗では引き継ぎを成功のままにし、T-15 に残す。
 
