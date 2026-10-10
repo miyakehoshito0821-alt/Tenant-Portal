@@ -223,8 +223,8 @@ section.screen.is-active { display: block; }
           <p class="text-sm text-fg-meta">たとえば</p>
           <div class="flex flex-wrap gap-2">
             <button class="btn-secondary btn-sm" data-example>平日の夜に空調を延長したい</button>
-            <button class="btn-secondary btn-sm" data-example>粗大ごみの出し方は？</button>
-            <button class="btn-secondary btn-sm" data-example>土曜日に机を搬入したい</button>
+            <button class="btn-secondary btn-sm" data-example>ごみの出し方は？</button>
+            <button class="btn-secondary btn-sm" data-example>荷物の搬入はできる？</button>
           </div>
         </div>
       </div>
@@ -420,6 +420,36 @@ section.screen.is-active { display: block; }
         </div>
         <button class="btn-primary w-full" type="submit" data-id="S-14.E-09" data-f="F-12">登録してログイン</button>
       </form>
+    </div>
+  </div>
+</section>
+
+<!-- S-15 引き継ぎの通知メール（画面外の表面。メールソフトで読む。確認用メニューから開く） -->
+<section id="S-15" class="screen" data-name="引き継ぎの通知メール" data-side="mail"
+  data-states="init:表示（電話で折り返す）,mail:表示（メールで折り返す）">
+  <div class="min-h-dvh flex flex-col items-center px-4 pt-10 pb-24">
+    <div class="w-full max-w-[640px] flex flex-col gap-3">
+      <p class="text-xs text-fg-meta">（モック: メールソフトでの見え方。本番のポータルの画面ではありません）</p>
+      <div class="card p-5 flex flex-col gap-4" data-id="S-15.E-01" data-f="F-05">
+        <dl class="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-1 text-sm border-b border-main-300 pb-3">
+          <dt class="text-fg-meta">差出人</dt><dd data-id="S-15.E-02">テナントポータル</dd>
+          <dt class="text-fg-meta">宛先</dt><dd data-id="S-15.E-03">問い合わせ担当の権限を持つ有効な職員全員</dd>
+          <dt class="text-fg-meta">件名</dt><dd class="font-bold" data-id="S-15.E-04">【テナントポータル】引き継ぎ: 日本橋 三和ビル／株式会社アオバ設計</dd>
+        </dl>
+        <div class="text-md flex flex-col gap-3" data-id="S-15.E-05" data-f="F-05">
+          <p>テナントポータルから、問い合わせが引き継がれました。</p>
+          <dl class="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1" data-id="S-15.E-06">
+            <dt>物件</dt><dd>日本橋 三和ビル</dd>
+            <dt>テナント</dt><dd>株式会社アオバ設計</dd>
+            <dt>引き継ぎ日時</dt><dd>2026-10-09 22:14</dd>
+            <dt>最初の質問</dt><dd>分電盤のブレーカーが落ちた。どう戻せばいい？</dd>
+            <dt>折り返しの方法</dt><dd><span data-st="init">電話</span><span data-st="mail">メール</span></dd>
+          </dl>
+          <p data-id="S-15.E-07">テナントの連絡先と、やりとりの全体は、ポータルの引き継ぎの詳細で確かめてください。夜間・休日の引き継ぎは、翌営業日の対応になるとテナントに案内しています。</p>
+          <p><a href="#S-08" class="text-main-700 underline font-bold" data-id="S-15.E-08" data-f="F-06" id="s15-link">引き継ぎの詳細を開く</a></p>
+          <p class="text-sm text-fg-meta" data-id="S-15.E-09">このメールは送信専用です。返信しても届きません。</p>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -777,7 +807,7 @@ const FEATURES = [
   ['F-02', 'マニュアルに基づく質問と回答', 'S-02 質問欄・回答カード・根拠タブ → S-03', 'tenant', 'S-02'],
   ['F-03', '安全制約に当たる質問の断り', 'S-02 断りのカード（連絡先つき）', 'tenant', 'S-02'],
   ['F-04', '「解決しなかった」の表明', 'S-02 回答カードの「解決しなかった」', 'tenant', 'S-02'],
-  ['F-05', '管理会社への引き継ぎ', 'S-02「管理会社につなぐ」→ S-04 シート', 'tenant', 'S-02'],
+  ['F-05', '管理会社への引き継ぎ', 'S-02「管理会社につなぐ」→ S-04 シート → S-15 通知メール', 'tenant', 'S-02'],
   ['F-06', '引き継ぎの一覧と経緯の確認', 'メニュー「引き継ぎ」S-07 → S-08', 'inquiry', 'S-07'],
   ['F-07', '答えられなかった質問の一覧と書き出し', 'メニュー「答えられなかった質問」S-09', 'inquiry', 'S-09'],
   ['F-08', 'テナントの登録とコードの管理', 'メニュー「テナント」S-10', 'inquiry', 'S-10'],
@@ -898,8 +928,8 @@ $('#s01-form').addEventListener('submit', e => {
 const KB = {
   aircon: { a: '空調の運転時間は、平日 8:00〜20:00、土曜 8:00〜13:00 です。時間外に使うときは、<b>当日 17:00 までに防災センター（内線 100）へ</b>、テナント名・フロア・時間帯を連絡してください。費用は 1 時間あたり 1 フロア 3,300 円（税込）で、翌月の共益費と一緒に請求されます。', src: [['設備利用ガイド', 12]] },
   airconWeekend: { a: '土曜は 13:00 以降、日曜・祝日は終日が時間外です。時間外の運転は平日と同じく、<b>前営業日の 17:00 までに防災センター（内線 100）へ</b>連絡すると使えます。費用も平日と同じです。', src: [['設備利用ガイド', 12], ['設備利用ガイド', 13]] },
-  garbage: { a: '粗大ごみは、地下 1 階のごみ置き場には出さず、<b>前日までに防災センターへ連絡</b>してください。毎週水曜の 10:00 に回収業者が各フロアまで取りに来ます。費用は品目ごとに翌月請求されます。', src: [['入居のしおり', 21]] },
-  carry: { a: '土曜日の搬入は 9:00〜12:00 にできます。<b>3 営業日前までに「搬入出届」を防災センターへ提出</b>し、当日は荷物用エレベーター（北側）を使ってください。エレベーターの養生は防災センターが行います。', src: [['入居のしおり', 30], ['設備利用ガイド', 8]] },
+  garbage: { a: '燃えるごみ・資源ごみは、分別して<b>地下 1 階のごみ置き場</b>へ出してください。出せる時間は平日 8:00〜20:00 です。粗大ごみはごみ置き場に出さず、前日までに防災センターへ連絡してください。', src: [['入居のしおり', 20], ['入居のしおり', 21]] },
+  carry: { a: '荷物の搬入は、平日 9:00〜17:00、土曜 9:00〜12:00 にできます。<b>3 営業日前までに「搬入出届」を防災センターへ提出</b>し、当日は荷物用エレベーター（北側）を使ってください。エレベーターの養生は防災センターが行います。', src: [['入居のしおり', 30], ['設備利用ガイド', 8]] },
 };
 const SAFETY = /ガス|電気|ブレーカー|分電盤|消防|消火|火災報知|スプリンクラー|感知器/;
 function respond(q, last) {
@@ -1079,6 +1109,7 @@ $('#s14-form').addEventListener('submit', e => {
   USERS[app.user].first = false; app.staffIn = true; location.hash = '#' + landing();
 });
 $('#s14-qr').innerHTML = Array.from({ length: 64 }, (_, i) => `<span class="${[0,1,2,8,10,16,17,18,5,6,7,13,15,21,22,23,40,41,42,48,50,56,57,58].includes(i) || (i * 37 % 11) < 4 ? 'bg-fg' : ''}"></span>`).join('');
+$('#s15-link').addEventListener('click', e => { e.preventDefault(); app.curHandoff = 'h1'; $('#S-08').dataset.state = ''; if (app.user === 'tenant' || app.user === 'maint') app.user = 'inquiry'; location.hash = app.staffIn ? '#S-08' : '#S-05'; renderReviewUsers(); });
 $('#shell-logout').addEventListener('click', () => { app.staffIn = false; setState('S-05', 'init'); location.hash = '#S-05'; });
 
 /* ---------- S-07 / S-08 ---------- */
@@ -1319,6 +1350,7 @@ function switchUser(u) {
 }
 function renderReviewUsers() {
   $('#ra-users').innerHTML = Object.entries(USERS).map(([k, u]) => `<button class="ra-chip" aria-pressed="${app.user === k}" data-ra-user="${k}">${u.label}<br><small>${u.sub}</small></button>`).join('') +
+    '<button class="ra-chip" data-ra-mail>引き継ぎの通知メールを見る（S-15）</button>' +
     '<p style="margin-top:6px;color:#bbb">テナント側の入口は <b>/</b>（S-01）、職員側の入口は <b>/staff</b>（S-05）。職員はログイン画面から入ります（入力済み）。</p>';
 }
 function currentScreenId() { const h = (location.hash || '#S-01').slice(1); return document.getElementById(h) ? h : 'S-01'; }
@@ -1335,6 +1367,7 @@ function renderFeatures() {
 document.addEventListener('click', e => {
   const u = e.target.closest('[data-ra-user]'); if (u) { switchUser(u.dataset.raUser); return; }
   const s = e.target.closest('[data-ra-state]'); if (s) { setState(currentScreenId(), s.dataset.raState); icons(); return; }
+  if (e.target.closest('[data-ra-mail]')) { closePanel(); location.hash = '#S-15'; return; }
   if (e.target.closest('[data-ra-noperm]')) { const sec = document.getElementById(currentScreenId()); const need = sec.dataset.role; app.user = need === 'inquiry' ? 'maint' : 'inquiry'; renderReviewUsers(); route(); return; }
   const g = e.target.closest('[data-ra-go]');
   if (g) {
