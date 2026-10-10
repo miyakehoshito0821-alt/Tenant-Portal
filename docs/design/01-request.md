@@ -226,7 +226,7 @@ journey
 | 認証 | 自前で実装する。パスワードはハッシュ化して `users` テーブルに保存する。Supabase Auth は使わない | 与件（お題） | L4 API・IPO 契約、L4 データモデル |
 | 認証: パスワードハッシュのライブラリ / セッション管理の方式 | 未定 — L4 API・IPO 契約で決める | 与件（お題）で決める段を指定 | L4 API・IPO 契約 |
 | LLM（AI API） | アプリから LLM の API を呼ぶ。呼び出しはサーバー側（Route Handlers / Server Actions）だけで、ブラウザからは直接呼ばない。出力は Structured Output（JSON）で受け取り Zod で検証する。API キーは `.env.local` にサーバー専用の環境変数として置き、`NEXT_PUBLIC_` を付けない | 与件（お題） | L4 回答生成の方式、L4 API・IPO 契約 |
-| LLM: API 名 / モデル名 | 未定 — L4 回答生成の方式で決める（お題の技術スタック表の記載を、その段に入るときに利用者から受け取る） | 与件（お題）の表に従う | L4 回答生成の方式 |
+| LLM: API 名 / モデル名 | Anthropic の Claude API。モデルは PDF の取り込み・回答・試し質問のすべてに Claude Sonnet 5.5（`claude-sonnet-5-5`）。TypeScript の公式 SDK（`@anthropic-ai/sdk`、版は土台作成時に選定）からサーバー側でだけ呼ぶ。確かめた資料: https://platform.claude.com/docs/en/about-claude/models/overview 、https://platform.claude.com/docs/en/about-claude/pricing | L4 回答生成の方式で決定（ADR-007。お題の表に記載がなく、提案して合意） | L4 回答生成の方式、L4 API・IPO 契約 |
 | 実行場所 | 開発中はローカル（`http://localhost:3000`）。デプロイ先はアプリが Vercel、DB が Supabase（Build の最後に公開 URL で動作を確認する）。設定はそれぞれの管理画面で行う。Docker は使わない | 与件（お題） | L4 インフラ・実行環境（引き継ぐ） |
 | ランタイム / パッケージマネージャ | Node.js の現行の LTS（Next.js が対応している版）/ npm に固定 | 与件（お題） | L4 インフラ・実行環境 |
 | テスト・品質チェック | テストは Vitest（環境 jsdom）、コンポーネントテストは React Testing Library。E2E テストは書かない。Lint は ESLint（flat config、プロジェクト初期化の時点で入れる）、整形は Prettier、型チェックは tsc | 与件（お題） | 検証設計 |
