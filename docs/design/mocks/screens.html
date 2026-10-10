@@ -358,6 +358,7 @@ section.screen.is-active { display: block; }
         <p class="field-error" data-st="error" data-id="S-05.E-08"><i data-lucide="circle-x" class="size-4"></i>メールアドレスまたはパスワードが正しくありません</p>
         <button class="btn-primary w-full" type="submit" data-id="S-05.E-09" data-f="F-12">次へ</button>
       </form>
+      <p class="text-sm text-fg-meta" data-id="S-05.E-10">パスワードが分からないとき、認証アプリを入れたスマホを替えたときは、システムの運用担当に連絡してください。</p>
     </div>
   </div>
 </section>
@@ -380,6 +381,39 @@ section.screen.is-active { display: block; }
         </div>
         <button class="btn-primary w-full" type="submit" data-id="S-06.E-06" data-f="F-12">ログイン</button>
         <a class="btn-ghost self-start" href="#S-05" data-id="S-06.E-07"><i data-lucide="chevron-left" class="size-4"></i>メールアドレスの入力に戻る</a>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- S-14 認証アプリの登録（初回ログインのときだけ） -->
+<section id="S-14" class="screen" data-name="認証アプリの登録" data-side="staff-auth"
+  data-states="init:初期,error:エラー（コードが違う）">
+  <div class="min-h-dvh flex flex-col items-center px-4 pt-16 pb-24">
+    <div class="w-full max-w-[440px] flex flex-col gap-6">
+      <div>
+        <p class="text-sm text-fg-meta">テナントポータル 管理</p>
+        <h1 class="text-xl font-bold" data-id="S-14.E-01">認証アプリの登録</h1>
+        <p class="text-sm text-fg-muted mt-2" data-id="S-14.E-02">はじめてのログインです。ログインのたびに使うワンタイムコードを受け取るため、スマホの認証アプリにこのポータルを登録してください。登録は最初の 1 回だけです。</p>
+      </div>
+      <form id="s14-form" class="card p-5 flex flex-col gap-5" data-id="S-14.E-03" data-f="F-12" novalidate>
+        <div class="flex flex-col gap-1">
+          <p class="field-label">1. 認証アプリを用意する</p>
+          <p class="text-sm text-fg-muted" data-id="S-14.E-04">Google Authenticator、Microsoft Authenticator など、ワンタイムコードを表示するアプリをスマホに入れてください。</p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <p class="field-label">2. QR コードを読み取る</p>
+          <div class="self-center size-44 bg-surface border border-main-300 p-3" data-id="S-14.E-05" data-f="F-12" aria-label="登録用の QR コード">
+            <div class="size-full grid grid-cols-8 grid-rows-8 gap-0.5" id="s14-qr"></div>
+          </div>
+          <p class="text-xs text-fg-meta" data-id="S-14.E-06">読み取れないときは、アプリでこのキーを入力してください: <b class="tracking-widest text-fg">JBSW Y3DP EHPK 3PXP</b></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="s14-otp">3. アプリに表示された 6 桁のコード</label>
+          <input id="s14-otp" class="input text-lg tracking-[0.4em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-id="S-14.E-07" data-f="F-12" value="271828">
+          <p class="field-error" data-st="error" data-id="S-14.E-08"><i data-lucide="circle-x" class="size-4"></i>コードが正しくありません。アプリに表示されている最新のコードを入力してください</p>
+        </div>
+        <button class="btn-primary w-full" type="submit" data-id="S-14.E-09" data-f="F-12">登録してログイン</button>
       </form>
     </div>
   </div>
@@ -726,6 +760,7 @@ const USERS = {
   inquiry: { label: '問い合わせ担当（U-02）', sub: '佐藤 美咲', mail: 'sato.misaki@sanwa-bm.example.jp', roles: ['inquiry'] },
   maint:   { label: 'マニュアル保守担当（U-03）', sub: '高橋 健', mail: 'takahashi.ken@sanwa-bm.example.jp', roles: ['maint'] },
   both:    { label: '両方の権限（U-02＋U-03）', sub: '中村 由紀', mail: 'nakamura.yuki@sanwa-bm.example.jp', roles: ['inquiry', 'maint'] },
+  newbie:  { label: '初回ログインの職員（U-02）', sub: '伊藤 遥', mail: 'ito.haruka@sanwa-bm.example.jp', roles: ['inquiry'], first: true },
 };
 const ROLE_LABEL = { inquiry: '問い合わせ担当', maint: 'マニュアル保守担当' };
 const FEATURES = [
@@ -740,7 +775,7 @@ const FEATURES = [
   ['F-09', '物件の登録と無効化', 'メニュー「物件とマニュアル」S-11 → S-12', 'maint', 'S-11'],
   ['F-10', 'マニュアル PDF の追加・差し替え・削除', 'S-12 マニュアルの表', 'maint', 'S-12'],
   ['F-11', '試し質問', 'メニュー「試し質問」S-13（S-12 からも）', 'maint', 'S-13'],
-  ['F-12', '職員のログインと権限', '/staff の S-05 → S-06、左メニュー', 'inquiry', 'S-05'],
+  ['F-12', '職員のログインと権限', '/staff の S-05 → S-06（初回は S-14）、左メニュー', 'inquiry', 'S-05'],
 ];
 
 /* ======================= アプリの状態 ======================= */
@@ -1018,13 +1053,21 @@ $('#s05-form').addEventListener('submit', e => {
   const m = $('#s05-mail').value.trim();
   const who = Object.entries(USERS).find(([, u]) => u.mail === m);
   if (!who || !$('#s05-pass').value) { setState('S-05', 'error'); return; }
-  app.user = who[0]; setState('S-05', 'init'); setState('S-06', 'init'); location.hash = '#S-06';
+  app.user = who[0]; setState('S-05', 'init');
+  if (USERS[who[0]].first) { setState('S-14', 'init'); location.hash = '#S-14'; return; }
+  setState('S-06', 'init'); location.hash = '#S-06';
 });
 $('#s06-form').addEventListener('submit', e => {
   e.preventDefault();
   if ($('#s06-otp').value !== '482915') { setState('S-06', 'error'); return; }
   app.staffIn = true; location.hash = '#' + landing();
 });
+$('#s14-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('#s14-otp').value !== '271828') { setState('S-14', 'error'); return; }
+  USERS[app.user].first = false; app.staffIn = true; location.hash = '#' + landing();
+});
+$('#s14-qr').innerHTML = Array.from({ length: 64 }, (_, i) => `<span class="${[0,1,2,8,10,16,17,18,5,6,7,13,15,21,22,23,40,41,42,48,50,56,57,58].includes(i) || (i * 37 % 11) < 4 ? 'bg-fg' : ''}"></span>`).join('');
 $('#shell-logout').addEventListener('click', () => { app.staffIn = false; setState('S-05', 'init'); location.hash = '#S-05'; });
 
 /* ---------- S-07 / S-08 ---------- */
