@@ -126,18 +126,18 @@
 
 ## Phase 2: テナントの入場（J-01-2 / F-01）
 
-### - [ ] タスク 7: 物件とテナントのテーブル、テナントコード、シーダー
+### - [x] タスク 7: 物件とテナントのテーブル、テナントコード、シーダー
 
 **説明:** `003_` で T-01 properties と T-02 tenants を作る（制約・インデックスはデータモデル設計書のとおり）。`src/domain/tenant-code.ts` に、32 文字の集合から暗号論的乱数で 12 文字を作る・4 文字ずつ区切って表示する・大文字にそろえてハイフンと空白を除き HMAC-SHA256（`TENANT_CODE_HMAC_KEY`）する関数を、乱数源を引数で受ける形で書く。repository を作る。`scripts/seed.ts`（`npm run db:seed`、faker の ja）でデモの物件 3 件とテナントを入れ、発行したコードを画面に出す（DB には HMAC しか残らないため）。
 
 **受入基準:**
-- [ ] 検証設計書 §3「テナントコードの生成」の不変条件が単体テストで通る
-- [ ] TC-67 の T-01・T-02 の行が通る
-- [ ] `npm run db:seed` を 2 回流しても失敗しない（子から消して親から入れる）
+- [x] 検証設計書 §3「テナントコードの生成」の不変条件が単体テストで通る
+- [x] TC-67 の T-01・T-02 の行が通る
+- [x] `npm run db:seed` を 2 回流しても失敗しない（子から消して親から入れる）
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/domain/tenant-code.test.ts`）、`npm run test:integration`（`tests/integration/db-constraints.test.ts`）
-- [ ] `npm run db:migrate` と `npm run db:seed` を検証用 DB に流す
+- [x] `npm run test:unit`（`tests/unit/domain/tenant-code.test.ts`）、`npm run test:integration`（`tests/integration/db-constraints.test.ts`）
+- [x] `npm run db:migrate` と `npm run db:seed` を検証用 DB に流す
 
 **依存:** タスク 2
 **設計の参照:** T-01, T-02, API・IPO 契約書「認証」（テナントコード）, R-01-1, R-08-2, 検証設計書 §3, TC-67, データモデル設計書 §5

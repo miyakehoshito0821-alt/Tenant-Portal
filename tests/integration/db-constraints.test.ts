@@ -128,3 +128,115 @@ describe("TC-67 データベースの制約: T-15 error_events", () => {
     expect(await countErrorEvents()).toBe(4);
   });
 });
+
+describe("TC-67 データベースの制約: T-01 properties / T-02 tenants", () => {
+  const property = {
+    name: "デモ第一ビル",
+    emergency_name: "防災センター（24 時間）",
+    emergency_tel: "03-1234-5678",
+    office_name: "管理会社（平日 9:00〜18:00）",
+    office_tel: "0312345679",
+  };
+
+  async function insertProperty(
+    overrides: Record<string, unknown> = {},
+  ): Promise<string> {
+    const row = { ...property, ...overrides };
+    const cols = Object.keys(row);
+    const { rows } = await client.query<{ id: string }>(
+      `insert into properties (${cols.join(", ")}) values (${cols
+        .map((_, i) => `$${i + 1}`)
+        .join(", ")}) returning id`,
+      Object.values(row),
+    );
+    return rows[0].id;
+  }
+
+  async function insertTenant(
+    propertyId: string,
+    overrides: Record<string, unknown> = {},
+  ): Promise<void> {
+    const row = {
+      property_id: propertyId,
+      name: "株式会社テスト",
+      code_hmac: "a".repeat(64),
+      ...overrides,
+    };
+    const cols = Object.keys(row);
+    await client.query(
+      `insert into tenants (${cols.join(", ")}) values (${cols
+        .map((_, i) => `$${i + 1}`)
+        .join(", ")})`,
+      Object.values(row),
+    );
+  }
+
+  it.each([
+    ["name が空", { name: "" }],
+    ["name が 101 文字", { name: "あ".repeat(101) }],
+    ["emergency_name が空", { emergency_name: "" }],
+    ["office_name が 101 文字", { office_name: "あ".repeat(101) }],
+    ["emergency_tel に数字とハイフン以外", { emergency_tel: "03-1234-567a" }],
+    ["emergency_tel の数字が 9 桁", { emergency_tel: "03-123-4567" }],
+    ["office_tel の数字が 12 桁", { office_tel: "090-1234-56789" }],
+    ["status が一覧に無い", { status: "closed" }],
+    ["inactive なのに deactivated_at が無い", { status: "inactive" }],
+    [
+      "active なのに deactivated_at がある",
+      { deactivated_at: "2026-10-01T00:00:00Z" },
+    ],
+  ])("TC-67 T-01 %s なら入らない", async (_, overrides) => {
+    await expect(insertProperty(overrides)).rejects.toThrow(/check constraint/);
+  });
+
+  it("TC-67 T-01 電話番号の数字 10 桁・11 桁、名前 100 文字、inactive と deactivated_at の組は入る（境界）", async () => {
+    await insertProperty({
+      name: "あ".repeat(100),
+      emergency_tel: "0312345678",
+      office_tel: "090-1234-5678",
+      status: "inactive",
+      deactivated_at: "2026-10-01T00:00:00Z",
+    });
+    const { rows } = await client.query("select id from properties");
+    expect(rows).toHaveLength(1);
+  });
+
+  it("TC-67 T-02 code_hmac が重複すると入らない（R-08-2）", async () => {
+    const propertyId = await insertProperty();
+    await insertTenant(propertyId);
+    await expect(
+      insertTenant(propertyId, { name: "別の会社" }),
+    ).rejects.toThrow(/uq_tenants_code_hmac/);
+  });
+
+  it.each([
+    ["name が空", { name: "" }],
+    ["name が 101 文字", { name: "あ".repeat(101) }],
+    ["code_version が 0", { code_version: 0 }],
+    ["status が一覧に無い", { status: "moved" }],
+    ["inactive なのに deactivated_at が無い", { status: "inactive" }],
+    [
+      "active なのに deactivated_at がある",
+      { deactivated_at: "2026-10-01T00:00:00Z" },
+    ],
+  ])("TC-67 T-02 %s なら入らない", async (_, overrides) => {
+    const propertyId = await insertProperty();
+    await expect(insertTenant(propertyId, overrides)).rejects.toThrow(
+      /check constraint/,
+    );
+  });
+
+  it("TC-67 T-02 存在しない物件には入らない（外部キー）", async () => {
+    await expect(
+      insertTenant("00000000-0000-0000-0000-000000000000"),
+    ).rejects.toThrow(/foreign key/);
+  });
+
+  it("TC-67 外部キー: テナントのいる物件を消そうとすると RESTRICT で失敗する", async () => {
+    const propertyId = await insertProperty();
+    await insertTenant(propertyId);
+    await expect(
+      client.query("delete from properties where id = $1", [propertyId]),
+    ).rejects.toThrow(/foreign key/);
+  });
+});

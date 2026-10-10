@@ -7,6 +7,10 @@ export default defineConfig({
     environment: "node",
     include: ["tests/integration/**/*.test.ts"],
     fileParallelism: false,
+    // 検証用の Supabase（東京）に pooler 経由でつなぐので 1 往復に 0.2〜0.5 秒かかる。
+    // 既定の 5 秒では回線しだいで落ちるため、待つ時間だけを延ばす（単体テストは既定のまま）
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
     // globalSetup で接続先が検証用のプロジェクトかを最初に確かめ、違えば全体を止める。
     // setupFiles は各テストファイルの中で .env.local を読むため
     globalSetup: ["tests/integration/setup.ts"],
