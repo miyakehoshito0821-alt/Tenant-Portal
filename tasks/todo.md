@@ -100,16 +100,16 @@
 **触るファイル:** `src/domain/llm/client.ts`, `src/domain/llm/fake.ts`, `scripts/check-claude.ts`, `tests/unit/llm/client.test.ts`
 **大きさ:** S
 
-### - [ ] タスク 6: Resend への最初の送信
+### - [x] タスク 6: Resend への最初の送信
 
 **説明:** `resend` を入れ、`src/domain/mail/` に送信口を作る。`MAIL_REDIRECT_TO` があれば全員の代わりにそのアドレス 1 つへ送り件名の先頭に「【デモ】」を付け、空なら渡された宛先に送る。送信元は `MAIL_FROM`。テスト用に送信内容を記録する偽物を用意する。本物で 1 通送る `scripts/check-mail.ts` を作る。
 
 **受入基準:**
-- [ ] 偽物を使った単体テストで、`MAIL_REDIRECT_TO` あり / なしの宛先と件名が設計どおりになる
-- [ ] 送信の失敗は呼び出し元に失敗として返る（引き継ぎ自体を失敗にしない扱いはタスク 21）
+- [x] 偽物を使った単体テストで、`MAIL_REDIRECT_TO` あり / なしの宛先と件名が設計どおりになる
+- [x] 送信の失敗は呼び出し元に失敗として返る（引き継ぎ自体を失敗にしない扱いはタスク 21）
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/mail/sender.test.ts`）
+- [x] `npm run test:unit`（`tests/unit/mail/sender.test.ts`）
 - [ ] 利用者が `RESEND_API_KEY`・`MAIL_FROM`・`MAIL_REDIRECT_TO` を入れ、`npx tsx scripts/check-mail.ts` で自分にメールが届くことを確かめる
 
 **依存:** タスク 1
