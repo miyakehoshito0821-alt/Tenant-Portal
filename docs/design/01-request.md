@@ -222,9 +222,10 @@ journey
 | データストア: 接続 | アプリからは `@supabase/supabase-js`、スクリプトからは `pg`（node-postgres）で `SUPABASE_DB_URL` につなぐ。接続情報は `.env.local` に `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` / `SUPABASE_DB_URL` の 4 つを置く（Git 管理外） | 与件（お題） | L4 データモデル、L4 インフラ・実行環境 |
 | データストア: ファイル保管 | ファイル保管サービスは使わない（Supabase Storage も使わない） | 与件（お題） | L4 回答生成の方式、L4 データモデル |
 | データストア: ORM / マイグレーション / シーダー | ORM は使わず SQL を直接書く。マイグレーションは `db/migrations/` の連番 SQL を名前順に流す自作の仕組み。シーダーのダミーデータは日本語 | 与件（お題） | L4 データモデル |
-| データストア: RLS | `auth.uid()` を使う RLS ポリシーは書けない（Supabase Auth を使わないため）。RLS の扱いはデータモデルで決める | 与件（お題）で決める段を指定 | L4 データモデル |
+| データストア: RLS | 全テーブルで RLS を有効にし、ポリシーは作らない（公開キーからは読み書きできない）。アクセスはサーバー側から `SUPABASE_SECRET_KEY` で repository を通してだけ行い、物件・権限の確認は services で行う | L4 データモデルで決定（データモデル設計書） | L4 データモデル |
 | 認証 | 自前で実装する。パスワードはハッシュ化して `users` テーブルに保存する。Supabase Auth は使わない | 与件（お題） | L4 API・IPO 契約、L4 データモデル |
-| 認証: パスワードハッシュのライブラリ / セッション管理の方式 | 未定 — L4 API・IPO 契約で決める | 与件（お題）で決める段を指定 | L4 API・IPO 契約 |
+| 認証: セッションの保存場所 | テナント・職員ともセッションを DB のテーブル（T-04, T-05）に持ち、Cookie にはランダムな値だけを入れる。テナントコードは HMAC-SHA256、認証アプリの秘密鍵は AES-256-GCM で暗号化して保存 | L4 データモデルで決定（データモデル設計書。§6 の「セッション管理の方式」のうち保存場所だけをこの段で決めた） | L4 データモデル、L4 API・IPO 契約 |
+| 認証: パスワードハッシュのライブラリ / Cookie の設定 / ワンタイムコード待ちの有効時間 | 未定 — L4 API・IPO 契約で決める | 与件（お題）で決める段を指定 | L4 API・IPO 契約 |
 | LLM（AI API） | アプリから LLM の API を呼ぶ。呼び出しはサーバー側（Route Handlers / Server Actions）だけで、ブラウザからは直接呼ばない。出力は Structured Output（JSON）で受け取り Zod で検証する。API キーは `.env.local` にサーバー専用の環境変数として置き、`NEXT_PUBLIC_` を付けない | 与件（お題） | L4 回答生成の方式、L4 API・IPO 契約 |
 | LLM: API 名 / モデル名 | Anthropic の Claude API。モデルは PDF の取り込み・回答・試し質問のすべてに Claude Sonnet 5.5（`claude-sonnet-5-5`）。TypeScript の公式 SDK（`@anthropic-ai/sdk`、版は土台作成時に選定）からサーバー側でだけ呼ぶ。確かめた資料: https://platform.claude.com/docs/en/about-claude/models/overview 、https://platform.claude.com/docs/en/about-claude/pricing | L4 回答生成の方式で決定（ADR-007。お題の表に記載がなく、提案して合意） | L4 回答生成の方式、L4 API・IPO 契約 |
 | 実行場所 | 開発中はローカル（`http://localhost:3000`）。デプロイ先はアプリが Vercel、DB が Supabase（Build の最後に公開 URL で動作を確認する）。設定はそれぞれの管理画面で行う。Docker は使わない | 与件（お題） | L4 インフラ・実行環境（引き継ぐ） |
