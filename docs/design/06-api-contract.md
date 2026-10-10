@@ -365,7 +365,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 |-----------|--------|------|------------------|
 | 401 | E-UNAUTHENTICATED | 入場・ログインしていない | S-01 / S-05 |
 | 403 | E-FORBIDDEN | 他の物件の版 | S-03.E-06 |
-| 404 | E-VERSION-DELETED | 版が差し替え・削除で無い | S-03.E-07 |
+| 404 | E-VERSION-DELETED | 版が差し替え・冊の削除で無い | S-03.E-07 |
 | 404 | E-NOT-FOUND | 版はあるがそのページが無い | S-03.E-06 |
 | 500 | E-INTERNAL | DB の失敗 | S-03.E-06 |
 
@@ -967,7 +967,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 | name | 引数 | string | Yes | 1〜100 文字 | 冊名 | S-12.E-24 |
 | fileName | 引数 | string | Yes | 1〜255 文字 | ファイル名 | S-12.E-26 |
 | fileSize | 引数 | integer | Yes | 1〜52,428,800（50MB） | ファイルの大きさ | S-12.E-26 |
-| pageCount | 引数 | integer | Yes | 1〜1,000 | ページ数（ブラウザが数えた値） | ANS-01 |
+| pageCount | 引数 | integer | Yes | 1〜150（超えたら E-VALIDATION `fields.file` = 「PDF は 150 ページまでにしてください。冊を分けて追加してください。」、ADR-011） | ページ数（ブラウザが数えた値） | ANS-01 |
 
 **Process**
 

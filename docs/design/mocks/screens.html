@@ -273,7 +273,7 @@ section.screen.is-active { display: block; }
         </div>
       </div>
       <div data-st="loading" class="self-center text-main-100 flex items-center gap-2"><i data-lucide="loader-circle" class="size-5 animate-spin"></i>ページを読み込んでいます</div>
-      <div data-st="deleted" class="self-center notice max-w-[420px]" data-id="S-03.E-07"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i><p>このページは、マニュアルの差し替えで削除されました。いまのマニュアルは「物件とマニュアル」で確かめてください。</p></div>
+      <div data-st="deleted" class="self-center notice max-w-[420px]" data-id="S-03.E-07"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i><p>このページは、マニュアルの差し替えか削除により、表示できなくなりました。いまのマニュアルは「物件とマニュアル」で確かめてください。</p></div>
       <div data-st="error" class="self-center notice notice-error max-w-[420px]" data-id="S-03.E-06"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>ページの画像を表示できませんでした。「やりとりに戻る」を押してから、もう一度開いてください。</p></div>
     </div>
   </div>
@@ -1351,7 +1351,7 @@ function manualModal(mode, i) {
     const file = $('#mm-file').files[0]; let ok = true;
     const setErr = (id, msg) => { $(id).hidden = !msg; if (msg) { $(id + ' span').textContent = msg; ok = false; } };
     if (!m) { const n = $('#mm-name').value.trim(); setErr('#mm-name-err', !n ? '冊名を入力してください' : n.length > 100 ? '冊名は 100 文字以内で入力してください' : p.manuals.some(x => x.name === n) ? 'この物件には、同じ冊名のマニュアルがすでにあります' : ''); }
-    setErr('#mm-file-err', !file ? 'PDF ファイルを選んでください' : !/\.pdf$/i.test(file.name) ? 'PDF 以外のファイルは追加できません' : file.size > 50 * 1024 * 1024 ? 'PDF ファイルは 50MB 以内にしてください' : '');
+    setErr('#mm-file-err', !file ? 'PDF ファイルを選んでください' : !/\.pdf$/i.test(file.name) ? 'PDF 以外のファイルは追加できません' : file.size > 50 * 1024 * 1024 ? 'PDF ファイルは 50MB 以内にしてください' : /150p超/.test(file.name) ? 'PDF は 150 ページまでにしてください。冊を分けて追加してください。' : '');
     if (!ok) return;
     const target = m || { name: $('#mm-name').value.trim(), pages: 0 };
     target.file = file.name; target.at = '2026-10-10 21:30'; target.st = 'busy'; if (!m) { target.pages = 28; p.manuals.push(target); }

@@ -290,7 +290,7 @@ stateDiagram-v2
 | status | text | NO | 'processing' | CHECK (status IN ('processing','active','failed')) | 取り込み中 / 根拠に使っている / 失敗（失敗した版はページを消して残す） | ANS-04 |
 | file_name | text | NO | — | CHECK (char_length BETWEEN 1 AND 255) | アップロードされたファイル名（S-12 のファイル） | S-12.E-12 |
 | file_size | integer | NO | — | CHECK (file_size BETWEEN 1 AND 52428800) | ファイルの大きさ（バイト、50MB まで） | S-12 書き戻し |
-| page_count | integer | NO | — | CHECK (page_count BETWEEN 1 AND 1000) | ページ数（S-12 のページ） | S-12.E-12 |
+| page_count | integer | NO | — | CHECK (page_count BETWEEN 1 AND 150) | ページ数（S-12 のページ） | S-12.E-12 |
 | uploaded_at | timestamptz | NO | now() | | アップロードした日時（N-05 の 30 分の起点） | N-05 |
 | finished_at | timestamptz | YES | — | CHECK ((status = 'processing') = (finished_at IS NULL)) | 反映済み・失敗になった日時 | N-05 |
 
