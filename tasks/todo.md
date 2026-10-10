@@ -49,16 +49,16 @@
 **触るファイル:** `scripts/migrate.ts`, `db/migrations/001_init.sql`, `src/domain/repositories/db.ts`, `src/domain/repositories/notices.ts`, `src/domain/services/health.ts`, `src/app/api/health/route.ts`, `tests/integration/setup.ts`, `tests/integration/health.test.ts`, `tests/integration/db-constraints.test.ts`
 **大きさ:** L（外部サービスへの最初の接続。後のタスクはこの上に足すだけ）
 
-### - [ ] タスク 3: 共通エラー形式とエラーの記録（T-15）
+### - [x] タスク 3: 共通エラー形式とエラーの記録（T-15）
 
 **説明:** `src/domain/errors.ts` にエラーコード一覧と、画面設計書の文言を 1 か所で定義し、`ActionResult`（`{ ok: true, data }` / `{ ok: false, error: { code, message, fields? } }`）と Route Handler のエラー本文の型を置く。リクエストごとの ID を振り、E-INTERNAL・E-UPSTREAM を返すときに T-15 に書く（個人情報を書かない。書き込みに失敗しても応答を変えない）。`002_` で T-15 error_events を作る。
 
 **受入基準:**
-- [ ] TC-64 #2: DB の問い合わせが失敗すると 503 E-INTERNAL で、T-15 に operation = API-33 の行が入る。T-15 への書き込みも失敗するときは応答だけ返る
-- [ ] TC-67 の T-15 の行（code の値、message 1〜500 文字）が通る
+- [x] TC-64 #2: DB の問い合わせが失敗すると 503 E-INTERNAL で、T-15 に operation = API-33 の行が入る。T-15 への書き込みも失敗するときは応答だけ返る
+- [x] TC-67 の T-15 の行（code の値、message 1〜500 文字）が通る
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/health.test.ts`, `tests/integration/db-constraints.test.ts`）
+- [x] `npm run test:integration`（`tests/integration/health.test.ts`, `tests/integration/db-constraints.test.ts`）
 
 **依存:** タスク 2
 **設計の参照:** API・IPO 契約書「共通エラー形式」「エラーコード一覧」, T-15, インフラ・実行環境設計書 §7, TC-64, TC-67（TC-66 はタスク 21 で API-07 に対して確かめる）

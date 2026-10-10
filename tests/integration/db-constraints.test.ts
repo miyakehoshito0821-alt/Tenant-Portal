@@ -86,3 +86,45 @@ describe("TC-67 データベースの制約: T-14 notices", () => {
     expect(await countNotices()).toBe(2);
   });
 });
+
+describe("TC-67 データベースの制約: T-15 error_events", () => {
+  async function countErrorEvents(): Promise<number> {
+    const { rows } = await client.query<{ n: string }>(
+      "select count(*) as n from error_events",
+    );
+    return Number(rows[0].n);
+  }
+
+  const insert = (code: string, message: string) =>
+    client.query(
+      "insert into error_events (request_id, operation, code, message) values ($1, $2, $3, $4)",
+      ["req-1", "API-33", code, message],
+    );
+
+  it("TC-67 T-15 code が一覧に無い値なら入らない", async () => {
+    await expect(insert("E-VALIDATION", "Error: 失敗")).rejects.toThrow(
+      /check constraint/,
+    );
+    expect(await countErrorEvents()).toBe(0);
+  });
+
+  it("TC-67 T-15 message が空なら入らない", async () => {
+    await expect(insert("E-INTERNAL", "")).rejects.toThrow(/check constraint/);
+    expect(await countErrorEvents()).toBe(0);
+  });
+
+  it("TC-67 T-15 message が 501 文字なら入らない", async () => {
+    await expect(insert("E-INTERNAL", "あ".repeat(501))).rejects.toThrow(
+      /check constraint/,
+    );
+    expect(await countErrorEvents()).toBe(0);
+  });
+
+  it("TC-67 T-15 4 つの code と、message 1 文字・500 文字は入る（境界）", async () => {
+    await insert("E-INTERNAL", "あ");
+    await insert("E-UPSTREAM", "あ".repeat(500));
+    await insert("E-MAIL-FAILED", "Error: 失敗");
+    await insert("E-JOB-FAILED", "Error: 失敗");
+    expect(await countErrorEvents()).toBe(4);
+  });
+});

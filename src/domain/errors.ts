@@ -1,0 +1,72 @@
+// エラーコードと文言の定義（1 か所）。API・IPO 契約書「共通エラー形式」「エラーコード一覧」。
+// 画面の文言は画面設計書からそのまま写し、使う操作を作るタスクでここに足す
+
+export const ERROR_CODES = [
+  "E-VALIDATION",
+  "E-UNAUTHENTICATED",
+  "E-FORBIDDEN",
+  "E-NOT-FOUND",
+  "E-VERSION-DELETED",
+  "E-CONFLICT",
+  "E-CODE-INVALID",
+  "E-CREDENTIALS",
+  "E-RATE-LIMITED",
+  "E-TIMEOUT",
+  "E-UPSTREAM",
+  "E-INTERNAL",
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+// Route Handler で返すときの HTTP ステータス。null は Server Action だけが返すコード
+export const HTTP_STATUS: Record<ErrorCode, number | null> = {
+  "E-VALIDATION": 400,
+  "E-UNAUTHENTICATED": 401,
+  "E-FORBIDDEN": 403,
+  "E-NOT-FOUND": 404,
+  "E-VERSION-DELETED": 404,
+  "E-CONFLICT": 409,
+  "E-CODE-INVALID": null,
+  "E-CREDENTIALS": null,
+  "E-RATE-LIMITED": null,
+  "E-TIMEOUT": null,
+  "E-UPSTREAM": 502,
+  "E-INTERNAL": 500,
+};
+
+export type AppError = {
+  code: ErrorCode;
+  message: string;
+  // 入力欄の名前ごとのメッセージ（E-VALIDATION）
+  fields?: Record<string, string>;
+  // E-RATE-LIMITED の解除時刻（ISO 8601）
+  details?: { until: string };
+};
+
+export type ActionResult<T> =
+  { ok: true; data: T } | { ok: false; error: AppError };
+
+export type RouteErrorBody = { error: { code: ErrorCode; message: string } };
+
+export const MESSAGES = {
+  // API-33 の 503。画面には出ず、読むのは開発者だけ（2026-10-10 タスク 3 で合意）
+  "API-33.E-INTERNAL": "データベースに問い合わせられませんでした。",
+} as const;
+
+// T-15 に書く種類のコード（データモデル設計書 T-15.code）
+export type RecordedErrorCode =
+  "E-INTERNAL" | "E-UPSTREAM" | "E-MAIL-FAILED" | "E-JOB-FAILED";
+
+const SUMMARY_MAX = 500;
+
+// T-15.message の要約（例外の種類と短い説明）。cause や DB の detail は入れない。
+// 例外のメッセージに連絡先や質問の文を入れないのは、例外を投げる側（repository・services）の決まり（N-06）
+export function summarizeError(error: unknown): string {
+  const summary =
+    error instanceof Error
+      ? error.message
+        ? `${error.name}: ${error.message}`
+        : error.name
+      : `Unknown: ${String(error)}`;
+  return summary.slice(0, SUMMARY_MAX);
+}
