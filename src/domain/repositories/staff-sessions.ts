@@ -121,20 +121,21 @@ export async function deleteStaffSessionByTokenHash(
   }
 }
 
-// API-10 の手順 2。表示中の鍵がまだ無いときだけ書く（同時に開いても最初の鍵が残る）
-export async function setPendingTotpSecret(
+// API-10 の手順 2。表示中の鍵が無ければ書き、今の鍵を返す（011 の ensure_pending_totp_secret）。
+// 書いてから GET で読み直すと、Server Component の中では fetch のメモ化で書く前の結果が返るので、rpc 1 回で行う。
+// コード待ちのセッションでなければ null
+export async function ensurePendingTotpSecret(
   id: string,
   secretEnc: string,
-): Promise<void> {
-  const { error } = await db()
-    .from("staff_sessions")
-    .update({ pending_totp_secret_enc: secretEnc })
-    .eq("id", id)
-    .eq("stage", "pending_mfa")
-    .is("pending_totp_secret_enc", null);
+): Promise<string | null> {
+  const { data, error } = await db().rpc("ensure_pending_totp_secret", {
+    p_session_id: id,
+    p_secret_enc: secretEnc,
+  });
   if (error) {
     throw new Error(`staff_sessions を更新できませんでした: ${error.message}`);
   }
+  return z.string().nullable().parse(data);
 }
 
 // API-11 の手順 4。T-03 と T-04 を 1 つのトランザクションで更新する（010 の confirm_totp_enrollment）。

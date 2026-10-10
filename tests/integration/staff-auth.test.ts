@@ -601,6 +601,24 @@ describe("TC-60 初回ログインで認証アプリを登録する", () => {
     expect((await newcomerRow()).totp_secret_enc).toBeNull();
   });
 
+  it("API-10 を同時に 2 回呼んでも、表示中の鍵は 1 つで、2 回とも同じ manualKey", async () => {
+    const { token } = await newcomer();
+
+    const [a, b] = await Promise.all([
+      getTotpEnrollment(token, { now: at("10:01:00") }),
+      getTotpEnrollment(token, { now: at("10:01:00") }),
+    ]);
+
+    expect(a.ok && a.data.status).toBe("ready");
+    expect(b.ok && b.data.status).toBe("ready");
+    const keyOf = (r: typeof a) =>
+      r.ok && r.data.status === "ready" ? r.data.manualKey : null;
+    expect(keyOf(a)).toBe(keyOf(b));
+    expect(decryptTotpSecret((await pendingSecret()) ?? "", key)).toBe(
+      keyOf(a)?.replaceAll(" ", ""),
+    );
+  });
+
   it("TC-60 #3 登録を終える前は API-30 が none", async () => {
     const { token } = await newcomer();
     await ready(token);

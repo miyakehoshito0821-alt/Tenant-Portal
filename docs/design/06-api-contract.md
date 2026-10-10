@@ -535,7 +535,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 **Process**
 
 1. Cookie の T-04 を読む。無効なら S-05 へリダイレクト。T-03.totp_secret_enc があれば S-06 へリダイレクト
-2. T-04.pending_totp_secret_enc が空なら、otplib で秘密鍵を作り、`TOTP_ENCRYPTION_KEY` で暗号化して書く（空のときだけ書き、書いたあと読み直す。同時に開いても先に書かれた鍵を使う。タスク 19 で補足）
+2. T-04.pending_totp_secret_enc が空なら、otplib で秘密鍵を作り、`TOTP_ENCRYPTION_KEY` で暗号化して書く（空のときだけ書き、今の鍵を受け取る。同時に開いても先に書かれた鍵を使う。書き込みと受け取りは DB の関数 `ensure_pending_totp_secret`（011）の 1 回で行う。Server Component の中では Next.js が同じ GET の fetch をメモ化するので、書いてから supabase-js で読み直すと書く前の結果が返るため。タスク 19 で補足、タスク 20 で修正）
 3. 発行者「テナントポータル」、アカウント名 = 職員のメールアドレスの otpauth URI を作り、QR コード（SVG）にする
 
 **Output**

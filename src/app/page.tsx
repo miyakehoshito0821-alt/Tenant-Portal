@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { askQuestion } from "@/app/actions/ask";
@@ -20,6 +21,8 @@ export default function Page() {
 // 開いたときに API-02 で入場状態を確かめ、有効なら S-02、そうでなければ S-01（画面設計書 S-01「画面を開く」）
 async function TenantEntryGate() {
   const token = (await cookies()).get(TENANT_COOKIE.name)?.value;
+  // 時刻はリクエスト時の値（Cache Components では connection() のあとで作る）
+  await connection();
   const entry = await getTenantEntry(token, { now: new Date() });
 
   if (!entry.ok) {

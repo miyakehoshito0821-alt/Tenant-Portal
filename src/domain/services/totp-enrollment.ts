@@ -13,7 +13,7 @@ import {
 import { MESSAGES, type ActionResult } from "@/domain/errors";
 import {
   confirmTotpEnrollmentInDb,
-  setPendingTotpSecret,
+  ensurePendingTotpSecret,
 } from "@/domain/repositories/staff-sessions";
 import {
   findUserById,
@@ -48,7 +48,7 @@ export async function getTotpEnrollment(
 ): Promise<ActionResult<TotpEnrollment>> {
   try {
     // 手順 1
-    let session = await findPendingSession(token, "API-10", deps.now);
+    const session = await findPendingSession(token, "API-10", deps.now);
     const user = session ? await findUserById(session.userId) : null;
     if (!session || !user || user.status !== "active") {
       return { ok: true, data: { status: "redirect", to: "S-05" } };
@@ -57,19 +57,16 @@ export async function getTotpEnrollment(
       return { ok: true, data: { status: "redirect", to: "S-06" } };
     }
 
-    // 手順 2。鍵はまだ無いときだけ書くので、同時に開いても先に書かれた鍵を読み直して使う
+    // 手順 2。鍵はまだ無いときだけ書き、今の鍵を受け取る（同時に開いても先に書かれた鍵を使う）
     const key = totpKey(deps);
-    if (!session.pendingTotpSecretEnc) {
-      await setPendingTotpSecret(
+    const stored =
+      session.pendingTotpSecretEnc ??
+      (await ensurePendingTotpSecret(
         session.id,
         encryptTotpSecret(generateSecret(), key),
-      );
-      session = await findPendingSession(token, "API-10", deps.now);
-    }
-    if (!session?.pendingTotpSecretEnc) {
-      throw new Error("表示中の鍵を書けませんでした");
-    }
-    const secret = decryptTotpSecret(session.pendingTotpSecretEnc, key);
+      ));
+    if (!stored) throw new Error("表示中の鍵を書けませんでした");
+    const secret = decryptTotpSecret(stored, key);
 
     // 手順 3
     const email = await findUserEmail(user.id);

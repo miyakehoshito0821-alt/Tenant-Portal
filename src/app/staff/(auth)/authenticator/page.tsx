@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { confirmTotpEnrollment } from "@/app/actions/totp-enrollment";
@@ -22,6 +23,8 @@ export default function Page() {
 
 async function EnrollmentGate() {
   const token = (await cookies()).get(STAFF_COOKIE.name)?.value;
+  // 時刻はリクエスト時の値（Cache Components では connection() のあとで作る）
+  await connection();
   const result = await getTotpEnrollment(token, { now: new Date() });
   if (result.ok && result.data.status === "redirect") {
     redirect(STAFF_PATHS[result.data.to]);
