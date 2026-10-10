@@ -159,7 +159,7 @@ section.screen.is-active { display: block; }
 
 <!-- S-01 テナントコードの入力 -->
 <section id="S-01" class="screen" data-name="テナントコードの入力" data-side="tenant"
-  data-states="init:初期,loading:確認中,error:エラー（コードが違う）,locked:エラー（15分受け付けない）,expired:入力し直し（90日経過）,revoked:入力し直し（コードの無効化・再発行）">
+  data-states="init:初期,loading:確認中,error:エラー（コードが違う）,neterror:エラー（接続できない）,locked:エラー（15分受け付けない）,expired:入力し直し（90日経過）,revoked:入力し直し（コードの無効化・再発行）">
   <div class="min-h-dvh flex flex-col items-center px-4 pt-12 pb-24">
     <div class="w-full max-w-[420px] flex flex-col gap-6">
       <div class="flex flex-col gap-2">
@@ -183,6 +183,7 @@ section.screen.is-active { display: block; }
           <input id="s01-code" class="input tracking-widest" data-id="S-01.E-07" data-f="F-01" autocomplete="off" inputmode="text" value="K7QM-2XPA-9DLE" aria-describedby="s01-hint">
           <p id="s01-hint" class="text-xs text-fg-meta" data-id="S-01.E-08">英数字 12 文字。ハイフンはあってもなくてもかまいません。</p>
           <p class="field-error" data-st="error" data-id="S-01.E-09"><i data-lucide="circle-x" class="size-4"></i>テナントコードが正しくありません。入居時の書類に記載のコードを確かめてください。</p>
+          <p class="field-error" data-st="neterror" data-id="S-01.E-13"><i data-lucide="circle-x" class="size-4"></i>接続できませんでした。通信状況を確かめて、もう一度お試しください。</p>
         </div>
         <div class="notice notice-error" data-st="locked" data-id="S-01.E-10">
           <i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i>
@@ -201,7 +202,7 @@ section.screen.is-active { display: block; }
 
 <!-- S-02 質問とやりとり -->
 <section id="S-02" class="screen" data-name="質問とやりとり" data-side="tenant"
-  data-states="init:初期（やりとりなし）,filled:やりとりあり（回答の全種類）,loading:回答待ち,error:エラー（回答を取得できない）">
+  data-states="init:初期（やりとりなし）,filled:やりとりあり（回答の全種類）,loading:回答待ち,error:エラー（回答を取得できない）,uerror:エラー（「解決しなかった」を記録できない）">
   <div class="min-h-dvh flex flex-col">
     <header class="sticky top-0 z-10 bg-surface border-b border-main-300" data-id="S-02.E-01">
       <div class="max-w-[720px] mx-auto px-4 py-3 flex items-center gap-3">
@@ -256,7 +257,7 @@ section.screen.is-active { display: block; }
     <div class="flex-1 overflow-auto px-4 pb-6 flex justify-center">
       <div data-st="init" class="w-full max-w-[640px]">
         <!-- ページ画像のダミー（本番は PDF のページ画像） -->
-        <div class="bg-surface aspect-[1/1.414] p-[6%] flex flex-col gap-3 text-fg" data-id="S-03.E-05" data-f="F-02" id="s03-img">
+        <div class="bg-surface aspect-[1/1.414] p-[6%] flex flex-col gap-3 text-fg" data-id="S-03.E-05" data-f="F-02" id="s03-img" role="img" aria-label="設備利用ガイド 12 ページ">
           <p class="text-xs text-fg-meta flex justify-between"><span id="s03-img-book">設備利用ガイド</span><span id="s03-img-page">12</span></p>
           <p class="text-lg font-bold border-b-2 border-fg pb-1" id="s03-img-h">4. 空調設備</p>
           <p class="text-sm font-bold">4-1 運転時間</p>
@@ -337,7 +338,7 @@ section.screen.is-active { display: block; }
 
 <!-- S-05 職員ログイン -->
 <section id="S-05" class="screen" data-name="職員ログイン" data-side="staff-auth"
-  data-states="init:初期,error:エラー（メール・パスワードが違う）,idle:無操作 30 分でログアウト,limit:ログインから 12 時間でログアウト">
+  data-states="init:初期,error:エラー（メール・パスワードが違う）,neterror:エラー（接続できない）,idle:無操作 30 分でログアウト,limit:ログインから 12 時間でログアウト">
   <div class="min-h-dvh flex flex-col items-center px-4 pt-16 pb-24">
     <div class="w-full max-w-[400px] flex flex-col gap-6">
       <div>
@@ -356,6 +357,7 @@ section.screen.is-active { display: block; }
           <input id="s05-pass" class="input" type="password" autocomplete="current-password" data-id="S-05.E-07" data-f="F-12" value="correct-horse-battery">
         </div>
         <p class="field-error" data-st="error" data-id="S-05.E-08"><i data-lucide="circle-x" class="size-4"></i>メールアドレスまたはパスワードが正しくありません</p>
+        <p class="field-error" data-st="neterror" data-id="S-05.E-11"><i data-lucide="circle-x" class="size-4"></i>接続できませんでした。通信状況を確かめて、もう一度お試しください。</p>
         <button class="btn-primary w-full" type="submit" data-id="S-05.E-09" data-f="F-12">次へ</button>
       </form>
       <p class="text-sm text-fg-meta" data-id="S-05.E-10">パスワードが分からないとき、認証アプリを入れたスマホを替えたときは、システムの運用担当に連絡してください。</p>
@@ -365,7 +367,7 @@ section.screen.is-active { display: block; }
 
 <!-- S-06 ワンタイムコード -->
 <section id="S-06" class="screen" data-name="ワンタイムコード" data-side="staff-auth"
-  data-states="init:初期,error:エラー（コードが違う）">
+  data-states="init:初期,error:エラー（コードが違う）,neterror:エラー（接続できない）">
   <div class="min-h-dvh flex flex-col items-center px-4 pt-16 pb-24">
     <div class="w-full max-w-[400px] flex flex-col gap-6">
       <div>
@@ -378,6 +380,7 @@ section.screen.is-active { display: block; }
           <label class="field-label" for="s06-otp">ワンタイムコード</label>
           <input id="s06-otp" class="input text-lg tracking-[0.4em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-id="S-06.E-04" data-f="F-12" value="482915">
           <p class="field-error" data-st="error" data-id="S-06.E-05"><i data-lucide="circle-x" class="size-4"></i>ワンタイムコードが正しくありません。認証アプリの最新のコードを入力してください</p>
+          <p class="field-error" data-st="neterror" data-id="S-06.E-08"><i data-lucide="circle-x" class="size-4"></i>接続できませんでした。通信状況を確かめて、もう一度お試しください。</p>
         </div>
         <button class="btn-primary w-full" type="submit" data-id="S-06.E-06" data-f="F-12">ログイン</button>
         <a class="btn-ghost self-start" href="#S-05" data-id="S-06.E-07"><i data-lucide="chevron-left" class="size-4"></i>メールアドレスの入力に戻る</a>
@@ -388,7 +391,7 @@ section.screen.is-active { display: block; }
 
 <!-- S-14 認証アプリの登録（初回ログインのときだけ） -->
 <section id="S-14" class="screen" data-name="認証アプリの登録" data-side="staff-auth"
-  data-states="init:初期,error:エラー（コードが違う）">
+  data-states="init:初期,error:エラー（コードが違う）,neterror:エラー（接続できない）,prepfail:エラー（登録の準備ができない）">
   <div class="min-h-dvh flex flex-col items-center px-4 pt-16 pb-24">
     <div class="w-full max-w-[440px] flex flex-col gap-6">
       <div>
@@ -403,7 +406,8 @@ section.screen.is-active { display: block; }
         </div>
         <div class="flex flex-col gap-2">
           <p class="field-label">2. QR コードを読み取る</p>
-          <div class="self-center size-44 bg-surface border border-main-300 p-3" data-id="S-14.E-05" data-f="F-12" aria-label="登録用の QR コード">
+          <p class="notice notice-error" data-st="prepfail" data-id="S-14.E-11"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i>登録の準備ができませんでした。ページを読み込み直してください。</p>
+          <div class="self-center size-44 bg-surface border border-main-300 p-3" data-st-not="prepfail" data-id="S-14.E-05" data-f="F-12" aria-label="登録用の QR コード">
             <div class="size-full grid grid-cols-8 grid-rows-8 gap-0.5" id="s14-qr"></div>
           </div>
           <p class="text-xs text-fg-meta" data-id="S-14.E-06">読み取れないときは、アプリでこのキーを入力してください: <b class="tracking-widest text-fg">JBSW Y3DP EHPK 3PXP</b></p>
@@ -412,6 +416,7 @@ section.screen.is-active { display: block; }
           <label class="field-label" for="s14-otp">3. アプリに表示された 6 桁のコード</label>
           <input id="s14-otp" class="input text-lg tracking-[0.4em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-id="S-14.E-07" data-f="F-12" value="271828">
           <p class="field-error" data-st="error" data-id="S-14.E-08"><i data-lucide="circle-x" class="size-4"></i>コードが正しくありません。アプリに表示されている最新のコードを入力してください</p>
+          <p class="field-error" data-st="neterror" data-id="S-14.E-10"><i data-lucide="circle-x" class="size-4"></i>接続できませんでした。通信状況を確かめて、もう一度お試しください。</p>
         </div>
         <button class="btn-primary w-full" type="submit" data-id="S-14.E-09" data-f="F-12">登録してログイン</button>
       </form>
@@ -464,6 +469,7 @@ section.screen.is-active { display: block; }
             <div class="flex items-center gap-2"><input id="s07-from" type="date" class="input" data-id="S-07.E-04"><span>〜</span><input id="s07-to" type="date" class="input" data-id="S-07.E-05"></div></div>
           <button class="btn-ghost" id="s07-clear" data-id="S-07.E-06">条件を外す</button>
         </div>
+        <p class="field-error" hidden id="s07-range" data-id="S-07.E-12"><i data-lucide="circle-x" class="size-4"></i>期間の開始日は、終了日より前にしてください</p>
         <p class="text-sm text-fg-meta" data-st-not="loading error" data-id="S-07.E-07"><span id="s07-count">0</span> 件（新しい順）</p>
         <div class="card overflow-x-auto" data-st="init">
           <table class="list-table" data-id="S-07.E-08" data-f="F-06">
@@ -513,11 +519,11 @@ section.screen.is-active { display: block; }
 
     <!-- S-09 答えられなかった質問 -->
     <section id="S-09" class="screen p-6 lg:p-8" data-name="答えられなかった質問" data-side="staff" data-role="inquiry"
-      data-states="init:一覧,loading:読込中,empty:空（条件に合うものなし）,error:エラー（読み込めない）">
+      data-states="init:一覧,loading:読込中,empty:空（条件に合うものなし）,error:エラー（読み込めない）,csverror:エラー（CSV を書き出せない）">
       <div class="flex flex-col gap-5 max-w-[1100px]">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <h1 class="text-xl font-bold" data-id="S-09.E-01">答えられなかった質問</h1>
-          <button class="btn-primary" id="s09-csv" data-id="S-09.E-02" data-f="F-07" data-st="init"><i data-lucide="download" class="size-4"></i>CSV で書き出す</button>
+          <button class="btn-primary" id="s09-csv" data-id="S-09.E-02" data-f="F-07" data-st="init csverror"><i data-lucide="download" class="size-4"></i>CSV で書き出す</button>
         </div>
         <div class="flex flex-wrap gap-3 items-end" data-id="S-09.E-03" data-f="F-07">
           <div class="field"><label class="field-label" for="s09-prop">物件</label>
@@ -537,8 +543,10 @@ section.screen.is-active { display: block; }
           <dt class="font-bold">解決しなかった</dt><dd>テナントが回答に「解決しなかった」を押した質問。押した時点で自動で付きます。</dd>
           <dt class="font-bold">引き継がれた</dt><dd>テナントが「管理会社につなぐ」で引き継いだやりとりのうち、上の 2 つに当たる質問。引き継いだ時点で自動で付きます。</dd>
         </dl>
+        <p class="field-error" hidden id="s09-range" data-id="S-09.E-15"><i data-lucide="circle-x" class="size-4"></i>期間の開始日は、終了日より前にしてください</p>
+        <p class="field-error justify-end" data-st="csverror" data-id="S-09.E-16"><i data-lucide="circle-x" class="size-4"></i>CSV を書き出せませんでした。もう一度お試しください。</p>
         <p class="text-sm text-fg-meta" data-st-not="loading error" data-id="S-09.E-09"><span id="s09-count">0</span> 件（新しい順）。行を押すと回答と根拠を表示します。CSV には連絡先を含めません。</p>
-        <div class="card overflow-x-auto" data-st="init">
+        <div class="card overflow-x-auto" data-st="init csverror">
           <table class="list-table" data-id="S-09.E-10" data-f="F-07">
             <thead><tr><th>日時</th><th>物件</th><th>テナント</th><th>質問</th><th>種類</th></tr></thead>
             <tbody id="s09-rows"></tbody>
@@ -552,7 +560,7 @@ section.screen.is-active { display: block; }
 
     <!-- S-10 テナント -->
     <section id="S-10" class="screen p-6 lg:p-8" data-name="テナント" data-side="staff" data-role="inquiry"
-      data-states="init:一覧,loading:読込中,empty:空（テナントなし）,error:エラー（読み込めない）">
+      data-states="init:一覧,loading:読込中,empty:空（テナントなし）,error:エラー（読み込めない）,saveerror:エラー（保存できない）,inactiveprop:エラー（無効な物件に登録）">
       <div class="flex flex-col gap-5 max-w-[1100px]">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <h1 class="text-xl font-bold" data-id="S-10.E-01">テナント</h1>
@@ -562,8 +570,8 @@ section.screen.is-active { display: block; }
           <div class="field"><label class="field-label" for="s10-prop">物件</label>
             <select id="s10-prop" class="input min-w-56" data-id="S-10.E-03" data-prop-select></select></div>
         </div>
-        <p class="text-sm text-fg-meta" data-st="init"><span id="s10-count">0</span> 社</p>
-        <div class="card overflow-x-auto" data-st="init">
+        <p class="text-sm text-fg-meta" data-st="init saveerror inactiveprop"><span id="s10-count">0</span> 社</p>
+        <div class="card overflow-x-auto" data-st="init saveerror inactiveprop">
           <table class="list-table" data-id="S-10.E-04" data-f="F-08">
             <thead><tr><th>テナント名</th><th>物件</th><th>状態</th><th>コードの発行日</th><th class="text-right">操作</th></tr></thead>
             <tbody id="s10-rows"></tbody>
@@ -577,13 +585,13 @@ section.screen.is-active { display: block; }
 
     <!-- S-11 物件とマニュアル（物件の一覧） -->
     <section id="S-11" class="screen p-6 lg:p-8" data-name="物件の一覧" data-side="staff" data-role="maint"
-      data-states="init:一覧,loading:読込中,empty:空（物件なし）,error:エラー（読み込めない）">
+      data-states="init:一覧,loading:読込中,empty:空（物件なし）,error:エラー（読み込めない）,saveerror:エラー（保存できない）">
       <div class="flex flex-col gap-5 max-w-[1100px]">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <h1 class="text-xl font-bold" data-id="S-11.E-01">物件とマニュアル</h1>
           <button class="btn-primary" id="s11-add" data-id="S-11.E-02" data-f="F-09"><i data-lucide="building-2" class="size-4"></i>物件を登録</button>
         </div>
-        <div class="card overflow-x-auto" data-st="init">
+        <div class="card overflow-x-auto" data-st="init saveerror">
           <table class="list-table" data-id="S-11.E-03" data-f="F-09 F-10">
             <thead><tr><th>物件名</th><th>状態</th><th>テナント</th><th>マニュアル</th><th>反映状態</th></tr></thead>
             <tbody id="s11-rows"></tbody>
@@ -597,7 +605,7 @@ section.screen.is-active { display: block; }
 
     <!-- S-12 物件の詳細（連絡先とマニュアル） -->
     <section id="S-12" class="screen p-6 lg:p-8" data-name="物件の詳細" data-side="staff" data-role="maint"
-      data-states="init:表示,editing:物件情報の変更中,loading:読込中,error:エラー（読み込めない）">
+      data-states="init:表示,editing:物件情報の変更中,loading:読込中,error:エラー（読み込めない）,saveerror:エラー（保存できない）,inactiveprop:エラー（無効な物件のマニュアルを変更）">
       <div class="flex flex-col gap-6 max-w-[1100px]">
         <a href="#S-11" class="btn-ghost self-start" data-id="S-12.E-01"><i data-lucide="chevron-left" class="size-4"></i>物件の一覧に戻る</a>
         <div data-st-not="loading error" class="flex flex-col gap-6">
@@ -610,9 +618,9 @@ section.screen.is-active { display: block; }
           <div class="card p-5 flex flex-col gap-4" data-id="S-12.E-04" data-f="F-09">
             <div class="flex items-center justify-between gap-3">
               <h2 class="text-lg font-bold">物件の情報</h2>
-              <button class="btn-secondary btn-sm" id="s12-edit" data-st="init" data-id="S-12.E-05" data-f="F-09">変更する</button>
+              <button class="btn-secondary btn-sm" id="s12-edit" data-st="init saveerror inactiveprop" data-id="S-12.E-05" data-f="F-09">変更する</button>
             </div>
-            <dl class="grid sm:grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm" data-st="init">
+            <dl class="grid sm:grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm" data-st="init saveerror inactiveprop">
               <dt class="text-fg-meta">緊急連絡先</dt><dd id="s12-emg" data-id="S-12.E-06"></dd>
               <dt class="text-fg-meta">管理会社の連絡先</dt><dd id="s12-off" data-id="S-12.E-07"></dd>
               <dt class="text-fg-meta col-span-full text-xs">この 2 つは、テナントが安全制約に当たる質問をしたときに、断りの文と一緒に表示されます。</dt>
@@ -715,7 +723,8 @@ const PROPS = [
     emg: { name: '防災センター（24 時間）', tel: '045-441-2200' },
     off: { name: '三和ビルマネジメント 横浜事務所（平日 9:00〜17:30）', tel: '045-441-2201' },
     manuals: [
-      { name: '入居者ガイド', file: 'portside_guide_v2.pdf', pages: 40, at: '2026-10-08 16:02', st: 'fail' } ] },
+      { name: '入居者ガイド', file: 'portside_guide_v2.pdf', pages: 40, at: '2026-10-08 16:02', st: 'fail' },
+      { name: '駐車場利用案内', file: 'portside_parking.pdf', pages: 6, at: '2026-10-09 10:15', st: 'fail', firstAdd: true } ] },
   { id: 'p4', name: '大宮 センタービル', active: false,
     emg: { name: '防災センター（24 時間）', tel: '048-641-3300' },
     off: { name: '三和ビルマネジメント 大宮事務所（平日 9:00〜17:30）', tel: '048-641-3301' },
@@ -796,11 +805,13 @@ function setState(id, st) {
   renderReviewStates();
 }
 const STATE_HOOKS = {
-  'S-02': st => { if (st === 'init') clearChat(); if (st === 'filled') seedChat(); if (st === 'loading') { if (!app.chat.length) seedChat(); showPending('#s02-log', 'S-02'); } if (st === 'error') { if (!app.chat.length) seedChat(); showError('#s02-log', 'S-02'); } },
+  'S-02': st => { if (st === 'init') clearChat(); if (st === 'filled') seedChat(); if (st === 'loading') { if (!app.chat.length) seedChat(); showPending('#s02-log', 'S-02'); } if (st === 'error') { if (!app.chat.length) seedChat(); showError('#s02-log', 'S-02'); } if (st === 'uerror') { seedChat(); const b = $('#s02-log [data-unresolved]'); b.insertAdjacentHTML('beforebegin', '<p class="field-error mr-2" data-id="S-02.E-23"><i data-lucide="circle-x" class="size-4"></i>記録できませんでした。もう一度押してください。</p>'); b.parentElement.classList.add('items-center'); icons(); } },
   'S-04': st => { if (st === 'invalid') { $('#s04-name').value = ''; $('#s04-tel').value = ''; $('#s04-mail').value = ''; validateHandoff(); } else if (st === 'init') $$('[data-err]').forEach(e => e.hidden = true); },
   'S-07': () => {},
   'S-08': () => {},
-  'S-12': st => { if (st === 'editing') renderPropForm(); },
+  'S-10': st => { if (st === 'saveerror' || st === 'inactiveprop') { $('#s10-add').click(); $('#m-t-name').value = '株式会社サンプル'; if (st === 'saveerror') $('#modal-box [data-save-err]').hidden = false; else { $('#m-t-inactive').hidden = false; } icons(); } },
+  'S-11': st => { if (st === 'saveerror') { $('#s11-add').click(); $('#modal-box [data-save-err]').hidden = false; icons(); } },
+  'S-12': st => { if (st === 'editing') renderPropForm(); if (st === 'saveerror' || st === 'inactiveprop') { manualModal('add'); if (st === 'saveerror') $('#modal-box [data-save-err]').hidden = false; else $('#mm-inactive').hidden = false; icons(); } },
   'S-13': st => { const sel = $('#s13-prop'); if (st === 'init') { sel.value = ''; $('#s13-log').innerHTML = ''; } else { if (!sel.value) sel.value = 'p1'; app.s13prop = sel.value; if (st === 'ready') { trialChat = []; $('#s13-log').innerHTML = ''; } if (st === 'filled') { if (!trialChat.length) seedTrial(); else renderChat('#s13-log', 'S-13', trialChat); } if (st === 'loading') { seedTrial(); showPending('#s13-log', 'S-13'); } if (st === 'error') { seedTrial(); showError('#s13-log', 'S-13'); } } },
 };
 
@@ -1075,6 +1086,7 @@ function inRange(at, from, to) { const d = at.slice(0, 10); return (!from || d >
 function renderHandoffs() {
   fillPropSelects();
   const p = $('#s07-prop').value, f = $('#s07-from').value, t = $('#s07-to').value;
+  $('#s07-range').hidden = !(f && t && f > t);
   const rows = HANDOFFS.filter(h => (!p || h.prop === p) && inRange(h.at, f, t));
   $('#s07-count').textContent = rows.length;
   $('#s07-rows').innerHTML = rows.map(h => `<tr class="clickable" data-open-handoff="${h.id}" tabindex="0"><td class="whitespace-nowrap">${h.at}</td><td>${esc(propName(h.prop))}</td><td>${esc(h.tenant)}</td><td>${esc(h.log[0].q)}</td></tr>`).join('');
@@ -1112,6 +1124,7 @@ function filteredUnanswered() {
 function renderUnanswered() {
   fillPropSelects();
   const rows = filteredUnanswered();
+  $('#s09-range').hidden = !($('#s09-from').value && $('#s09-to').value && $('#s09-from').value > $('#s09-to').value);
   $('#s09-count').textContent = rows.length;
   $('#s09-rows').innerHTML = rows.map((u, i) => `<tr class="clickable" data-expand="${i}" tabindex="0"><td class="whitespace-nowrap">${u.at}</td><td>${esc(propName(u.prop))}</td><td>${esc(u.tenant)}</td><td>${esc(u.q)}</td><td><div class="flex flex-wrap gap-1">${u.kinds.map(k => `<span class="badge ${k === 'handoff' ? 'badge-ok' : 'badge-busy'}">${KIND_LABEL[k]}</span>`).join('')}</div></td></tr><tr hidden data-expanded="${i}"><td></td><td colspan="4" class="bg-main-100"><p class="text-xs text-fg-meta">回答</p><p>${esc(u.a)}</p><p class="text-xs text-fg-meta mt-2">根拠</p><p>${esc(u.src || '—')}</p>${u.ho ? `<a class="btn-ghost mt-2 -ml-2" href="#S-08" data-open-handoff="${u.ho}" data-id="S-09.E-14" data-f="F-06"><i data-lucide="chevron-right" class="size-4"></i>引き継ぎの詳細を見る</a>` : ''}</td></tr>`).join('');
   icons();
@@ -1174,7 +1187,9 @@ $('#s10-add').addEventListener('click', () => {
       <div class="field"><label class="field-label" for="m-t-name">テナント名<span class="req">必須</span></label>
         <input id="m-t-name" class="input" data-id="S-10.E-12" data-f="F-08" placeholder="例: 株式会社サンプル">
         <p class="field-error" hidden id="m-t-err" data-id="S-10.E-13"><i data-lucide="circle-x" class="size-4"></i>テナント名を入力してください</p></div>
+      <p class="field-error" hidden id="m-t-inactive" data-id="S-10.E-25"><i data-lucide="circle-x" class="size-4"></i>無効な物件にはテナントを登録できません</p>
       <p class="text-xs text-fg-meta">登録すると、テナントコードが発行されます。</p>
+      <div class="notice notice-error" data-save-err data-id="S-10.E-24" hidden><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>保存できませんでした。もう一度お試しください。</p></div>
       <div class="flex justify-end gap-2"><button type="button" class="btn-secondary" data-modal-close>やめる</button><button class="btn-primary" data-id="S-10.E-14" data-f="F-08">登録してコードを発行</button></div>
     </form></div>`);
   $('#m-tenant').addEventListener('submit', e => {
@@ -1215,7 +1230,7 @@ function renderPropDetail() {
   $('#s12-emg').innerHTML = `${esc(p.emg.name)}<br><b class="text-md">${p.emg.tel}</b>`;
   $('#s12-off').innerHTML = `${esc(p.off.name)}<br><b class="text-md">${p.off.tel}</b>`;
   const note = { busy: '差し替え前の版で回答しています', fail: '反映できませんでした。差し替え前の版で回答しています。もう一度差し替えてください' };
-  $('#s12-rows').innerHTML = p.manuals.map((m, i) => `<tr><td class="font-bold">${esc(m.name)}</td><td class="break-all">${esc(m.file)}</td><td>${m.pages}</td><td class="whitespace-nowrap">${m.at}</td><td>${ST_BADGE[m.st]}${note[m.st] ? `<p class="text-xs text-fg-meta mt-1">${note[m.st]}</p>` : ''}</td><td class="text-right whitespace-nowrap">${p.active ? `<button class="btn-secondary btn-sm" data-replace="${i}" data-id="S-12.E-17" data-f="F-10"><i data-lucide="upload" class="size-4"></i>差し替え</button> <button class="btn-danger btn-sm" data-del="${i}" data-id="S-12.E-18" data-f="F-10"><i data-lucide="trash-2" class="size-4"></i>削除</button>` : ''}</td></tr>`).join('');
+  $('#s12-rows').innerHTML = p.manuals.map((m, i) => `<tr><td class="font-bold">${esc(m.name)}</td><td class="break-all">${esc(m.file)}</td><td>${m.pages}</td><td class="whitespace-nowrap">${m.at}</td><td>${ST_BADGE[m.st]}${note[m.st] ? `<p class="text-xs text-fg-meta mt-1">${m.firstAdd && m.st === 'fail' ? '反映できませんでした。この冊は回答に使われていません。もう一度追加してください' : note[m.st]}</p>` : ''}</td><td class="text-right whitespace-nowrap">${p.active ? `<button class="btn-secondary btn-sm" data-replace="${i}" data-id="S-12.E-17" data-f="F-10"><i data-lucide="upload" class="size-4"></i>差し替え</button> <button class="btn-danger btn-sm" data-del="${i}" data-id="S-12.E-18" data-f="F-10"><i data-lucide="trash-2" class="size-4"></i>削除</button>` : ''}</td></tr>`).join('');
   $('#s12-nomanual').hidden = p.manuals.length > 0;
   ['#s12-add', '#s12-edit', '#s12-try'].forEach(s => $(s).classList.toggle('hidden', !p.active));
   $('#s12-danger').hidden = !p.active;
@@ -1253,7 +1268,7 @@ $('#s12-disable').addEventListener('click', () => {
 });
 $('#s11-add').addEventListener('click', () => {
   const f = (id, label, ph) => `<div class="field"><label class="field-label" for="${id}">${label}<span class="req">必須</span></label><input id="${id}" class="input" placeholder="${ph}"><p class="field-error" hidden data-perr="${id}"><i data-lucide="circle-x" class="size-4"></i><span></span></p></div>`;
-  openModal(modalHead('物件を登録', 'S-11.E-06') + `<form id="m-prop" class="flex flex-col gap-4" novalidate data-id="S-11.E-07" data-f="F-09">${f('np-name', '物件名', '例: 品川 イーストタワー')}${f('np-en', '緊急連絡先の名称', '例: 防災センター（24 時間）')}${f('np-et', '緊急連絡先の電話番号', '例: 03-0000-0000')}${f('np-on', '管理会社の連絡先の名称', '例: 三和ビルマネジメント 品川事務所（平日 9:00〜17:30）')}${f('np-ot', '管理会社の電話番号', '例: 03-0000-0000')}<p class="text-xs text-fg-meta">緊急連絡先と管理会社の連絡先は、テナントが安全制約に当たる質問をしたときに表示されます。</p><div class="flex justify-end gap-2"><button type="button" class="btn-secondary" data-modal-close>やめる</button><button class="btn-primary" data-id="S-11.E-08" data-f="F-09">登録する</button></div></form></div>`);
+  openModal(modalHead('物件を登録', 'S-11.E-06') + `<form id="m-prop" class="flex flex-col gap-4" novalidate data-id="S-11.E-07" data-f="F-09">${f('np-name', '物件名', '例: 品川 イーストタワー')}${f('np-en', '緊急連絡先の名称', '例: 防災センター（24 時間）')}${f('np-et', '緊急連絡先の電話番号', '例: 03-0000-0000')}${f('np-on', '管理会社の連絡先の名称', '例: 三和ビルマネジメント 品川事務所（平日 9:00〜17:30）')}${f('np-ot', '管理会社の電話番号', '例: 03-0000-0000')}<p class="text-xs text-fg-meta">緊急連絡先と管理会社の連絡先は、テナントが安全制約に当たる質問をしたときに表示されます。</p><div class=\"notice notice-error\" data-save-err data-id=\"S-11.E-09\" hidden><i data-lucide=\"triangle-alert\" class=\"size-4 shrink-0 mt-0.5\"></i><p>保存できませんでした。もう一度お試しください。</p></div><div class="flex justify-end gap-2"><button type="button" class="btn-secondary" data-modal-close>やめる</button><button class="btn-primary" data-id="S-11.E-08" data-f="F-09">登録する</button></div></form></div>`);
   $('#m-prop').addEventListener('submit', e => {
     e.preventDefault(); const { v, errs } = readPropForm('#np-');
     $$('[data-perr]').forEach(el => { const k = el.dataset.perr.replace('np-', ''); el.hidden = !errs[k]; $('span', el).textContent = errs[k] || ''; });
@@ -1268,6 +1283,8 @@ function manualModal(mode, i) {
   openModal(modalHead(m ? `「${esc(m.name)}」を差し替える` : '冊を追加', mode === 'replace' ? 'S-12.E-22' : 'S-12.E-23') + `<form id="m-man" class="flex flex-col gap-4" novalidate>
     ${m ? `<p class="text-sm text-fg-muted">いまのファイル: ${esc(m.file)}（${m.pages} ページ）。反映が終わるまでは、いまの版で回答を続けます。</p>` : `<div class="field"><label class="field-label" for="mm-name">冊名<span class="req">必須</span></label><input id="mm-name" class="input" placeholder="例: 設備利用ガイド" data-id="S-12.E-24" data-f="F-10"><p class="field-error" hidden id="mm-name-err" data-id="S-12.E-25"><i data-lucide="circle-x" class="size-4"></i><span></span></p></div>`}
     <div class="field"><label class="field-label" for="mm-file">PDF ファイル<span class="req">必須</span></label><input id="mm-file" type="file" accept="application/pdf,.pdf" class="input" data-id="S-12.E-26" data-f="F-10"><p class="field-error" hidden id="mm-file-err" data-id="S-12.E-27"><i data-lucide="circle-x" class="size-4"></i><span></span></p></div>
+    <div class="notice notice-error" hidden id="mm-inactive" data-id="S-12.E-32"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>無効な物件のマニュアルは変更できません</p></div>
+    <div class="notice notice-error" data-save-err data-id="S-12.E-31" hidden><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>保存できませんでした。もう一度お試しください。</p></div>
     <div class="flex justify-end gap-2"><button type="button" class="btn-secondary" data-modal-close>やめる</button><button class="btn-primary" data-id="S-12.E-28" data-f="F-10"><i data-lucide="upload" class="size-4"></i>${m ? '差し替える' : '追加する'}</button></div></form></div>`);
   $('#m-man').addEventListener('submit', e => {
     e.preventDefault();
