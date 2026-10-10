@@ -29,6 +29,9 @@ export type StructuredCall<S extends z.ZodType> = {
   // 打ち切りの時間（ANS-05〜ANS-07 は合計 18 秒の残りを渡す。D-14）
   timeoutMs: number;
   maxTokens?: number;
+  // API に送る JSON Schema を差し替える。SDK の zodOutputFormat の変換は、API が受け付ける enum・const まで
+  // 説明文に移して外すので、API の側でも縛りたい制約があるときに手で書いて渡す。検証は常に schema（Zod）で行う
+  jsonSchema?: Record<string, unknown>;
 };
 
 const DEFAULT_MAX_TOKENS = 16000;
@@ -37,7 +40,10 @@ export async function callStructured<S extends z.ZodType>(
   call: StructuredCall<S>,
   transport: LlmTransport = defaultTransport(),
 ): Promise<LlmResult<z.infer<S>>> {
-  const format = zodOutputFormat(call.schema);
+  const zodFormat = zodOutputFormat(call.schema);
+  const format = call.jsonSchema
+    ? { ...zodFormat, schema: call.jsonSchema }
+    : zodFormat;
   const signal = AbortSignal.timeout(call.timeoutMs);
 
   let message: Anthropic.Message;

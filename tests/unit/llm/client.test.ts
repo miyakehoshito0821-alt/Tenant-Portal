@@ -108,3 +108,26 @@ describe("callStructured: LLM の呼び出し口", () => {
     expect(!result.ok && result.failure).toBe("error");
   });
 });
+
+describe("callStructured: API に送るスキーマの差し替え", () => {
+  it("jsonSchema を渡すと API にはそれを送り、検証は Zod のスキーマで行う", async () => {
+    const wire = {
+      type: "object",
+      properties: {
+        safety: { type: "string", enum: ["restricted", "allowed"] },
+        keywords: { type: "array", items: { type: "string" } },
+      },
+      required: ["safety", "keywords"],
+      additionalProperties: false,
+    };
+    const llm = createFakeLlm(() => ({
+      json: { safety: "allowed", keywords: Array(11).fill("語") },
+    }));
+
+    const result = await callStructured({ ...base, jsonSchema: wire }, llm);
+
+    expect(llm.calls[0].output_config?.format?.schema).toEqual(wire);
+    // 10 個までの制約は API には送らないが、Zod で確かめる
+    expect(!result.ok && result.failure).toBe("invalid");
+  });
+});

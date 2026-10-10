@@ -77,7 +77,7 @@ flowchart TB
 | API | Anthropic Claude API の Messages API（`POST /v1/messages`）。TypeScript の公式 SDK（`@anthropic-ai/sdk`） |
 | モデル | `claude-sonnet-5-5`（すべての呼び出し） |
 | 思考 | adaptive（Sonnet 5.5 の既定）。深さは effort で決める（D-14） |
-| 出力 | Structured Output（`output_config.format` に JSON Schema）。SDK の `zodOutputFormat` で Zod のスキーマから作る。`refusal`・`max_tokens` のときは出力がスキーマに合わないことがあるので、`messages.create` の応答の `stop_reason` を先に確かめてから、`zodOutputFormat` の `parse` で JSON を読み Zod で検証する（`messages.parse` はパースまで一度に行うので使わない。タスク 5 で補足）。API が受け付けない制約（配列の個数の上限など）もこの Zod の検証で確かめる（§6） |
+| 出力 | Structured Output（`output_config.format` に JSON Schema）。SDK の `zodOutputFormat` で Zod のスキーマから作る。`refusal`・`max_tokens` のときは出力がスキーマに合わないことがあるので、`messages.create` の応答の `stop_reason` を先に確かめてから、`zodOutputFormat` の `parse` で JSON を読み Zod で検証する（`messages.parse` はパースまで一度に行うので使わない。タスク 5 で補足）。API が受け付けない制約（配列の個数の上限など）もこの Zod の検証で確かめる（§6）。SDK の `zodOutputFormat` の変換は、API が受け付ける `enum`・`const` まで説明文に移して外すので、API の側でも縛りたい制約があるときは送る JSON Schema を手で書く（検証は常に Zod。タスク 11 で補足） |
 | 再試行・打ち切り | SDK の自動再試行は切る（`maxRetries: 0`）。再試行は各処理の表に従う（ANS-03 だけ 3 回まで）。打ち切りの時間は呼び出しごとに渡し、過ぎたら「打ち切り」として扱う |
 | 呼び出す場所 | サーバー側（Route Handlers / Server Actions）だけ。ブラウザからは呼ばない |
 | API キー | `.env.local` の `ANTHROPIC_API_KEY`（`NEXT_PUBLIC_` を付けない、Git 管理外） |
@@ -131,7 +131,7 @@ flowchart TB
 |---|------|
 | 入力 | 質問、同じやりとりの直近 5 往復の質問と回答の本文（D-11、最初の質問では空） |
 | 呼び出し | effort `low`。指示文に含めること: ガス・電気・消防設備の操作手順を問う質問は「該当する」/ 場所・連絡先・ルール・費用・届け出の質問は「該当しない」/ 迷うときは「該当する」（D-13）/ 該当する例と該当しない例（例: 「ブレーカーが落ちたらどうする」は該当する、「ブレーカーの場所はどこ」は該当しない、「消火器の使い方」は該当する、「消防訓練の日程」は該当しない）/ 検索語は直前のやりとりを踏まえて単独で意味が通る日本語にする（D-8, D-15） |
-| 出力（Structured Output） | `safety`: `"restricted"`（該当する）または `"allowed"`（該当しない）、`keywords`: 検索語（文字列の配列、1〜10 個。`restricted` のときは空でよい） |
+| 出力（Structured Output） | `safety`: `"restricted"`（該当する）または `"allowed"`（該当しない）、`keywords`: 検索語（文字列の配列、1〜10 個。`restricted` のときは空でよい）。`safety` の 2 値は送るスキーマの `enum` で API の側でも縛る。`allowed` なのに検索語が 0 個の応答は検証の失敗として扱う（タスク 11 で補足） |
 | 次 | `restricted` → ANS-09。`allowed` → ANS-06 |
 
 ### ANS-06 根拠ページの検索

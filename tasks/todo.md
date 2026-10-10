@@ -202,16 +202,16 @@
 **触るファイル:** `db/migrations/005_books_pages.sql`, （repository の books.ts・pages.ts は使い道ができるタスク 12（検索）・タスク 26〜27（冊の操作）で作る）, `scripts/seed.ts`, `tests/integration/db-constraints.test.ts`
 **大きさ:** M
 
-### - [ ] タスク 11: 判定と断り（ANS-05・ANS-09）
+### - [x] タスク 11: 判定と断り（ANS-05・ANS-09）
 
 **説明:** ANS-05（安全制約に当たるかの判定と検索語の作成、回答の前に別の呼び出し）と、ANS-09（決まった断りの文と、物件に登録した連絡先の組み立て）を services に作る。プロンプトと出力のスキーマは回答生成の方式のとおり。迷えば断る。
 
 **受入基準:**
-- [ ] 偽物の LLM で、判定「当たる」なら ANS-09 の決まった文と T-01 の連絡先、「当たらない」なら検索語が返る
-- [ ] ANS-05 の失敗（スキーマ違反・refusal・打ち切り）が回答生成の方式 §3 の扱いになる
+- [x] 偽物の LLM で、判定「当たる」なら ANS-09 の決まった文と T-01 の連絡先、「当たらない」なら検索語が返る
+- [x] ANS-05 の失敗（スキーマ違反・refusal・打ち切り）が回答生成の方式 §3 の扱いになる
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/answering/judge.test.ts`, `tests/unit/answering/refusal.test.ts`）
+- [x] `npm run test:unit`（`tests/unit/answering/judge.test.ts`, `tests/unit/answering/refusal.test.ts`）
 
 **依存:** タスク 5, タスク 7
 **設計の参照:** F-03, R-03-1〜R-03-3, ANS-05, ANS-09, 回答生成の方式 D-7・D-8・D-13・§3, TC-15（結合はタスク 13）
