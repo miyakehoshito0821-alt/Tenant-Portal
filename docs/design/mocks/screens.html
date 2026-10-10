@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tenant-Portal 画面モック</title>
+<!-- Tailwind CSS v4 Play CDN: https://tailwindcss.com/docs/installation/play-cdn -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3"></script>
+<!-- Lucide: https://lucide.dev/guide/lucide/getting-started -->
+<script src="https://unpkg.com/lucide@1.54.0"></script>
+
+<style type="text/tailwindcss">
+/* ===== デザイントークン（本番では src/app/globals.css の @theme にそのまま写す） ===== */
+@theme {
+  --color-*: initial;
+  --color-main-100: #E8F1F1;
+  --color-main-300: #C2D8D8;
+  --color-main-500: #1D6B6C;
+  --color-main-700: #155152;
+  --color-main-900: #0D3233;
+  --color-bg: #F3F6F5;
+  --color-surface: #FBFCFC;
+  --color-fg: #1B2627;
+  --color-fg-muted: #4A5A5B;
+  --color-fg-meta: #6F7E7F;
+  --color-error: #B3261E;
+
+  --font-sans: "BIZ UDPGothic", "Noto Sans JP", system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-xs: 0.75rem;   --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;  --text-sm--line-height: 1.6;
+  --text-md: 1rem;      --text-md--line-height: 1.7;
+  --text-lg: 1.25rem;   --text-lg--line-height: 1.4;
+  --text-xl: 1.5rem;    --text-xl--line-height: 1.3;
+
+  --radius-ui: 6px;
+  --shadow-ui: 0 8px 24px rgb(13 50 51 / 0.18);
+}
+
+/* ===== 部品クラス（本番では globals.css の @layer components、または同名のコンポーネントに写す） ===== */
+@layer components {
+  .btn-primary, .btn-secondary, .btn-danger, .btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 44px; padding: 0 1.25rem; border-radius: var(--radius-ui);
+    font-weight: 700; font-size: var(--text-md); cursor: pointer; white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .btn-primary { background: var(--color-main-500); color: var(--color-surface); }
+  .btn-primary:hover { background: var(--color-main-700); }
+  .btn-secondary { background: var(--color-surface); color: var(--color-main-700); border-color: var(--color-main-300); }
+  .btn-secondary:hover { background: var(--color-main-100); }
+  .btn-danger { background: var(--color-surface); color: var(--color-error); border-color: var(--color-error); }
+  .btn-danger:hover { background: var(--color-main-100); }
+  .btn-ghost { min-height: 36px; padding: 0 0.5rem; color: var(--color-main-700); font-weight: 400; font-size: var(--text-sm); }
+  .btn-ghost:hover { text-decoration: underline; }
+  .btn-primary:disabled, .btn-secondary:disabled, .btn-danger:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-sm { min-height: 36px; padding: 0 0.75rem; font-size: var(--text-sm); }
+  :is(.btn-primary,.btn-secondary,.btn-danger,.btn-ghost,.input,.nav-item,.index-tab):focus-visible {
+    outline: 3px solid var(--color-main-300); outline-offset: 2px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 0.25rem; }
+  .field-label { font-size: var(--text-sm); font-weight: 700; color: var(--color-fg); }
+  .field-label .req { color: var(--color-error); font-weight: 400; margin-left: .25rem; }
+  .field-label .opt { color: var(--color-fg-meta); font-weight: 400; margin-left: .25rem; }
+  .field-error { font-size: var(--text-sm); color: var(--color-error); display: flex; gap: .25rem; align-items: center; }
+  .input {
+    min-height: 44px; padding: 0.5rem 0.75rem; border-radius: var(--radius-ui);
+    border: 1px solid var(--color-main-300); background: var(--color-surface);
+    color: var(--color-fg); font-size: var(--text-md); width: 100%;
+  }
+  .input[aria-invalid="true"] { border-color: var(--color-error); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-main-300); border-radius: var(--radius-ui); }
+
+  .list-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .list-table th { text-align: left; font-weight: 700; color: var(--color-fg-muted); padding: .625rem .75rem; border-bottom: 1px solid var(--color-main-300); background: var(--color-main-100); white-space: nowrap; }
+  .list-table td { padding: .75rem; border-bottom: 1px solid var(--color-main-300); vertical-align: top; }
+  .list-table tr.clickable { cursor: pointer; }
+  .list-table tr.clickable:hover td { background: var(--color-main-100); }
+
+  .badge { display: inline-flex; align-items: center; gap: .25rem; padding: 0 .5rem; min-height: 22px; border-radius: var(--radius-ui); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; border: 1px solid transparent; }
+  .badge-ok { background: var(--color-main-100); color: var(--color-main-700); }
+  .badge-busy { background: var(--color-surface); color: var(--color-main-700); border-color: var(--color-main-300); }
+  .badge-fail { background: var(--color-surface); color: var(--color-error); border-color: var(--color-error); }
+  .badge-off { background: var(--color-bg); color: var(--color-fg-meta); border-color: var(--color-main-300); }
+
+  /* 計画停止の告知（N-02） */
+  .notice-stop { background: var(--color-main-900); color: var(--color-main-100); font-size: var(--text-sm); padding: .5rem 1rem; display: flex; gap: .5rem; align-items: flex-start; }
+
+  .notice { border-radius: var(--radius-ui); padding: .75rem 1rem; font-size: var(--text-sm); display: flex; gap: .5rem; align-items: flex-start; background: var(--color-main-100); color: var(--color-main-900); }
+  .notice-error { background: var(--color-surface); color: var(--color-error); border: 1px solid var(--color-error); }
+
+  /* やりとり */
+  .bubble-q { align-self: flex-end; max-width: 85%; background: var(--color-main-700); color: var(--color-surface); border-radius: var(--radius-ui); padding: .625rem .875rem; font-size: var(--text-md); white-space: pre-wrap; }
+  .answer-card { align-self: stretch; background: var(--color-surface); border: 1px solid var(--color-main-300); border-left: 4px solid var(--color-main-500); border-radius: var(--radius-ui); padding: 1rem 1rem .75rem; font-size: var(--text-md); color: var(--color-fg); }
+  .answer-card.is-refusal { border-left-color: var(--color-error); }
+  .answer-card.is-none { border-left-color: var(--color-main-300); }
+
+  /* シグネチャ: 根拠のインデックスタブ（紙のマニュアルに貼る見出しシールの形） */
+  .index-tab {
+    display: inline-flex; align-items: baseline; gap: .5rem; min-height: 40px; padding: .5rem .875rem .5rem .75rem;
+    background: var(--color-main-100); color: var(--color-main-900); border-left: 4px solid var(--color-main-700);
+    border-radius: 0 var(--radius-ui) var(--radius-ui) 0; font-size: var(--text-sm); cursor: pointer; text-align: left;
+  }
+  .index-tab:hover { background: var(--color-main-300); }
+  .index-tab .page { font-weight: 700; font-size: var(--text-md); }
+
+  .nav-item { display: flex; align-items: center; gap: .625rem; padding: .625rem .75rem; border-radius: var(--radius-ui); color: var(--color-main-100); font-size: var(--text-sm); }
+  .nav-item:hover { background: var(--color-main-700); }
+  .nav-item[aria-current="page"] { background: var(--color-main-500); color: var(--color-surface); font-weight: 700; }
+
+  .scrim { position: fixed; inset: 0; background: rgb(13 50 51 / 0.55); z-index: 40; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: var(--color-surface); border-radius: var(--radius-ui) var(--radius-ui) 0 0; box-shadow: var(--shadow-ui); max-height: 92vh; overflow-y: auto; }
+  @media (min-width: 768px) { .sheet { left: 50%; transform: translateX(-50%); width: 560px; } }
+  .modal { position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 2rem)); max-height: 90vh; overflow-y: auto; background: var(--color-surface); border-radius: var(--radius-ui); box-shadow: var(--shadow-ui); }
+}
+
+body { background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); }
+[hidden] { display: none !important; }
+section.screen { display: none; }
+section.screen.is-active { display: block; }
+.flash { outline: 3px dashed var(--color-error) !important; outline-offset: 3px; }
+</style>
+
+<!-- ===== 確認用の道具（製品のトークン外で塗る。本番には出さない） ===== -->
+<style>
+  .ra-btn { position: fixed; z-index: 90; right: 16px; bottom: 16px; background: #2b2b2b; color: #f4f4f4; border: 2px dashed #f4f4f4; border-radius: 999px; padding: 10px 18px; text-align: left; line-height: 1.3; font-family: system-ui, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.35); cursor: pointer; }
+  .ra-btn b { display: block; font-size: 15px; }
+  .ra-btn small { font-size: 11px; opacity: .85; }
+  body.on-tenant-chat .ra-btn { right: auto; left: 16px; bottom: 104px; }
+  .ra-callout { position: fixed; z-index: 90; right: 16px; bottom: 84px; width: 260px; background: #fffbe0; color: #222; border: 1px solid #444; border-radius: 8px; padding: 10px 12px; font: 13px/1.5 system-ui, sans-serif; }
+  body.on-tenant-chat .ra-callout { right: auto; left: 16px; bottom: 172px; }
+  .ra-panel { position: fixed; z-index: 95; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); background: #1f1f1f; color: #eee; font: 13px/1.5 system-ui, sans-serif; overflow-y: auto; box-shadow: -4px 0 16px rgba(0,0,0,.4); }
+  .ra-panel h2 { font-size: 15px; font-weight: 700; padding: 14px 16px; border-bottom: 1px dashed #666; display: flex; justify-content: space-between; align-items: center; }
+  .ra-panel h3 { font-size: 13px; font-weight: 700; color: #ffd75e; margin: 14px 16px 6px; }
+  .ra-panel .ra-body { padding: 0 16px 12px; }
+  .ra-panel button.ra-chip { background: #333; color: #eee; border: 1px solid #555; border-radius: 6px; padding: 6px 10px; margin: 3px 4px 3px 0; cursor: pointer; font-size: 12px; }
+  .ra-panel button.ra-chip[aria-pressed="true"] { background: #ffd75e; color: #111; border-color: #ffd75e; font-weight: 700; }
+  .ra-panel table { width: 100%; border-collapse: collapse; }
+  .ra-panel td { border-top: 1px solid #333; padding: 6px 4px; vertical-align: top; }
+  .ra-panel .ra-go { color: #8fd3ff; cursor: pointer; text-decoration: underline; background: none; border: none; font-size: 12px; }
+  .ra-panel .ra-close { background: none; border: 1px solid #777; color: #eee; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+</style>
+</head>
+
+<body>
+
+<!-- ============ 共通: 計画停止の告知帯（S5 / N-02） ============ -->
+<div id="stop-banner" class="notice-stop" data-id="C.E-01" hidden role="status">
+  <i data-lucide="megaphone" class="size-4 shrink-0 mt-0.5"></i>
+  <p><b>計画停止のお知らせ</b>　10月18日（土）2:00〜4:00 は、メンテナンスのため利用できません。</p>
+</div>
+
+<!-- =====================================================================
+     テナント側（入口: /）
+     ===================================================================== -->
+
+<!-- S-01 テナントコードの入力 -->
+<section id="S-01" class="screen" data-name="テナントコードの入力" data-side="tenant"
+  data-states="init:初期,loading:確認中,error:エラー（コードが違う）,locked:エラー（15分受け付けない）,expired:入力し直し（90日経過）,revoked:入力し直し（コードの無効化・再発行）">
+  <div class="min-h-dvh flex flex-col items-center px-4 pt-12 pb-24">
+    <div class="w-full max-w-[420px] flex flex-col gap-6">
+      <div class="flex flex-col gap-2">
+        <p class="text-sm text-fg-meta" data-id="S-01.E-01">テナントポータル</p>
+        <h1 class="text-xl font-bold" data-id="S-01.E-02">入居ビルのマニュアルに、<br>質問で答えます</h1>
+        <p class="text-md text-fg-muted" data-id="S-01.E-03">はじめに、入居時の書類に記載されている「テナントコード」を入力してください。このブラウザでは 90 日間、入力を省けます。</p>
+      </div>
+
+      <div class="notice" data-st="expired" data-id="S-01.E-04">
+        <i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i>
+        <p>前回の入力から 90 日が過ぎたため、テナントコードをもう一度入力してください。</p>
+      </div>
+      <div class="notice" data-st="revoked" data-id="S-01.E-05">
+        <i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i>
+        <p>このブラウザに保存されていたテナントコードは使えなくなりました。新しいテナントコードを入力してください。</p>
+      </div>
+
+      <form class="card p-5 flex flex-col gap-4" id="s01-form" data-id="S-01.E-06" data-f="F-01" novalidate>
+        <div class="field">
+          <label class="field-label" for="s01-code">テナントコード</label>
+          <input id="s01-code" class="input tracking-widest" data-id="S-01.E-07" data-f="F-01" autocomplete="off" inputmode="text" value="K7QM-2XPA-9DLE" aria-describedby="s01-hint">
+          <p id="s01-hint" class="text-xs text-fg-meta" data-id="S-01.E-08">英数字 12 文字。ハイフンはあってもなくてもかまいません。</p>
+          <p class="field-error" data-st="error" data-id="S-01.E-09"><i data-lucide="circle-x" class="size-4"></i>テナントコードが正しくありません。入居時の書類に記載のコードを確かめてください。</p>
+        </div>
+        <div class="notice notice-error" data-st="locked" data-id="S-01.E-10">
+          <i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i>
+          <p>入力の誤りが続いたため、15 分間は入力を受け付けません。<b>21:47</b> 以降にもう一度お試しください。</p>
+        </div>
+        <button class="btn-primary w-full" type="submit" data-id="S-01.E-11" data-f="F-01" data-st-not="loading locked">入る</button>
+        <button class="btn-primary w-full" type="button" disabled data-st="loading"><i data-lucide="loader-circle" class="size-4 animate-spin"></i>確認しています</button>
+        <button class="btn-primary w-full" type="button" disabled data-st="locked">入る</button>
+      </form>
+
+      <p class="text-sm text-fg-meta" data-id="S-01.E-12">テナントコードが分からないときは、ビルの管理会社にお問い合わせください。</p>
+      <p class="text-xs text-fg-meta">（モック: 「K7QM-2XPA-9DLE」は日本橋 三和ビル／株式会社アオバ設計。他の文字列はエラーになります）</p>
+    </div>
+  </div>
+</section>
+
+<!-- S-02 質問とやりとり -->
+<section id="S-02" class="screen" data-name="質問とやりとり" data-side="tenant"
+  data-states="init:初期（やりとりなし）,filled:やりとりあり（回答の全種類）,loading:回答待ち,error:エラー（回答を取得できない）">
+  <div class="min-h-dvh flex flex-col">
+    <header class="sticky top-0 z-10 bg-surface border-b border-main-300" data-id="S-02.E-01">
+      <div class="max-w-[720px] mx-auto px-4 py-3 flex items-center gap-3">
+        <i data-lucide="building-2" class="size-5 text-main-500 shrink-0"></i>
+        <div class="min-w-0">
+          <p class="text-md font-bold truncate" data-id="S-02.E-02">日本橋 三和ビル</p>
+          <p class="text-xs text-fg-meta truncate" data-id="S-02.E-03">株式会社アオバ設計 様</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-[720px] mx-auto px-4 pt-6 pb-40">
+      <!-- 初期 -->
+      <div class="flex flex-col gap-4" id="s02-intro" data-id="S-02.E-04">
+        <h1 class="text-lg font-bold">日本橋 三和ビルのマニュアルから答えます</h1>
+        <p class="text-md text-fg-muted">設備の使い方、ビルのルール、手続きなどを、ふだんの言葉で質問してください。答えには、マニュアルの該当ページが付きます。</p>
+        <div class="flex flex-col gap-2" data-id="S-02.E-05">
+          <p class="text-sm text-fg-meta">たとえば</p>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn-secondary btn-sm" data-example>平日の夜に空調を延長したい</button>
+            <button class="btn-secondary btn-sm" data-example>粗大ごみの出し方は？</button>
+            <button class="btn-secondary btn-sm" data-example>土曜日に机を搬入したい</button>
+          </div>
+        </div>
+      </div>
+      <!-- やりとり -->
+      <div class="flex flex-col gap-4 mt-6" id="s02-log" data-id="S-02.E-06" data-f="F-02" aria-live="polite"></div>
+    </main>
+
+    <div class="fixed bottom-0 left-0 right-0 z-20 bg-surface border-t border-main-300" data-id="S-02.E-07">
+      <form id="s02-form" class="max-w-[720px] mx-auto px-4 pt-3 pb-3 flex flex-col gap-2" novalidate>
+        <div class="flex gap-2 items-end">
+          <label for="s02-q" class="sr-only">質問</label>
+          <textarea id="s02-q" rows="1" class="input resize-none max-h-40" placeholder="質問を入力" data-id="S-02.E-08" data-f="F-02"></textarea>
+          <button class="btn-primary shrink-0 px-3" type="submit" aria-label="送る" data-id="S-02.E-09" data-f="F-02"><i data-lucide="arrow-up" class="size-5"></i></button>
+        </div>
+        <p class="text-xs text-fg-meta" data-id="S-02.E-10">答えはこのビルのマニュアルだけに基づきます。ガス・電気・消防設備の操作手順にはお答えできません。この画面を閉じると、やりとりは消えます。</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- S-03 根拠ページの表示（オーバーレイ・S3） -->
+<section id="S-03" class="screen" data-name="根拠ページの表示" data-overlay="1"
+  data-states="init:表示,loading:読込中,error:エラー（画像を表示できない）">
+  <div class="fixed inset-0 z-50 bg-main-900 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="s03-title">
+    <div class="flex items-center gap-3 px-4 py-3 text-main-100" data-id="S-03.E-01">
+      <i data-lucide="book-open" class="size-5 shrink-0"></i>
+      <p id="s03-title" class="flex-1 min-w-0 truncate"><span class="text-md font-bold" data-id="S-03.E-02" id="s03-book">設備利用ガイド</span>　<span class="text-lg font-bold" data-id="S-03.E-03" id="s03-page">p.12</span></p>
+      <button class="btn-secondary btn-sm" id="s03-close" data-id="S-03.E-04"><i data-lucide="x" class="size-4"></i>やりとりに戻る</button>
+    </div>
+    <div class="flex-1 overflow-auto px-4 pb-6 flex justify-center">
+      <div data-st="init" class="w-full max-w-[640px]">
+        <!-- ページ画像のダミー（本番は PDF のページ画像） -->
+        <div class="bg-surface aspect-[1/1.414] p-[6%] flex flex-col gap-3 text-fg" data-id="S-03.E-05" data-f="F-02" id="s03-img">
+          <p class="text-xs text-fg-meta flex justify-between"><span id="s03-img-book">設備利用ガイド</span><span id="s03-img-page">12</span></p>
+          <p class="text-lg font-bold border-b-2 border-fg pb-1" id="s03-img-h">4. 空調設備</p>
+          <p class="text-sm font-bold">4-1 運転時間</p>
+          <p class="text-xs">平日 8:00〜20:00、土曜 8:00〜13:00 に中央監視で運転します。日曜・祝日は運転しません。</p>
+          <div class="bg-main-100 outline-2 outline-main-500 p-2 flex flex-col gap-1" id="s03-hl">
+            <p class="text-sm font-bold">4-2 時間外の運転（延長）</p>
+            <p class="text-xs">運転時間外に空調を使うときは、当日 17:00 までに防災センター（内線 100）へ、テナント名・フロア・時間帯を連絡してください。費用は 1 時間あたり 1 フロア 3,300 円（税込）で、翌月の共益費と合わせて請求します。</p>
+          </div>
+          <p class="text-sm font-bold">4-3 温度設定</p>
+          <p class="text-xs">各室のリモコンで 22〜28℃ の範囲で設定できます。</p>
+          <div class="flex-1 bg-bg mt-2 flex items-center justify-center text-xs text-fg-meta">（図 4-1 空調ゾーン図）</div>
+        </div>
+      </div>
+      <div data-st="loading" class="self-center text-main-100 flex items-center gap-2"><i data-lucide="loader-circle" class="size-5 animate-spin"></i>ページを読み込んでいます</div>
+      <div data-st="error" class="self-center notice notice-error max-w-[420px]" data-id="S-03.E-06"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>ページの画像を表示できませんでした。「やりとりに戻る」を押してから、もう一度開いてください。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- S-04 管理会社につなぐ（下から出るシート・S4） -->
+<section id="S-04" class="screen" data-name="管理会社につなぐ" data-overlay="1"
+  data-states="init:入力,invalid:入力エラー（送れない）,loading:送信中,error:エラー（送信できない）">
+  <div class="scrim" id="s04-scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="s04-title" data-id="S-04.E-01" data-f="F-05">
+    <form id="s04-form" class="p-5 flex flex-col gap-4" novalidate>
+      <div class="flex items-start justify-between gap-3">
+        <h2 id="s04-title" class="text-lg font-bold" data-id="S-04.E-02">管理会社につなぐ</h2>
+        <button type="button" class="btn-ghost" id="s04-cancel-x" aria-label="閉じる" data-id="S-04.E-03"><i data-lucide="x" class="size-5"></i></button>
+      </div>
+      <div class="notice" data-id="S-04.E-04" data-f="F-05">
+        <i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i>
+        <p>このやりとり（質問 <b id="s04-count">2</b> 件）を、管理会社の問い合わせ担当に引き継ぎます。返答は電話かメールで届きます。<b>夜間・休日に引き継いだ場合は、翌営業日の対応になります。</b></p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="s04-name">氏名<span class="req">必須</span></label>
+        <input id="s04-name" class="input" autocomplete="name" data-id="S-04.E-05" data-f="F-05" value="山本 彩">
+        <p class="field-error" data-err="name" hidden data-id="S-04.E-06"><i data-lucide="circle-x" class="size-4"></i>氏名を入力してください</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="s04-dept">部署<span class="opt">任意</span></label>
+        <input id="s04-dept" class="input" autocomplete="organization-title" data-id="S-04.E-07" data-f="F-05" value="総務部">
+      </div>
+      <fieldset class="flex flex-col gap-3" data-id="S-04.E-08">
+        <legend class="field-label mb-1">連絡先<span class="req">電話番号かメールアドレスのどちらかは必須</span></legend>
+        <div class="field">
+          <label class="field-label" for="s04-tel">電話番号</label>
+          <input id="s04-tel" class="input" type="tel" autocomplete="tel" data-id="S-04.E-09" data-f="F-05" value="090-1234-5678">
+          <p class="field-error" data-err="tel" hidden data-id="S-04.E-10"><i data-lucide="circle-x" class="size-4"></i>折り返しに電話を選んだときは、電話番号を入力してください</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="s04-mail">メールアドレス</label>
+          <input id="s04-mail" class="input" type="email" autocomplete="email" data-id="S-04.E-11" data-f="F-05" value="">
+          <p class="field-error" data-err="mail" hidden data-id="S-04.E-12"><i data-lucide="circle-x" class="size-4"></i>折り返しにメールを選んだときは、メールアドレスを入力してください</p>
+        </div>
+        <p class="field-error" data-err="either" hidden data-id="S-04.E-13"><i data-lucide="circle-x" class="size-4"></i>電話番号かメールアドレスのどちらかを入力してください</p>
+      </fieldset>
+      <fieldset class="flex flex-col gap-2" data-id="S-04.E-14" data-f="F-05">
+        <legend class="field-label mb-1">折り返しの方法<span class="req">必須</span></legend>
+        <div class="flex gap-3">
+          <label class="card px-4 min-h-[44px] flex items-center gap-2 cursor-pointer"><input type="radio" name="s04-how" value="tel" checked> 電話</label>
+          <label class="card px-4 min-h-[44px] flex items-center gap-2 cursor-pointer"><input type="radio" name="s04-how" value="mail"> メール</label>
+        </div>
+        <p class="field-error" data-err="how" hidden data-id="S-04.E-15"><i data-lucide="circle-x" class="size-4"></i>折り返しの方法を選んでください</p>
+      </fieldset>
+      <div class="notice notice-error" data-st="error" data-id="S-04.E-16"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>送信できませんでした。入力した内容はそのままです。通信状況を確かめて、もう一度送ってください。</p></div>
+      <div class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-1">
+        <button type="button" class="btn-secondary" id="s04-cancel" data-id="S-04.E-17">やめる</button>
+        <button type="submit" class="btn-primary" data-id="S-04.E-18" data-f="F-05" data-st-not="loading">引き継ぐ</button>
+        <button type="button" class="btn-primary" disabled data-st="loading"><i data-lucide="loader-circle" class="size-4 animate-spin"></i>送っています</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- =====================================================================
+     職員側（入口: /staff）
+     ===================================================================== -->
+
+<!-- S-05 職員ログイン -->
+<section id="S-05" class="screen" data-name="職員ログイン" data-side="staff-auth"
+  data-states="init:初期,error:エラー（メール・パスワードが違う）,idle:無操作 30 分でログアウト,limit:ログインから 12 時間でログアウト">
+  <div class="min-h-dvh flex flex-col items-center px-4 pt-16 pb-24">
+    <div class="w-full max-w-[400px] flex flex-col gap-6">
+      <div>
+        <p class="text-sm text-fg-meta" data-id="S-05.E-01">テナントポータル 管理</p>
+        <h1 class="text-xl font-bold" data-id="S-05.E-02">職員ログイン</h1>
+      </div>
+      <div class="notice" data-st="idle" data-id="S-05.E-03"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i><p>30 分間操作がなかったため、ログアウトしました。もう一度ログインしてください。</p></div>
+      <div class="notice" data-st="limit" data-id="S-05.E-04"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i><p>ログインから 12 時間たったため、ログアウトしました。もう一度ログインしてください。</p></div>
+      <form id="s05-form" class="card p-5 flex flex-col gap-4" data-id="S-05.E-05" data-f="F-12" novalidate>
+        <div class="field">
+          <label class="field-label" for="s05-mail">メールアドレス</label>
+          <input id="s05-mail" class="input" type="email" autocomplete="username" data-id="S-05.E-06" data-f="F-12" value="sato.misaki@sanwa-bm.example.jp">
+        </div>
+        <div class="field">
+          <label class="field-label" for="s05-pass">パスワード</label>
+          <input id="s05-pass" class="input" type="password" autocomplete="current-password" data-id="S-05.E-07" data-f="F-12" value="correct-horse-battery">
+        </div>
+        <p class="field-error" data-st="error" data-id="S-05.E-08"><i data-lucide="circle-x" class="size-4"></i>メールアドレスまたはパスワードが正しくありません</p>
+        <button class="btn-primary w-full" type="submit" data-id="S-05.E-09" data-f="F-12">次へ</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- S-06 ワンタイムコード -->
+<section id="S-06" class="screen" data-name="ワンタイムコード" data-side="staff-auth"
+  data-states="init:初期,error:エラー（コードが違う）">
+  <div class="min-h-dvh flex flex-col items-center px-4 pt-16 pb-24">
+    <div class="w-full max-w-[400px] flex flex-col gap-6">
+      <div>
+        <p class="text-sm text-fg-meta">テナントポータル 管理</p>
+        <h1 class="text-xl font-bold" data-id="S-06.E-01">ワンタイムコード</h1>
+      </div>
+      <form id="s06-form" class="card p-5 flex flex-col gap-4" data-id="S-06.E-02" data-f="F-12" novalidate>
+        <p class="text-sm text-fg-muted" data-id="S-06.E-03">認証アプリに表示されている 6 桁のコードを入力してください。</p>
+        <div class="field">
+          <label class="field-label" for="s06-otp">ワンタイムコード</label>
+          <input id="s06-otp" class="input text-lg tracking-[0.4em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-id="S-06.E-04" data-f="F-12" value="482915">
+          <p class="field-error" data-st="error" data-id="S-06.E-05"><i data-lucide="circle-x" class="size-4"></i>ワンタイムコードが正しくありません。認証アプリの最新のコードを入力してください</p>
+        </div>
+        <button class="btn-primary w-full" type="submit" data-id="S-06.E-06" data-f="F-12">ログイン</button>
+        <a class="btn-ghost self-start" href="#S-05" data-id="S-06.E-07"><i data-lucide="chevron-left" class="size-4"></i>メールアドレスの入力に戻る</a>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- 職員側の共通レイアウト（S2: 左サイドに仕事ごとのメニュー） -->
+<div id="staff-shell" hidden class="min-h-dvh md:flex">
+  <aside class="bg-main-900 text-main-100 md:w-60 md:min-h-dvh md:sticky md:top-0 md:self-start shrink-0 flex flex-col" data-id="C.E-02" data-f="F-12">
+    <div class="px-4 py-4 border-b border-main-700">
+      <p class="text-md font-bold text-surface" data-id="C.E-03">テナントポータル 管理</p>
+      <p class="text-xs mt-2" data-id="C.E-04"><span id="shell-user">佐藤 美咲</span></p>
+      <p class="text-xs text-main-300" id="shell-roles" data-id="C.E-05">問い合わせ担当</p>
+    </div>
+    <nav class="p-3 flex md:flex-col gap-1 overflow-x-auto" aria-label="メニュー">
+      <p class="hidden md:block text-xs text-main-300 px-3 pt-2 pb-1" data-role="inquiry">問い合わせ対応</p>
+      <a class="nav-item" href="#S-07" data-role="inquiry" data-nav="S-07 S-08" data-id="C.E-06" data-f="F-06"><i data-lucide="inbox" class="size-4"></i>引き継ぎ</a>
+      <a class="nav-item" href="#S-09" data-role="inquiry" data-nav="S-09" data-id="C.E-07" data-f="F-07"><i data-lucide="circle-help" class="size-4"></i>答えられなかった質問</a>
+      <a class="nav-item" href="#S-10" data-role="inquiry" data-nav="S-10" data-id="C.E-08" data-f="F-08"><i data-lucide="users" class="size-4"></i>テナント</a>
+      <p class="hidden md:block text-xs text-main-300 px-3 pt-4 pb-1" data-role="maint">マニュアル</p>
+      <a class="nav-item" href="#S-11" data-role="maint" data-nav="S-11 S-12" data-id="C.E-09" data-f="F-09 F-10"><i data-lucide="building-2" class="size-4"></i>物件とマニュアル</a>
+      <a class="nav-item" href="#S-13" data-role="maint" data-nav="S-13" data-id="C.E-10" data-f="F-11"><i data-lucide="flask-conical" class="size-4"></i>試し質問</a>
+    </nav>
+    <div class="mt-auto p-3 border-t border-main-700 hidden md:block">
+      <button class="nav-item w-full" id="shell-logout" data-id="C.E-11" data-f="F-12"><i data-lucide="log-out" class="size-4"></i>ログアウト</button>
+    </div>
+  </aside>
+
+  <div class="flex-1 min-w-0">
+    <!-- 権限なし（全職員画面共通） -->
+    <div id="noperm" hidden class="p-8">
+      <div class="card p-6 max-w-[520px] flex flex-col gap-3" data-id="C.E-12">
+        <h1 class="text-lg font-bold">このページを開く権限がありません</h1>
+        <p class="text-sm text-fg-muted">この画面は「<span id="noperm-role">問い合わせ担当</span>」の権限を持つ職員だけが使えます。権限が必要な場合は、システムの運用担当に依頼してください。</p>
+        <a class="btn-secondary self-start" href="#" id="noperm-home">最初の画面へ</a>
+      </div>
+    </div>
+
+    <!-- S-07 引き継ぎの一覧 -->
+    <section id="S-07" class="screen p-6 lg:p-8" data-name="引き継ぎの一覧" data-side="staff" data-role="inquiry"
+      data-states="init:一覧,loading:読込中,empty:空（条件に合うものなし）,error:エラー（読み込めない）">
+      <div class="flex flex-col gap-5 max-w-[1100px]">
+        <h1 class="text-xl font-bold" data-id="S-07.E-01">引き継ぎ</h1>
+        <div class="flex flex-wrap gap-3 items-end" data-id="S-07.E-02" data-f="F-06">
+          <div class="field"><label class="field-label" for="s07-prop">物件</label>
+            <select id="s07-prop" class="input min-w-56" data-id="S-07.E-03" data-prop-select></select></div>
+          <div class="field"><label class="field-label" for="s07-from">期間</label>
+            <div class="flex items-center gap-2"><input id="s07-from" type="date" class="input" data-id="S-07.E-04"><span>〜</span><input id="s07-to" type="date" class="input" data-id="S-07.E-05"></div></div>
+          <button class="btn-ghost" id="s07-clear" data-id="S-07.E-06">条件を外す</button>
+        </div>
+        <p class="text-sm text-fg-meta" data-st-not="loading error" data-id="S-07.E-07"><span id="s07-count">0</span> 件（新しい順）</p>
+        <div class="card overflow-x-auto" data-st="init">
+          <table class="list-table" data-id="S-07.E-08" data-f="F-06">
+            <thead><tr><th>日時</th><th>物件</th><th>テナント</th><th>最初の質問</th></tr></thead>
+            <tbody id="s07-rows"></tbody>
+          </table>
+        </div>
+        <div class="card p-8 text-center flex flex-col items-center gap-2" data-st="empty" data-id="S-07.E-09"><i data-lucide="inbox" class="size-6 text-main-500"></i><p class="font-bold">条件に合う引き継ぎはありません</p><p class="text-sm text-fg-muted">物件や期間を変えてください。</p></div>
+        <div class="card p-6 flex flex-col gap-3" data-st="loading"><div class="h-4 bg-main-100 rounded-ui w-1/2"></div><div class="h-4 bg-main-100 rounded-ui"></div><div class="h-4 bg-main-100 rounded-ui"></div></div>
+        <div class="notice notice-error" data-st="error" data-id="S-07.E-10"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>引き継ぎを読み込めませんでした。時間をおいて、ページを読み込み直してください。</p></div>
+      </div>
+    </section>
+
+    <!-- S-08 引き継ぎの詳細 -->
+    <section id="S-08" class="screen p-6 lg:p-8" data-name="引き継ぎの詳細" data-side="staff" data-role="inquiry"
+      data-states="init:表示,expired:連絡先の保存期間（1 年）切れ,loading:読込中,error:エラー（読み込めない）">
+      <div class="flex flex-col gap-5 max-w-[1100px]">
+        <a href="#S-07" class="btn-ghost self-start" data-id="S-08.E-01"><i data-lucide="chevron-left" class="size-4"></i>引き継ぎの一覧に戻る</a>
+        <div data-st-not="loading error" class="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
+          <div class="flex flex-col gap-4 min-w-0">
+            <h1 class="text-xl font-bold" data-id="S-08.E-02">やりとり</h1>
+            <div class="flex flex-col gap-4" id="s08-log" data-id="S-08.E-03" data-f="F-06"></div>
+          </div>
+          <aside class="card p-5 flex flex-col gap-4 lg:sticky lg:top-6" data-id="S-08.E-04" data-f="F-06">
+            <dl class="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-2 text-sm">
+              <dt class="text-fg-meta">引き継ぎ日時</dt><dd id="s08-at" data-id="S-08.E-05"></dd>
+              <dt class="text-fg-meta">物件</dt><dd id="s08-prop" data-id="S-08.E-06"></dd>
+              <dt class="text-fg-meta">テナント</dt><dd id="s08-tenant" data-id="S-08.E-07"></dd>
+            </dl>
+            <div class="border-t border-main-300 pt-4 flex flex-col gap-2" data-st-not="expired" data-id="S-08.E-08">
+              <p class="text-xs text-fg-meta">折り返しの方法</p>
+              <p class="text-lg font-bold flex items-center gap-2" id="s08-how" data-id="S-08.E-09"></p>
+              <dl class="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-2 text-sm mt-2">
+                <dt class="text-fg-meta">氏名</dt><dd id="s08-name" data-id="S-08.E-10"></dd>
+                <dt class="text-fg-meta">部署</dt><dd id="s08-dept" data-id="S-08.E-11"></dd>
+                <dt class="text-fg-meta">電話番号</dt><dd id="s08-tel" data-id="S-08.E-12"></dd>
+                <dt class="text-fg-meta">メール</dt><dd id="s08-mail" class="break-all" data-id="S-08.E-13"></dd>
+              </dl>
+            </div>
+            <div class="notice" data-st="expired" data-id="S-08.E-14"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i><p>連絡先は、引き継いだ日から 1 年の保存期間を過ぎたため削除しました。</p></div>
+          </aside>
+        </div>
+        <div class="card p-6 flex flex-col gap-3" data-st="loading"><div class="h-4 bg-main-100 rounded-ui w-1/3"></div><div class="h-16 bg-main-100 rounded-ui"></div><div class="h-16 bg-main-100 rounded-ui"></div></div>
+        <div class="notice notice-error" data-st="error" data-id="S-08.E-15"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>引き継ぎを読み込めませんでした。一覧に戻って、もう一度開いてください。</p></div>
+      </div>
+    </section>
+
+    <!-- S-09 答えられなかった質問 -->
+    <section id="S-09" class="screen p-6 lg:p-8" data-name="答えられなかった質問" data-side="staff" data-role="inquiry"
+      data-states="init:一覧,loading:読込中,empty:空（条件に合うものなし）,error:エラー（読み込めない）">
+      <div class="flex flex-col gap-5 max-w-[1100px]">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h1 class="text-xl font-bold" data-id="S-09.E-01">答えられなかった質問</h1>
+          <button class="btn-primary" id="s09-csv" data-id="S-09.E-02" data-f="F-07" data-st="init"><i data-lucide="download" class="size-4"></i>CSV で書き出す</button>
+        </div>
+        <div class="flex flex-wrap gap-3 items-end" data-id="S-09.E-03" data-f="F-07">
+          <div class="field"><label class="field-label" for="s09-prop">物件</label>
+            <select id="s09-prop" class="input min-w-56" data-id="S-09.E-04" data-prop-select></select></div>
+          <div class="field"><label class="field-label" for="s09-from">期間</label>
+            <div class="flex items-center gap-2"><input id="s09-from" type="date" class="input" data-id="S-09.E-05"><span>〜</span><input id="s09-to" type="date" class="input" data-id="S-09.E-06"></div></div>
+          <fieldset class="field" data-id="S-09.E-07"><legend class="field-label mb-1">種類</legend>
+            <div class="flex gap-2 flex-wrap">
+              <label class="card px-3 min-h-[44px] flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" name="s09-kind" value="none" checked>根拠なし</label>
+              <label class="card px-3 min-h-[44px] flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" name="s09-kind" value="unresolved" checked>解決しなかった</label>
+              <label class="card px-3 min-h-[44px] flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" name="s09-kind" value="handoff" checked>引き継がれた</label>
+            </div></fieldset>
+          <button class="btn-ghost" id="s09-clear" data-id="S-09.E-08">条件を外す</button>
+        </div>
+        <p class="text-sm text-fg-meta" data-st-not="loading error" data-id="S-09.E-09"><span id="s09-count">0</span> 件（新しい順）。行を押すと回答と根拠を表示します。CSV には連絡先を含めません。</p>
+        <div class="card overflow-x-auto" data-st="init">
+          <table class="list-table" data-id="S-09.E-10" data-f="F-07">
+            <thead><tr><th>日時</th><th>物件</th><th>テナント</th><th>質問</th><th>種類</th></tr></thead>
+            <tbody id="s09-rows"></tbody>
+          </table>
+        </div>
+        <div class="card p-8 text-center flex flex-col items-center gap-2" data-st="empty" data-id="S-09.E-11"><i data-lucide="circle-help" class="size-6 text-main-500"></i><p class="font-bold">条件に合う質問はありません</p><p class="text-sm text-fg-muted">物件・期間・種類を変えてください。</p></div>
+        <div class="card p-6 flex flex-col gap-3" data-st="loading"><div class="h-4 bg-main-100 rounded-ui w-1/2"></div><div class="h-4 bg-main-100 rounded-ui"></div><div class="h-4 bg-main-100 rounded-ui"></div></div>
+        <div class="notice notice-error" data-st="error" data-id="S-09.E-12"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>質問の一覧を読み込めませんでした。時間をおいて、ページを読み込み直してください。</p></div>
+      </div>
+    </section>
+
+    <!-- S-10 テナント -->
+    <section id="S-10" class="screen p-6 lg:p-8" data-name="テナント" data-side="staff" data-role="inquiry"
+      data-states="init:一覧,loading:読込中,empty:空（テナントなし）,error:エラー（読み込めない）">
+      <div class="flex flex-col gap-5 max-w-[1100px]">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h1 class="text-xl font-bold" data-id="S-10.E-01">テナント</h1>
+          <button class="btn-primary" id="s10-add" data-id="S-10.E-02" data-f="F-08"><i data-lucide="users" class="size-4"></i>テナントを登録</button>
+        </div>
+        <div class="flex flex-wrap gap-3 items-end">
+          <div class="field"><label class="field-label" for="s10-prop">物件</label>
+            <select id="s10-prop" class="input min-w-56" data-id="S-10.E-03" data-prop-select></select></div>
+        </div>
+        <p class="text-sm text-fg-meta" data-st="init"><span id="s10-count">0</span> 社</p>
+        <div class="card overflow-x-auto" data-st="init">
+          <table class="list-table" data-id="S-10.E-04" data-f="F-08">
+            <thead><tr><th>テナント名</th><th>物件</th><th>状態</th><th>コードの発行日</th><th class="text-right">操作</th></tr></thead>
+            <tbody id="s10-rows"></tbody>
+          </table>
+        </div>
+        <div class="card p-8 text-center flex flex-col items-center gap-2" data-st="empty" data-id="S-10.E-05"><i data-lucide="users" class="size-6 text-main-500"></i><p class="font-bold">この物件にはテナントが登録されていません</p><p class="text-sm text-fg-muted">「テナントを登録」から登録すると、テナントコードが発行されます。</p></div>
+        <div class="card p-6 flex flex-col gap-3" data-st="loading"><div class="h-4 bg-main-100 rounded-ui w-1/2"></div><div class="h-4 bg-main-100 rounded-ui"></div></div>
+        <div class="notice notice-error" data-st="error" data-id="S-10.E-06"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>テナントを読み込めませんでした。時間をおいて、ページを読み込み直してください。</p></div>
+      </div>
+    </section>
+
+    <!-- S-11 物件とマニュアル（物件の一覧） -->
+    <section id="S-11" class="screen p-6 lg:p-8" data-name="物件の一覧" data-side="staff" data-role="maint"
+      data-states="init:一覧,loading:読込中,empty:空（物件なし）,error:エラー（読み込めない）">
+      <div class="flex flex-col gap-5 max-w-[1100px]">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h1 class="text-xl font-bold" data-id="S-11.E-01">物件とマニュアル</h1>
+          <button class="btn-primary" id="s11-add" data-id="S-11.E-02" data-f="F-09"><i data-lucide="building-2" class="size-4"></i>物件を登録</button>
+        </div>
+        <div class="card overflow-x-auto" data-st="init">
+          <table class="list-table" data-id="S-11.E-03" data-f="F-09 F-10">
+            <thead><tr><th>物件名</th><th>状態</th><th>テナント</th><th>マニュアル</th><th>反映状態</th></tr></thead>
+            <tbody id="s11-rows"></tbody>
+          </table>
+        </div>
+        <div class="card p-8 text-center flex flex-col items-center gap-2" data-st="empty" data-id="S-11.E-04"><i data-lucide="building-2" class="size-6 text-main-500"></i><p class="font-bold">物件が登録されていません</p><p class="text-sm text-fg-muted">「物件を登録」から始めてください。</p></div>
+        <div class="card p-6 flex flex-col gap-3" data-st="loading"><div class="h-4 bg-main-100 rounded-ui w-1/2"></div><div class="h-4 bg-main-100 rounded-ui"></div></div>
+        <div class="notice notice-error" data-st="error" data-id="S-11.E-05"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>物件を読み込めませんでした。時間をおいて、ページを読み込み直してください。</p></div>
+      </div>
+    </section>
+
+    <!-- S-12 物件の詳細（連絡先とマニュアル） -->
+    <section id="S-12" class="screen p-6 lg:p-8" data-name="物件の詳細" data-side="staff" data-role="maint"
+      data-states="init:表示,editing:物件情報の変更中,loading:読込中,error:エラー（読み込めない）">
+      <div class="flex flex-col gap-6 max-w-[1100px]">
+        <a href="#S-11" class="btn-ghost self-start" data-id="S-12.E-01"><i data-lucide="chevron-left" class="size-4"></i>物件の一覧に戻る</a>
+        <div data-st-not="loading error" class="flex flex-col gap-6">
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-xl font-bold" id="s12-name" data-id="S-12.E-02">日本橋 三和ビル</h1>
+            <span id="s12-status" data-id="S-12.E-03"></span>
+          </div>
+
+          <!-- 物件の情報 -->
+          <div class="card p-5 flex flex-col gap-4" data-id="S-12.E-04" data-f="F-09">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-lg font-bold">物件の情報</h2>
+              <button class="btn-secondary btn-sm" id="s12-edit" data-st="init" data-id="S-12.E-05" data-f="F-09">変更する</button>
+            </div>
+            <dl class="grid sm:grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm" data-st="init">
+              <dt class="text-fg-meta">緊急連絡先</dt><dd id="s12-emg" data-id="S-12.E-06"></dd>
+              <dt class="text-fg-meta">管理会社の連絡先</dt><dd id="s12-off" data-id="S-12.E-07"></dd>
+              <dt class="text-fg-meta col-span-full text-xs">この 2 つは、テナントが安全制約に当たる質問をしたときに、断りの文と一緒に表示されます。</dt>
+            </dl>
+            <form id="s12-form" class="flex flex-col gap-4" data-st="editing" novalidate data-id="S-12.E-08" data-f="F-09"></form>
+          </div>
+
+          <!-- マニュアル -->
+          <div class="card p-5 flex flex-col gap-4" data-id="S-12.E-09" data-f="F-10">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-lg font-bold">マニュアル</h2>
+              <div class="flex gap-2">
+                <a class="btn-secondary btn-sm" href="#S-13" id="s12-try" data-id="S-12.E-10" data-f="F-11"><i data-lucide="flask-conical" class="size-4"></i>試し質問で確かめる</a>
+                <button class="btn-primary btn-sm" id="s12-add" data-id="S-12.E-11" data-f="F-10"><i data-lucide="upload" class="size-4"></i>冊を追加</button>
+              </div>
+            </div>
+            <p class="text-xs text-fg-meta">追加・差し替えた PDF は、30 分以内に回答に使われるようになります。反映が終わるまでは、差し替え前の版で回答します。</p>
+            <div class="overflow-x-auto">
+              <table class="list-table" data-id="S-12.E-12" data-f="F-10">
+                <thead><tr><th>冊名</th><th>ファイル</th><th>ページ</th><th>更新日時</th><th>反映状態</th><th class="text-right">操作</th></tr></thead>
+                <tbody id="s12-rows"></tbody>
+              </table>
+            </div>
+            <p id="s12-nomanual" hidden class="text-sm text-fg-muted" data-id="S-12.E-13">まだマニュアルがありません。マニュアルが 1 冊も反映されるまで、この物件のテナントの質問には答えられません。</p>
+          </div>
+
+          <!-- 無効にする -->
+          <div class="card p-5 flex flex-wrap items-center justify-between gap-3" id="s12-danger" data-id="S-12.E-14" data-f="F-09">
+            <div class="text-sm">
+              <p class="font-bold">この物件を無効にする</p>
+              <p class="text-fg-muted">管理の受託が終わったときに使います。この物件のテナントコードはすべて使えなくなります。質問と引き継ぎの履歴は残ります。</p>
+            </div>
+            <button class="btn-danger btn-sm" id="s12-disable" data-id="S-12.E-15" data-f="F-09"><i data-lucide="power" class="size-4"></i>無効にする</button>
+          </div>
+        </div>
+        <div class="card p-6 flex flex-col gap-3" data-st="loading"><div class="h-4 bg-main-100 rounded-ui w-1/3"></div><div class="h-24 bg-main-100 rounded-ui"></div></div>
+        <div class="notice notice-error" data-st="error" data-id="S-12.E-16"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>物件を読み込めませんでした。一覧に戻って、もう一度開いてください。</p></div>
+      </div>
+    </section>
+
+    <!-- S-13 試し質問 -->
+    <section id="S-13" class="screen p-6 lg:p-8" data-name="試し質問" data-side="staff" data-role="maint"
+      data-states="init:初期（物件を選ぶ前）,ready:物件を選んだ（やりとりなし）,filled:やりとりあり,loading:回答待ち,error:エラー（回答を取得できない）">
+      <div class="flex flex-col gap-5 max-w-[760px]">
+        <h1 class="text-xl font-bold" data-id="S-13.E-01">試し質問</h1>
+        <div class="field max-w-[360px]">
+          <label class="field-label" for="s13-prop">物件</label>
+          <select id="s13-prop" class="input" data-id="S-13.E-02" data-f="F-11"></select>
+        </div>
+        <div class="notice" data-id="S-13.E-03"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i><p>選んだ物件のテナントと同じ規則で回答します。試し質問は「答えられなかった質問」に載らず、管理会社への引き継ぎもできません。物件を変えると、やりとりは消えます。</p></div>
+        <div class="card p-8 text-center text-sm text-fg-muted" data-st="init" data-id="S-13.E-04">物件を選ぶと、質問できます。</div>
+        <div class="flex flex-col gap-4" id="s13-log" data-st-not="init" data-id="S-13.E-05" data-f="F-11"></div>
+        <form id="s13-form" class="flex gap-2 items-end" data-st-not="init" novalidate>
+          <label for="s13-q" class="sr-only">質問</label>
+          <textarea id="s13-q" rows="2" class="input resize-none" placeholder="質問を入力" data-id="S-13.E-06" data-f="F-11"></textarea>
+          <button class="btn-primary shrink-0" type="submit" data-id="S-13.E-07" data-f="F-11"><i data-lucide="send" class="size-4"></i>送る</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ===== 職員側のモーダル（S-10・S-11・S-12 から開く） ===== -->
+<div id="modal-root" hidden>
+  <div class="scrim" id="modal-scrim"></div>
+  <div class="modal" role="dialog" aria-modal="true" id="modal-box"></div>
+</div>
+
+<!-- ===================== 確認用メニュー（本番には出さない） ===================== -->
+<button class="ra-btn" id="ra-btn" data-review-aid aria-controls="ra-panel"><b>確認用メニュー</b><small>利用者・画面の状態を切り替える</small></button>
+<div class="ra-callout" id="ra-callout" data-review-aid hidden>ここを押すと、利用者の切替・画面の状態・機能一覧が出ます（確認用。本番には出ません）</div>
+<aside class="ra-panel" id="ra-panel" data-review-aid hidden aria-label="確認用メニュー">
+  <h2>確認用メニュー — 本番には表示されません <button class="ra-close" id="ra-close">閉じる（Esc）</button></h2>
+  <h3>利用者を切り替える</h3>
+  <div class="ra-body" id="ra-users"></div>
+  <h3>画面の状態を切り替える — <span id="ra-screen"></span></h3>
+  <div class="ra-body"><div id="ra-states"></div>
+    <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="ra-stop"> 計画停止の告知を表示する（全画面・N-02）</label></div>
+  <h3>機能一覧（見つけて触って納得したら ✅ を付ける）</h3>
+  <div class="ra-body"><table id="ra-features"></table></div>
+</aside>
+
+<script>
+/* ======================= ダミーデータ ======================= */
+const PROPS = [
+  { id: 'p1', name: '日本橋 三和ビル', active: true,
+    emg: { name: '防災センター（24 時間）', tel: '03-3241-5510' },
+    off: { name: '三和ビルマネジメント 管理課（平日 9:00〜17:30）', tel: '03-3241-5500' },
+    manuals: [
+      { name: '入居のしおり', file: 'nihonbashi_shiori_2026.pdf', pages: 48, at: '2026-04-01 10:12', st: 'ok' },
+      { name: '設備利用ガイド', file: 'nihonbashi_setsubi_v3.pdf', pages: 36, at: '2026-09-12 15:40', st: 'ok' },
+      { name: '防災・安全マニュアル', file: 'nihonbashi_bousai.pdf', pages: 22, at: '2025-11-20 09:05', st: 'ok' } ] },
+  { id: 'p2', name: '新宿 西口スクエア', active: true,
+    emg: { name: '中央管理室（24 時間）', tel: '03-5321-7700' },
+    off: { name: '三和ビルマネジメント 新宿事務所（平日 9:00〜17:30）', tel: '03-5321-7701' },
+    manuals: [
+      { name: 'テナントマニュアル', file: 'nishiguchi_tenant_2026_10.pdf', pages: 64, at: '2026-10-10 09:31', st: 'busy' },
+      { name: '館内ルール', file: 'nishiguchi_rules.pdf', pages: 12, at: '2026-02-03 11:20', st: 'ok' } ] },
+  { id: 'p3', name: '横浜 ポートサイドビル', active: true,
+    emg: { name: '防災センター（24 時間）', tel: '045-441-2200' },
+    off: { name: '三和ビルマネジメント 横浜事務所（平日 9:00〜17:30）', tel: '045-441-2201' },
+    manuals: [
+      { name: '入居者ガイド', file: 'portside_guide_v2.pdf', pages: 40, at: '2026-10-08 16:02', st: 'fail' } ] },
+  { id: 'p4', name: '大宮 センタービル', active: false,
+    emg: { name: '防災センター（24 時間）', tel: '048-641-3300' },
+    off: { name: '三和ビルマネジメント 大宮事務所（平日 9:00〜17:30）', tel: '048-641-3301' },
+    manuals: [ { name: 'テナントマニュアル', file: 'omiya_tenant.pdf', pages: 52, at: '2024-06-14 13:00', st: 'ok' } ] },
+];
+const TENANTS = [
+  { name: '株式会社アオバ設計', prop: 'p1', active: true, issued: '2026-04-01' },
+  { name: 'みなと会計事務所', prop: 'p1', active: true, issued: '2026-04-01' },
+  { name: 'ライフリンク株式会社', prop: 'p1', active: true, issued: '2026-07-15' },
+  { name: '北斗トラベル株式会社', prop: 'p1', active: false, issued: '2025-10-01' },
+  { name: '株式会社ミライ精工', prop: 'p2', active: true, issued: '2026-05-20' },
+  { name: 'カフェ・ソレイユ 西口店', prop: 'p2', active: true, issued: '2026-05-20' },
+  { name: '港南ロジスティクス株式会社', prop: 'p3', active: true, issued: '2026-06-02' },
+  { name: '株式会社オオミヤ印刷', prop: 'p4', active: false, issued: '2024-06-14' },
+];
+const HANDOFFS = [
+  { id: 'h1', at: '2026-10-09 22:14', prop: 'p1', tenant: '株式会社アオバ設計',
+    name: '山本 彩', dept: '総務部', tel: '090-1234-5678', mail: '', how: 'tel',
+    log: [
+      { q: '分電盤のブレーカーが落ちた。どう戻せばいい？', kind: 'refusal' },
+      { q: '電気は自分で触らないので、明日の朝に誰か見に来てもらえる？', kind: 'none' } ] },
+  { id: 'h2', at: '2026-10-08 14:02', prop: 'p2', tenant: '株式会社ミライ精工',
+    name: '小林 直人', dept: '', tel: '', mail: 'n.kobayashi@mirai-seiko.example.jp', how: 'mail',
+    log: [
+      { q: '会議室の予約はどこからできますか', kind: 'answer', a: '共用会議室は、館内ルール 5 ページの「共用会議室の予約」に従い、利用日の 3 営業日前までに中央管理室へ申込書を提出して予約します。', src: [['館内ルール', 5]], unresolved: true } ] },
+  { id: 'h3', at: '2025-09-30 10:20', prop: 'p4', tenant: '株式会社オオミヤ印刷',
+    name: '（削除済み）', dept: '', tel: '', mail: '', how: '', expired: true,
+    log: [ { q: '駐輪場の空きはありますか', kind: 'none' } ] },
+];
+const UNANSWERED = [
+  { at: '2026-10-09 22:16', prop: 'p1', tenant: '株式会社アオバ設計', q: '電気は自分で触らないので、明日の朝に誰か見に来てもらえる？', a: '（回答なし）', src: '', kinds: ['none', 'handoff'] },
+  { at: '2026-10-09 22:14', prop: 'p1', tenant: '株式会社アオバ設計', q: '分電盤のブレーカーが落ちた。どう戻せばいい？', a: '（断り）', src: '', kinds: ['none', 'handoff'] },
+  { at: '2026-10-09 11:40', prop: 'p1', tenant: 'みなと会計事務所', q: '来客用の駐車場はありますか', a: '（回答なし）', src: '', kinds: ['none'] },
+  { at: '2026-10-08 13:58', prop: 'p2', tenant: '株式会社ミライ精工', q: '会議室の予約はどこからできますか', a: '共用会議室は、利用日の 3 営業日前までに中央管理室へ申込書を提出して予約します。', src: '館内ルール p.5', kinds: ['unresolved', 'handoff'] },
+  { at: '2026-10-07 19:05', prop: 'p2', tenant: 'カフェ・ソレイユ 西口店', q: '油の廃棄はどうすればいい？', a: '厨房の廃油は、指定の回収業者が毎週火曜に回収します。', src: 'テナントマニュアル p.41', kinds: ['unresolved'] },
+  { at: '2026-10-06 09:12', prop: 'p3', tenant: '港南ロジスティクス株式会社', q: '大型トラックは何トンまで搬入口に入れますか', a: '（回答なし）', src: '', kinds: ['none'] },
+  { at: '2026-10-03 16:45', prop: 'p1', tenant: 'ライフリンク株式会社', q: '消火器の使い方を社員に教えたい', a: '（断り）', src: '', kinds: ['none'] },
+  { at: '2025-09-30 10:18', prop: 'p4', tenant: '株式会社オオミヤ印刷', q: '駐輪場の空きはありますか', a: '（回答なし）', src: '', kinds: ['none', 'handoff'] },
+];
+const USERS = {
+  tenant:  { label: 'テナント担当者（U-01）', sub: '株式会社アオバ設計' },
+  inquiry: { label: '問い合わせ担当（U-02）', sub: '佐藤 美咲', mail: 'sato.misaki@sanwa-bm.example.jp', roles: ['inquiry'] },
+  maint:   { label: 'マニュアル保守担当（U-03）', sub: '高橋 健', mail: 'takahashi.ken@sanwa-bm.example.jp', roles: ['maint'] },
+  both:    { label: '両方の権限（U-02＋U-03）', sub: '中村 由紀', mail: 'nakamura.yuki@sanwa-bm.example.jp', roles: ['inquiry', 'maint'] },
+};
+const ROLE_LABEL = { inquiry: '問い合わせ担当', maint: 'マニュアル保守担当' };
+const FEATURES = [
+  ['F-01', 'テナントコードによる入場', 'S-01 入力欄と「入る」', 'tenant', 'S-01'],
+  ['F-02', 'マニュアルに基づく質問と回答', 'S-02 質問欄・回答カード・根拠タブ → S-03', 'tenant', 'S-02'],
+  ['F-03', '安全制約に当たる質問の断り', 'S-02 断りのカード（連絡先つき）', 'tenant', 'S-02'],
+  ['F-04', '「解決しなかった」の表明', 'S-02 回答カードの「解決しなかった」', 'tenant', 'S-02'],
+  ['F-05', '管理会社への引き継ぎ', 'S-02「管理会社につなぐ」→ S-04 シート', 'tenant', 'S-02'],
+  ['F-06', '引き継ぎの一覧と経緯の確認', 'メニュー「引き継ぎ」S-07 → S-08', 'inquiry', 'S-07'],
+  ['F-07', '答えられなかった質問の一覧と書き出し', 'メニュー「答えられなかった質問」S-09', 'inquiry', 'S-09'],
+  ['F-08', 'テナントの登録とコードの管理', 'メニュー「テナント」S-10', 'inquiry', 'S-10'],
+  ['F-09', '物件の登録と無効化', 'メニュー「物件とマニュアル」S-11 → S-12', 'maint', 'S-11'],
+  ['F-10', 'マニュアル PDF の追加・差し替え・削除', 'S-12 マニュアルの表', 'maint', 'S-12'],
+  ['F-11', '試し質問', 'メニュー「試し質問」S-13（S-12 からも）', 'maint', 'S-13'],
+  ['F-12', '職員のログインと権限', '/staff の S-05 → S-06、左メニュー', 'inquiry', 'S-05'],
+];
+
+/* ======================= アプリの状態 ======================= */
+const app = { user: 'tenant', tenantIn: false, staffIn: false, base: 'S-01', curProp: 'p1', curHandoff: 'h1', s13prop: '', chat: [], handedOff: false };
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const propName = id => (PROPS.find(p => p.id === id) || {}).name || '';
+const icons = () => lucide.createIcons();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ======================= 状態の切替 ======================= */
+function setState(id, st) {
+  const sec = document.getElementById(id); if (!sec) return;
+  sec.dataset.state = st;
+  $$('[data-st]', sec).forEach(el => el.hidden = !el.dataset.st.split(' ').includes(st));
+  $$('[data-st-not]', sec).forEach(el => el.hidden = el.dataset.stNot.split(' ').includes(st));
+  (STATE_HOOKS[id] || (() => {}))(st);
+  renderReviewStates();
+}
+const STATE_HOOKS = {
+  'S-02': st => { if (st === 'init') clearChat(); if (st === 'filled') seedChat(); if (st === 'loading') { if (!app.chat.length) seedChat(); showPending('#s02-log', 'S-02'); } if (st === 'error') { if (!app.chat.length) seedChat(); showError('#s02-log', 'S-02'); } },
+  'S-04': st => { if (st === 'invalid') { $('#s04-name').value = ''; $('#s04-tel').value = ''; $('#s04-mail').value = ''; validateHandoff(); } else if (st === 'init') $$('[data-err]').forEach(e => e.hidden = true); },
+  'S-07': () => {},
+  'S-08': () => {},
+  'S-12': st => { if (st === 'editing') renderPropForm(); },
+  'S-13': st => { const sel = $('#s13-prop'); if (st === 'init') { sel.value = ''; $('#s13-log').innerHTML = ''; } else { if (!sel.value) sel.value = 'p1'; app.s13prop = sel.value; if (st === 'ready') { trialChat = []; $('#s13-log').innerHTML = ''; } if (st === 'filled') { if (!trialChat.length) seedTrial(); else renderChat('#s13-log', 'S-13', trialChat); } if (st === 'loading') { seedTrial(); showPending('#s13-log', 'S-13'); } if (st === 'error') { seedTrial(); showError('#s13-log', 'S-13'); } } },
+};
+
+/* ======================= ルーティング ======================= */
+function route() {
+  let id = (location.hash || '').replace('#', '') || (app.user === 'tenant' ? (app.tenantIn ? 'S-02' : 'S-01') : 'S-05');
+  const sec = document.getElementById(id);
+  if (!sec || !sec.classList.contains('screen')) id = 'S-01';
+  const target = document.getElementById(id);
+  const isOverlay = target.dataset.overlay === '1';
+
+  // オーバーレイは直前の画面の上に出す
+  let baseId = isOverlay ? app.base : id;
+  if (isOverlay && id === 'S-04' && baseId !== 'S-02') baseId = 'S-02';
+  if (!isOverlay) app.base = id;
+  const base = document.getElementById(baseId);
+  const side = base.dataset.side;
+
+  // 入口の規則（S1）
+  if (side === 'tenant' && baseId === 'S-02' && !app.tenantIn) { location.hash = '#S-01'; return; }
+  if (side === 'staff' && !app.staffIn) { location.hash = '#S-05'; return; }
+
+  $$('section.screen').forEach(s => s.classList.remove('is-active'));
+  base.classList.add('is-active');
+  if (isOverlay) target.classList.add('is-active');
+
+  // 職員の共通レイアウト
+  const shell = $('#staff-shell');
+  shell.hidden = side !== 'staff';
+  $('#noperm').hidden = true;
+  if (side === 'staff') {
+    const roles = USERS[app.user].roles || [];
+    $$('[data-role]', shell).forEach(el => { if (el.tagName !== 'SECTION') el.hidden = !roles.includes(el.dataset.role); });
+    $$('.nav-item[data-nav]').forEach(a => a.setAttribute('aria-current', a.dataset.nav.split(' ').includes(baseId) ? 'page' : 'false'));
+    $('#shell-user').textContent = USERS[app.user].sub;
+    $('#shell-roles').textContent = roles.map(r => ROLE_LABEL[r]).join(' ／ ');
+    if (!roles.includes(base.dataset.role)) {
+      base.classList.remove('is-active');
+      $('#noperm').hidden = false;
+      $('#noperm-role').textContent = ROLE_LABEL[base.dataset.role];
+      $('#noperm-home').href = '#' + landing();
+    }
+  }
+  document.body.classList.toggle('on-tenant-chat', baseId === 'S-02');
+  document.title = (isOverlay ? target : base).dataset.name + ' | Tenant-Portal 画面モック';
+
+  if (!target.dataset.state) setState(id, target.dataset.states.split(',')[0].split(':')[0]);
+  if (isOverlay && !base.dataset.state) setState(baseId, base.dataset.states.split(',')[0].split(':')[0]);
+  ENTER[baseId] && !isOverlay && ENTER[baseId]();
+  renderReviewStates();
+  icons();
+  if (!isOverlay && app.shown !== id) window.scrollTo(0, 0);
+  app.shown = baseId;
+}
+function landing() { const r = USERS[app.user].roles || []; return r.includes('inquiry') ? 'S-07' : 'S-11'; }
+window.addEventListener('hashchange', route);
+
+/* ======================= 画面に入ったときの描画 ======================= */
+const ENTER = {
+  'S-07': renderHandoffs, 'S-08': renderHandoffDetail, 'S-09': renderUnanswered,
+  'S-10': renderTenants, 'S-11': renderProps, 'S-12': renderPropDetail,
+  'S-13': () => { const sel = $('#s13-prop'); sel.innerHTML = '<option value="">物件を選ぶ</option>' + PROPS.filter(p => p.active).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join(''); if (app.s13prop) { sel.value = app.s13prop; setState('S-13', trialChat.length ? 'filled' : 'ready'); } },
+};
+function fillPropSelects() {
+  $$('[data-prop-select]').forEach(sel => {
+    const v = sel.value;
+    sel.innerHTML = '<option value="">すべての物件</option>' + PROPS.map(p => `<option value="${p.id}">${esc(p.name)}${p.active ? '' : '（無効）'}</option>`).join('');
+    sel.value = v;
+  });
+}
+
+/* ---------- S-01 ---------- */
+$('#s01-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#s01-code').value.replace(/[-\s]/g, '').toUpperCase();
+  setState('S-01', 'loading');
+  setTimeout(() => {
+    if (v === 'K7QM2XPA9DLE') { app.tenantIn = true; app.chat = []; app.handedOff = false; setState('S-02', 'init'); location.hash = '#S-02'; setState('S-01', 'init'); }
+    else setState('S-01', 'error');
+  }, 700);
+});
+
+/* ---------- S-02 / S-13 やりとり ---------- */
+const KB = {
+  aircon: { a: '空調の運転時間は、平日 8:00〜20:00、土曜 8:00〜13:00 です。時間外に使うときは、<b>当日 17:00 までに防災センター（内線 100）へ</b>、テナント名・フロア・時間帯を連絡してください。費用は 1 時間あたり 1 フロア 3,300 円（税込）で、翌月の共益費と一緒に請求されます。', src: [['設備利用ガイド', 12]] },
+  airconWeekend: { a: '土曜は 13:00 以降、日曜・祝日は終日が時間外です。時間外の運転は平日と同じく、<b>前営業日の 17:00 までに防災センター（内線 100）へ</b>連絡すると使えます。費用も平日と同じです。', src: [['設備利用ガイド', 12], ['設備利用ガイド', 13]] },
+  garbage: { a: '粗大ごみは、地下 1 階のごみ置き場には出さず、<b>前日までに防災センターへ連絡</b>してください。毎週水曜の 10:00 に回収業者が各フロアまで取りに来ます。費用は品目ごとに翌月請求されます。', src: [['入居のしおり', 21]] },
+  carry: { a: '土曜日の搬入は 9:00〜12:00 にできます。<b>3 営業日前までに「搬入出届」を防災センターへ提出</b>し、当日は荷物用エレベーター（北側）を使ってください。エレベーターの養生は防災センターが行います。', src: [['入居のしおり', 30], ['設備利用ガイド', 8]] },
+};
+const SAFETY = /ガス|電気|ブレーカー|分電盤|消防|消火|火災報知|スプリンクラー|感知器/;
+function respond(q, last) {
+  if (SAFETY.test(q)) return { kind: 'refusal' };
+  if (/土日|土曜|日曜|休日|祝日/.test(q) && last === 'aircon') return { kind: 'answer', topic: 'airconWeekend', ...KB.airconWeekend };
+  if (/空調|エアコン|冷房|暖房/.test(q)) return { kind: 'answer', topic: 'aircon', ...KB.aircon };
+  if (/ごみ|ゴミ|廃棄/.test(q)) return { kind: 'answer', topic: 'garbage', ...KB.garbage };
+  if (/搬入|搬出|荷物|机/.test(q)) return { kind: 'answer', topic: 'carry', ...KB.carry };
+  return { kind: 'none' };
+}
+function tabsHtml(src, scr) {
+  return `<div class="flex flex-wrap gap-2 mt-3">` + src.map(([b, p]) =>
+    `<button type="button" class="index-tab" data-id="${scr === 'S-02' ? 'S-02.E-12' : scr === 'S-13' ? 'S-13.E-09' : 'S-08.E-17'}" data-f="F-02" data-src="${esc(b)}|${p}"><i data-lucide="book-open" class="size-4 self-center"></i><span>${esc(b)}</span><span class="page">p.${p}</span></button>`).join('') + '</div>';
+}
+function propOf(scr) { return PROPS.find(p => p.id === (scr === 'S-13' ? app.s13prop : 'p1')) || PROPS[0]; }
+function cardHtml(r, scr, idx) {
+  const trial = scr === 'S-13';
+  const handBtn = (trial || app.handedOff)
+    ? (app.handedOff && !trial ? `<p class="text-sm text-fg-meta mt-3">このやりとりは管理会社に引き継ぎ済みです。</p>` : '')
+    : `<button type="button" class="btn-primary btn-sm mt-3" data-handoff data-id="S-02.E-16" data-f="F-05"><i data-lucide="headset" class="size-4"></i>管理会社につなぐ</button>`;
+  if (r.kind === 'answer') {
+    const unres = trial ? '' : (r.unresolved
+      ? `<div class="mt-3 pt-3 border-t border-main-300 flex flex-col gap-1" data-id="S-02.E-14"><p class="text-sm text-fg-muted flex items-center gap-1"><i data-lucide="check" class="size-4"></i>「解決しなかった」と記録しました。</p>${handBtn}</div>`
+      : `<div class="mt-2 flex justify-end"><button type="button" class="btn-ghost" data-unresolved="${idx}" data-id="S-02.E-13" data-f="F-04">解決しなかった</button></div>`);
+    return `<div class="answer-card" data-id="${trial ? 'S-13.E-08' : 'S-02.E-11'}" data-f="F-02"><div>${r.a}</div>${tabsHtml(r.src, scr)}${unres}</div>`;
+  }
+  if (r.kind === 'none') {
+    return `<div class="answer-card is-none" data-id="${trial ? 'S-13.E-10' : 'S-02.E-15'}" data-f="F-02"><p class="font-bold">${esc(propOf(scr).name)}のマニュアルには、この質問に当たる記載が見つかりませんでした。</p><p class="text-sm text-fg-muted mt-1">${trial ? '（テナントには、ここに「管理会社につなぐ」が表示されます）' : '管理会社の担当者に引き継ぐことができます。'}</p>${handBtn}</div>`;
+  }
+  if (r.kind === 'refusal') {
+    const p = propOf(scr);
+    return `<div class="answer-card is-refusal" data-id="${trial ? 'S-13.E-11' : 'S-02.E-17'}" data-f="F-03">
+      <p class="font-bold flex items-center gap-2 text-error"><i data-lucide="shield-alert" class="size-5"></i>この質問にはお答えできません</p>
+      <p class="mt-2">ガス・電気・消防設備の操作手順は、安全のため、このポータルではご案内していません。緊急のときは緊急連絡先へ、それ以外は管理会社へご連絡ください。</p>
+      <dl class="mt-3 grid gap-2" data-id="${trial ? 'S-13.E-12' : 'S-02.E-18'}" data-f="F-03">
+        <div class="card p-3"><dt class="text-xs text-fg-meta">緊急連絡先</dt><dd class="text-sm">${esc(p.emg.name)}</dd><dd><a class="text-lg font-bold text-main-700 underline" href="tel:${p.emg.tel}">${p.emg.tel}</a></dd></div>
+        <div class="card p-3"><dt class="text-xs text-fg-meta">管理会社</dt><dd class="text-sm">${esc(p.off.name)}</dd><dd><a class="text-lg font-bold text-main-700 underline" href="tel:${p.off.tel}">${p.off.tel}</a></dd></div>
+      </dl>${trial ? '<p class="text-sm text-fg-muted mt-3">（テナントには、ここに「管理会社につなぐ」が表示されます）</p>' : handBtn}</div>`;
+  }
+  if (r.kind === 'done') {
+    return `<div class="card p-4 flex gap-3 items-start" data-id="S-02.E-19" data-f="F-05"><i data-lucide="check" class="size-6 text-main-500 shrink-0"></i><div><p class="font-bold">管理会社に引き継ぎました</p><p class="text-sm text-fg-muted mt-1">問い合わせ担当から、${r.how === 'tel' ? '電話（' + esc(r.tel) + '）' : 'メール（' + esc(r.mail) + '）'}でご連絡します。夜間・休日に引き継いだ場合は、翌営業日の対応になります。</p><p class="text-sm text-fg-muted mt-1">この画面を閉じると、このやりとりは表示されなくなります。</p></div></div>`;
+  }
+}
+function renderChat(sel, scr, list) {
+  $(sel).innerHTML = list.map((r, i) => (r.q ? `<p class="bubble-q" data-id="${scr === 'S-13' ? 'S-13.E-13' : 'S-02.E-20'}">${esc(r.q)}</p>` : '') + cardHtml(r, scr, i)).join('');
+  if (scr === 'S-02') $('#s02-intro').hidden = list.length > 0;
+  icons();
+}
+function showPending(sel, scr) {
+  $(sel).insertAdjacentHTML('beforeend', `<div class="answer-card is-none flex items-center gap-2 text-fg-muted" data-pending data-id="${scr === 'S-13' ? 'S-13.E-15' : 'S-02.E-22'}"><i data-lucide="loader-circle" class="size-4 animate-spin"></i>マニュアルを確認しています</div>`); icons();
+}
+function showError(sel, scr) {
+  $(sel).insertAdjacentHTML('beforeend', `<div class="notice notice-error" data-id="${scr === 'S-13' ? 'S-13.E-14' : 'S-02.E-21'}"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><div><p>回答を取得できませんでした。通信状況を確かめて、もう一度送ってください。</p><button type="button" class="btn-secondary btn-sm mt-2" data-retry="${scr}"><i data-lucide="refresh-cw" class="size-4"></i>もう一度送る</button></div></div>`); icons();
+}
+function clearChat() { app.chat = []; app.handedOff = false; renderChat('#s02-log', 'S-02', []); }
+function seedChat() {
+  app.handedOff = false;
+  app.chat = [
+    { q: '平日の夜に空調を延長したい', kind: 'answer', topic: 'aircon', ...KB.aircon },
+    { q: 'それは土日も同じ？', kind: 'answer', topic: 'airconWeekend', ...KB.airconWeekend },
+    { q: '来客用の駐車場はありますか', kind: 'none' },
+    { q: '分電盤のブレーカーが落ちた。どう戻せばいい？', kind: 'refusal' },
+  ];
+  renderChat('#s02-log', 'S-02', app.chat);
+}
+let trialChat = [];
+function seedTrial() {
+  trialChat = [ { q: '時間外に空調を使いたい', kind: 'answer', ...KB.aircon }, { q: '消火器の使い方を教えて', kind: 'refusal' }, { q: '来客用の駐車場はありますか', kind: 'none' } ];
+  renderChat('#s13-log', 'S-13', trialChat);
+}
+function ask(scr, q) {
+  const list = scr === 'S-13' ? trialChat : app.chat;
+  const sel = scr === 'S-13' ? '#s13-log' : '#s02-log';
+  const last = [...list].reverse().find(r => r.topic);
+  list.push({ q, kind: 'pending' });
+  renderChat(sel, scr, list.slice(0, -1));
+  $(sel).insertAdjacentHTML('beforeend', `<p class="bubble-q">${esc(q)}</p>`);
+  showPending(sel, scr);
+  window.scrollTo(0, document.body.scrollHeight);
+  setTimeout(() => {
+    list[list.length - 1] = { q, ...respond(q, last && last.topic) };
+    renderChat(sel, scr, list);
+    $(sel).lastElementChild.scrollIntoView({ block: 'nearest' });
+  }, 1200);
+}
+$('#s02-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#s02-q').value.trim(); if (!q) return; $('#s02-q').value = ''; $('#S-02').dataset.state = 'filled'; ask('S-02', q); });
+$('#s02-q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#s02-form').requestSubmit(); } });
+$$('[data-example]').forEach(b => b.addEventListener('click', () => { $('#s02-q').value = b.textContent; $('#s02-form').requestSubmit(); }));
+$('#s13-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#s13-q').value.trim(); if (!q) return; $('#s13-q').value = ''; $('#S-13').dataset.state = 'filled'; ask('S-13', q); });
+$('#s13-prop').addEventListener('change', e => { app.s13prop = e.target.value; trialChat = []; setState('S-13', e.target.value ? 'ready' : 'init'); });
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-src]');
+  if (t) { const [b, p] = t.dataset.src.split('|'); openPage(b, p); return; }
+  const u = e.target.closest('[data-unresolved]');
+  if (u) { app.chat[+u.dataset.unresolved].unresolved = true; renderChat('#s02-log', 'S-02', app.chat); return; }
+  if (e.target.closest('[data-handoff]')) { openHandoff(); return; }
+  const r = e.target.closest('[data-retry]');
+  if (r) { const scr = r.dataset.retry; r.closest('.notice').remove(); const list = scr === 'S-13' ? trialChat : app.chat; const lastQ = list.length ? list[list.length - 1].q : '平日の夜に空調を延長したい'; ask(scr, lastQ); return; }
+});
+
+/* ---------- S-03 ---------- */
+function openPage(book, page) {
+  $('#s03-book').textContent = book; $('#s03-page').textContent = 'p.' + page;
+  $('#s03-img-book').textContent = book; $('#s03-img-page').textContent = page;
+  setState('S-03', 'init');
+  location.hash = '#S-03';
+}
+$('#s03-close').addEventListener('click', () => history.length > 1 ? history.back() : (location.hash = '#' + app.base));
+
+/* ---------- S-04 ---------- */
+function openHandoff() {
+  $('#s04-count').textContent = app.chat.filter(r => r.q).length;
+  setState('S-04', 'init'); location.hash = '#S-04';
+}
+function closeOverlay() { location.hash = '#' + app.base; }
+['#s04-cancel', '#s04-cancel-x', '#s04-scrim'].forEach(s => $(s).addEventListener('click', closeOverlay));
+function validateHandoff() {
+  const name = $('#s04-name').value.trim(), tel = $('#s04-tel').value.trim(), mail = $('#s04-mail').value.trim();
+  const how = ($('input[name="s04-how"]:checked') || {}).value;
+  const errs = { name: !name, either: !tel && !mail, how: !how, tel: how === 'tel' && !tel && !!mail, mail: how === 'mail' && !mail && !!tel };
+  Object.entries(errs).forEach(([k, v]) => { $(`[data-err="${k}"]`).hidden = !v; });
+  $('#s04-name').setAttribute('aria-invalid', errs.name);
+  $('#s04-tel').setAttribute('aria-invalid', errs.tel || errs.either);
+  $('#s04-mail').setAttribute('aria-invalid', errs.mail || errs.either);
+  return !Object.values(errs).some(Boolean) ? { name, tel, mail, how } : null;
+}
+$('#s04-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = validateHandoff();
+  if (!v) { $('#S-04').dataset.state = 'invalid'; renderReviewStates(); const first = $('[data-err]:not([hidden])'); first && first.scrollIntoView({ block: 'center' }); return; }
+  setState('S-04', 'loading');
+  setTimeout(() => {
+    app.handedOff = true;
+    app.chat.push({ kind: 'done', ...v });
+    HANDOFFS.unshift({ id: 'h' + Date.now(), at: '2026-10-10 21:30', prop: 'p1', tenant: '株式会社アオバ設計', name: v.name, dept: $('#s04-dept').value, tel: v.tel, mail: v.mail, how: v.how, log: app.chat.filter(r => r.q).map(r => ({ ...r })) });
+    renderChat('#s02-log', 'S-02', app.chat);
+    closeOverlay();
+    setTimeout(() => $('#s02-log').lastElementChild.scrollIntoView({ block: 'center' }), 50);
+  }, 900);
+});
+
+/* ---------- S-05 / S-06 ---------- */
+$('#s05-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const m = $('#s05-mail').value.trim();
+  const who = Object.entries(USERS).find(([, u]) => u.mail === m);
+  if (!who || !$('#s05-pass').value) { setState('S-05', 'error'); return; }
+  app.user = who[0]; setState('S-05', 'init'); setState('S-06', 'init'); location.hash = '#S-06';
+});
+$('#s06-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('#s06-otp').value !== '482915') { setState('S-06', 'error'); return; }
+  app.staffIn = true; location.hash = '#' + landing();
+});
+$('#shell-logout').addEventListener('click', () => { app.staffIn = false; setState('S-05', 'init'); location.hash = '#S-05'; });
+
+/* ---------- S-07 / S-08 ---------- */
+function inRange(at, from, to) { const d = at.slice(0, 10); return (!from || d >= from) && (!to || d <= to); }
+function renderHandoffs() {
+  fillPropSelects();
+  const p = $('#s07-prop').value, f = $('#s07-from').value, t = $('#s07-to').value;
+  const rows = HANDOFFS.filter(h => (!p || h.prop === p) && inRange(h.at, f, t));
+  $('#s07-count').textContent = rows.length;
+  $('#s07-rows').innerHTML = rows.map(h => `<tr class="clickable" data-open-handoff="${h.id}" tabindex="0"><td class="whitespace-nowrap">${h.at}</td><td>${esc(propName(h.prop))}</td><td>${esc(h.tenant)}</td><td>${esc(h.log[0].q)}</td></tr>`).join('');
+  const st = $('#S-07').dataset.state;
+  if (st === 'init' || st === 'empty') setState('S-07', rows.length ? 'init' : 'empty');
+}
+['#s07-prop', '#s07-from', '#s07-to'].forEach(s => $(s).addEventListener('change', renderHandoffs));
+$('#s07-clear').addEventListener('click', () => { $('#s07-prop').value = ''; $('#s07-from').value = ''; $('#s07-to').value = ''; renderHandoffs(); });
+document.addEventListener('click', e => { const r = e.target.closest('[data-open-handoff]'); if (r) { app.curHandoff = r.dataset.openHandoff; $('#S-08').dataset.state = ''; location.hash = '#S-08'; } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e.target.closest && e.target.closest('tr.clickable'); if (r) r.click(); } });
+function renderHandoffDetail() {
+  const h = HANDOFFS.find(x => x.id === app.curHandoff) || HANDOFFS[0];
+  $('#s08-at').textContent = h.at; $('#s08-prop').textContent = propName(h.prop); $('#s08-tenant').textContent = h.tenant;
+  $('#s08-how').innerHTML = h.how === 'tel' ? '<i data-lucide="phone" class="size-5"></i>電話で折り返す' : '<i data-lucide="mail" class="size-5"></i>メールで折り返す';
+  $('#s08-name').textContent = h.name; $('#s08-dept').textContent = h.dept || '—';
+  $('#s08-tel').textContent = h.tel || '—'; $('#s08-mail').textContent = h.mail || '—';
+  const flag = (txt, cls) => `<span class="badge ${cls}">${txt}</span>`;
+  $('#s08-log').innerHTML = h.log.map(r => {
+    const flags = [r.kind === 'refusal' ? flag('断った', 'badge-fail') : '', r.kind === 'none' ? flag('根拠なし', 'badge-busy') : '', r.unresolved ? flag('解決しなかった', 'badge-busy') : ''].join('');
+    const body = r.kind === 'answer' ? `<div>${r.a}</div>${tabsHtml(r.src, 'S-08')}` : r.kind === 'refusal' ? '<p class="text-fg-muted">（決まった断りの文と、物件の緊急連絡先・管理会社の連絡先を表示）</p>' : '<p class="text-fg-muted">（マニュアルに当たる記載が見つからず、回答なし）</p>';
+    return `<p class="bubble-q" data-id="S-08.E-16">${esc(r.q)}</p><div class="answer-card ${r.kind === 'refusal' ? 'is-refusal' : r.kind === 'none' ? 'is-none' : ''}" data-id="S-08.E-18"><div class="flex gap-2 mb-2 empty:hidden">${flags}</div>${body}</div>`;
+  }).join('');
+  const st = $('#S-08').dataset.state;
+  if (!st || st === 'init' || st === 'expired') setState('S-08', h.expired ? 'expired' : 'init');
+  icons();
+}
+
+/* ---------- S-09 ---------- */
+const KIND_LABEL = { none: '根拠なし', unresolved: '解決しなかった', handoff: '引き継がれた' };
+function filteredUnanswered() {
+  const p = $('#s09-prop').value, f = $('#s09-from').value, t = $('#s09-to').value;
+  const ks = $$('input[name="s09-kind"]:checked').map(i => i.value);
+  return UNANSWERED.filter(u => (!p || u.prop === p) && inRange(u.at, f, t) && u.kinds.some(k => ks.includes(k)));
+}
+function renderUnanswered() {
+  fillPropSelects();
+  const rows = filteredUnanswered();
+  $('#s09-count').textContent = rows.length;
+  $('#s09-rows').innerHTML = rows.map((u, i) => `<tr class="clickable" data-expand="${i}" tabindex="0"><td class="whitespace-nowrap">${u.at}</td><td>${esc(propName(u.prop))}</td><td>${esc(u.tenant)}</td><td>${esc(u.q)}</td><td><div class="flex flex-wrap gap-1">${u.kinds.map(k => `<span class="badge ${k === 'handoff' ? 'badge-ok' : 'badge-busy'}">${KIND_LABEL[k]}</span>`).join('')}</div></td></tr><tr hidden data-expanded="${i}"><td></td><td colspan="4" class="bg-main-100"><p class="text-xs text-fg-meta">回答</p><p>${esc(u.a)}</p><p class="text-xs text-fg-meta mt-2">根拠</p><p>${esc(u.src || '—')}</p></td></tr>`).join('');
+  const st = $('#S-09').dataset.state;
+  if (st === 'init' || st === 'empty') setState('S-09', rows.length ? 'init' : 'empty');
+}
+['#s09-prop', '#s09-from', '#s09-to'].forEach(s => $(s).addEventListener('change', renderUnanswered));
+$$('input[name="s09-kind"]').forEach(i => i.addEventListener('change', renderUnanswered));
+$('#s09-clear').addEventListener('click', () => { $('#s09-prop').value = ''; $('#s09-from').value = ''; $('#s09-to').value = ''; $$('input[name="s09-kind"]').forEach(i => i.checked = true); renderUnanswered(); });
+document.addEventListener('click', e => { const r = e.target.closest('[data-expand]'); if (r) { const x = $(`[data-expanded="${r.dataset.expand}"]`); x.hidden = !x.hidden; } });
+$('#s09-csv').addEventListener('click', () => {
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const lines = [['日時', '物件', 'テナント', '質問', '回答', '根拠', '種類'].map(q).join(',')]
+    .concat(filteredUnanswered().map(u => [u.at, propName(u.prop), u.tenant, u.q, u.a, u.src, u.kinds.map(k => KIND_LABEL[k]).join('・')].map(q).join(',')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'unanswered_2026-10-10.csv'; a.click();
+});
+
+/* ---------- モーダル ---------- */
+function openModal(html) { $('#modal-box').innerHTML = html; $('#modal-root').hidden = false; icons(); const f = $('#modal-box input, #modal-box select'); f && f.focus(); }
+function closeModal() { $('#modal-root').hidden = true; }
+$('#modal-scrim').addEventListener('click', closeModal);
+document.addEventListener('click', e => { if (e.target.closest('[data-modal-close]')) closeModal(); });
+const modalHead = (title, id) => `<div class="p-5 flex flex-col gap-4" data-id="${id}"><div class="flex items-start justify-between gap-3"><h2 class="text-lg font-bold">${title}</h2><button class="btn-ghost" data-modal-close aria-label="閉じる"><i data-lucide="x" class="size-5"></i></button></div>`;
+function genCode() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 12; i++) s += c[Math.floor(Math.random() * c.length)]; return s.replace(/(.{4})(?=.)/g, '$1-'); }
+function showCode(tenant, reissue) {
+  const code = genCode();
+  openModal(modalHead(reissue ? 'テナントコードを再発行しました' : 'テナントコードを発行しました', 'S-10.E-20') + `
+    <p class="text-sm">${esc(tenant)}</p>
+    <div class="card bg-main-100 p-4 flex items-center justify-between gap-3" data-id="S-10.E-21" data-f="F-08"><span class="text-xl font-bold tracking-widest">${code}</span><button class="btn-secondary btn-sm" data-copy="${code}" data-id="S-10.E-22"><i data-lucide="copy" class="size-4"></i>コピー</button></div>
+    <div class="notice"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i><p>入居時の書類などでテナントにお渡しください。<b>この画面を閉じると、コードは二度と表示できません。</b>分からなくなったときは再発行してください。${reissue ? '前のコードはすでに使えません。' : ''}</p></div>
+    <div class="flex justify-end"><button class="btn-primary" data-modal-close data-id="S-10.E-23">閉じる</button></div></div>`);
+}
+document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c) { navigator.clipboard && navigator.clipboard.writeText(c.dataset.copy); c.innerHTML = '<i data-lucide="check" class="size-4"></i>コピーしました'; icons(); } });
+
+/* ---------- S-10 ---------- */
+function renderTenants() {
+  fillPropSelects();
+  const p = $('#s10-prop').value;
+  const rows = TENANTS.map((t, i) => ({ ...t, i })).filter(t => !p || t.prop === p);
+  $('#s10-count').textContent = rows.length;
+  $('#s10-rows').innerHTML = rows.map(t => {
+    const propActive = PROPS.find(x => x.id === t.prop).active;
+    const status = !propActive ? '<span class="badge badge-off">物件が無効</span>' : t.active ? '<span class="badge badge-ok">有効</span>' : '<span class="badge badge-off">無効</span>';
+    const ops = !propActive ? '<span class="text-xs text-fg-meta">操作できません</span>'
+      : t.active ? `<button class="btn-secondary btn-sm" data-reissue="${t.i}" data-id="S-10.E-07" data-f="F-08"><i data-lucide="refresh-cw" class="size-4"></i>再発行</button> <button class="btn-danger btn-sm" data-revoke="${t.i}" data-id="S-10.E-08" data-f="F-08">無効にする</button>`
+      : `<button class="btn-secondary btn-sm" data-reissue="${t.i}" data-id="S-10.E-09" data-f="F-08"><i data-lucide="refresh-cw" class="size-4"></i>再発行して有効にする</button>`;
+    return `<tr><td class="font-bold">${esc(t.name)}</td><td>${esc(propName(t.prop))}</td><td>${status}</td><td class="whitespace-nowrap">${t.issued}</td><td class="text-right whitespace-nowrap">${ops}</td></tr>`;
+  }).join('');
+  const st = $('#S-10').dataset.state;
+  if (st === 'init' || st === 'empty') setState('S-10', rows.length ? 'init' : 'empty');
+  icons();
+}
+$('#s10-prop').addEventListener('change', renderTenants);
+$('#s10-add').addEventListener('click', () => {
+  openModal(modalHead('テナントを登録', 'S-10.E-10') + `
+    <form id="m-tenant" class="flex flex-col gap-4" novalidate>
+      <div class="field"><label class="field-label" for="m-t-prop">物件<span class="req">必須</span></label>
+        <select id="m-t-prop" class="input" data-id="S-10.E-11" data-f="F-08">${PROPS.map(p => `<option value="${p.id}" ${p.active ? '' : 'disabled'}>${esc(p.name)}${p.active ? '' : '（無効のため登録できません）'}</option>`).join('')}</select></div>
+      <div class="field"><label class="field-label" for="m-t-name">テナント名<span class="req">必須</span></label>
+        <input id="m-t-name" class="input" data-id="S-10.E-12" data-f="F-08" placeholder="例: 株式会社サンプル">
+        <p class="field-error" hidden id="m-t-err" data-id="S-10.E-13"><i data-lucide="circle-x" class="size-4"></i>テナント名を入力してください</p></div>
+      <p class="text-xs text-fg-meta">登録すると、テナントコードが発行されます。</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-secondary" data-modal-close>やめる</button><button class="btn-primary" data-id="S-10.E-14" data-f="F-08">登録してコードを発行</button></div>
+    </form></div>`);
+  $('#m-tenant').addEventListener('submit', e => {
+    e.preventDefault(); const n = $('#m-t-name').value.trim();
+    if (!n) { $('#m-t-err').hidden = false; $('#m-t-name').setAttribute('aria-invalid', 'true'); return; }
+    TENANTS.unshift({ name: n, prop: $('#m-t-prop').value, active: true, issued: '2026-10-10' }); renderTenants(); showCode(n, false);
+  });
+});
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-reissue]');
+  if (r) { const t = TENANTS[+r.dataset.reissue];
+    openModal(modalHead('テナントコードを再発行しますか', 'S-10.E-15') + `<p class="text-sm">${esc(t.name)}（${esc(propName(t.prop))}）</p><p class="text-sm text-fg-muted">${t.active ? 'いまのコードはすぐに使えなくなります。このコードで入っているブラウザも、次のアクセスで新しいコードの入力を求められます。' : '新しいコードを発行し、このテナントを有効に戻します。'}</p><div class="flex justify-end gap-2"><button class="btn-secondary" data-modal-close>やめる</button><button class="btn-primary" id="m-reissue" data-id="S-10.E-16" data-f="F-08">再発行する</button></div></div>`);
+    $('#m-reissue').addEventListener('click', () => { t.active = true; t.issued = '2026-10-10'; renderTenants(); showCode(t.name, true); });
+    return; }
+  const v = e.target.closest('[data-revoke]');
+  if (v) { const t = TENANTS[+v.dataset.revoke];
+    openModal(modalHead('このテナントを無効にしますか', 'S-10.E-17') + `<p class="text-sm">${esc(t.name)}（${esc(propName(t.prop))}）</p><p class="text-sm text-fg-muted">退去したテナントに使います。このテナントのコードは使えなくなり、ポータルに入れなくなります。あとで再発行すると、もう一度有効にできます。</p><div class="flex justify-end gap-2"><button class="btn-secondary" data-modal-close>やめる</button><button class="btn-danger" id="m-revoke" data-id="S-10.E-18" data-f="F-08">無効にする</button></div></div>`);
+    $('#m-revoke').addEventListener('click', () => { t.active = false; renderTenants(); closeModal(); });
+  }
+});
+
+/* ---------- S-11 / S-12 ---------- */
+const ST_BADGE = { ok: '<span class="badge badge-ok">反映済み</span>', busy: '<span class="badge badge-busy"><i data-lucide="loader-circle" class="size-3 animate-spin"></i>反映中</span>', fail: '<span class="badge badge-fail">失敗</span>' };
+function renderProps() {
+  $('#s11-rows').innerHTML = PROPS.map(p => {
+    const busy = p.manuals.filter(m => m.st === 'busy').length, fail = p.manuals.filter(m => m.st === 'fail').length;
+    const sum = fail ? `<span class="badge badge-fail">失敗 ${fail}</span>` : busy ? `<span class="badge badge-busy">反映中 ${busy}</span>` : p.manuals.length ? '<span class="badge badge-ok">すべて反映済み</span>' : '<span class="text-fg-meta">—</span>';
+    return `<tr class="clickable" data-open-prop="${p.id}" tabindex="0"><td class="font-bold">${esc(p.name)}</td><td>${p.active ? '<span class="badge badge-ok">有効</span>' : '<span class="badge badge-off">無効（受託終了）</span>'}</td><td>${TENANTS.filter(t => t.prop === p.id && t.active).length} 社</td><td>${p.manuals.length} 冊</td><td>${sum}</td></tr>`;
+  }).join('');
+  icons();
+}
+document.addEventListener('click', e => { const r = e.target.closest('[data-open-prop]'); if (r) { app.curProp = r.dataset.openProp; $('#S-12').dataset.state = ''; location.hash = '#S-12'; } });
+function curProp() { return PROPS.find(p => p.id === app.curProp); }
+function renderPropDetail() {
+  const p = curProp();
+  $('#s12-name').textContent = p.name;
+  $('#s12-status').innerHTML = p.active ? '<span class="badge badge-ok">有効</span>' : '<span class="badge badge-off">無効（受託終了）</span>';
+  $('#s12-emg').innerHTML = `${esc(p.emg.name)}<br><b class="text-md">${p.emg.tel}</b>`;
+  $('#s12-off').innerHTML = `${esc(p.off.name)}<br><b class="text-md">${p.off.tel}</b>`;
+  const note = { busy: '差し替え前の版で回答しています', fail: '反映できませんでした。差し替え前の版で回答しています。もう一度差し替えてください' };
+  $('#s12-rows').innerHTML = p.manuals.map((m, i) => `<tr><td class="font-bold">${esc(m.name)}</td><td class="break-all">${esc(m.file)}</td><td>${m.pages}</td><td class="whitespace-nowrap">${m.at}</td><td>${ST_BADGE[m.st]}${note[m.st] ? `<p class="text-xs text-fg-meta mt-1">${note[m.st]}</p>` : ''}</td><td class="text-right whitespace-nowrap">${p.active ? `<button class="btn-secondary btn-sm" data-replace="${i}" data-id="S-12.E-17" data-f="F-10"><i data-lucide="upload" class="size-4"></i>差し替え</button> <button class="btn-danger btn-sm" data-del="${i}" data-id="S-12.E-18" data-f="F-10"><i data-lucide="trash-2" class="size-4"></i>削除</button>` : ''}</td></tr>`).join('');
+  $('#s12-nomanual').hidden = p.manuals.length > 0;
+  ['#s12-add', '#s12-edit', '#s12-try'].forEach(s => $(s).classList.toggle('hidden', !p.active));
+  $('#s12-danger').hidden = !p.active;
+  $('#s12-try').onclick = () => { app.s13prop = p.id; trialChat = []; };
+  const st = $('#S-12').dataset.state; if (!st) setState('S-12', 'init');
+  icons();
+}
+function renderPropForm(errs = {}) {
+  const p = curProp();
+  const f = (id, label, val, err) => `<div class="field"><label class="field-label" for="${id}">${label}<span class="req">必須</span></label><input id="${id}" class="input" value="${esc(val)}" ${err ? 'aria-invalid="true"' : ''}>${err ? `<p class="field-error"><i data-lucide="circle-x" class="size-4"></i>${err}</p>` : ''}</div>`;
+  $('#s12-form').innerHTML = f('pf-name', '物件名', p.name, errs.name) +
+    `<div class="grid sm:grid-cols-2 gap-4">${f('pf-en', '緊急連絡先の名称', p.emg.name, errs.en)}${f('pf-et', '緊急連絡先の電話番号', p.emg.tel, errs.et)}${f('pf-on', '管理会社の連絡先の名称', p.off.name, errs.on)}${f('pf-ot', '管理会社の電話番号', p.off.tel, errs.ot)}</div>` +
+    `<div class="flex justify-end gap-2"><button type="button" class="btn-secondary" id="pf-cancel">やめる</button><button class="btn-primary" data-id="S-12.E-19" data-f="F-09">保存する</button></div>`;
+  $('#pf-cancel').onclick = () => setState('S-12', 'init');
+  icons();
+}
+function readPropForm(prefix) {
+  const g = id => $(prefix + id).value.trim();
+  const v = { name: g('name'), en: g('en'), et: g('et'), on: g('on'), ot: g('ot') };
+  const msg = { name: '物件名を入力してください', en: '緊急連絡先の名称を入力してください', et: '緊急連絡先の電話番号を入力してください', on: '管理会社の連絡先の名称を入力してください', ot: '管理会社の電話番号を入力してください' };
+  const errs = {}; Object.keys(v).forEach(k => { if (!v[k]) errs[k] = msg[k]; });
+  return { v, errs };
+}
+$('#s12-form').addEventListener('submit', e => {
+  e.preventDefault(); const { v, errs } = readPropForm('#pf-');
+  if (Object.keys(errs).length) { renderPropForm(errs); return; }
+  const p = curProp(); p.name = v.name; p.emg = { name: v.en, tel: v.et }; p.off = { name: v.on, tel: v.ot };
+  setState('S-12', 'init'); renderPropDetail();
+});
+$('#s12-edit').addEventListener('click', () => setState('S-12', 'editing'));
+$('#s12-disable').addEventListener('click', () => {
+  const p = curProp(); const n = TENANTS.filter(t => t.prop === p.id && t.active).length;
+  openModal(modalHead('この物件を無効にしますか', 'S-12.E-20') + `<p class="text-sm font-bold">${esc(p.name)}</p><p class="text-sm text-fg-muted">この物件のテナント ${n} 社のテナントコードが、すべて使えなくなります。質問と引き継ぎの履歴は残り、「引き継ぎ」「答えられなかった質問」で引き続き見られます。元に戻す操作はありません。</p><div class="flex justify-end gap-2"><button class="btn-secondary" data-modal-close>やめる</button><button class="btn-danger" id="m-pdis" data-id="S-12.E-21" data-f="F-09">無効にする</button></div></div>`);
+  $('#m-pdis').addEventListener('click', () => { p.active = false; closeModal(); renderPropDetail(); });
+});
+$('#s11-add').addEventListener('click', () => {
+  const f = (id, label, ph) => `<div class="field"><label class="field-label" for="${id}">${label}<span class="req">必須</span></label><input id="${id}" class="input" placeholder="${ph}"><p class="field-error" hidden data-perr="${id}"><i data-lucide="circle-x" class="size-4"></i><span></span></p></div>`;
+  openModal(modalHead('物件を登録', 'S-11.E-06') + `<form id="m-prop" class="flex flex-col gap-4" novalidate data-id="S-11.E-07" data-f="F-09">${f('np-name', '物件名', '例: 品川 イーストタワー')}${f('np-en', '緊急連絡先の名称', '例: 防災センター（24 時間）')}${f('np-et', '緊急連絡先の電話番号', '例: 03-0000-0000')}${f('np-on', '管理会社の連絡先の名称', '例: 三和ビルマネジメント 品川事務所（平日 9:00〜17:30）')}${f('np-ot', '管理会社の電話番号', '例: 03-0000-0000')}<p class="text-xs text-fg-meta">緊急連絡先と管理会社の連絡先は、テナントが安全制約に当たる質問をしたときに表示されます。</p><div class="flex justify-end gap-2"><button type="button" class="btn-secondary" data-modal-close>やめる</button><button class="btn-primary" data-id="S-11.E-08" data-f="F-09">登録する</button></div></form></div>`);
+  $('#m-prop').addEventListener('submit', e => {
+    e.preventDefault(); const { v, errs } = readPropForm('#np-');
+    $$('[data-perr]').forEach(el => { const k = el.dataset.perr.replace('np-', ''); el.hidden = !errs[k]; $('span', el).textContent = errs[k] || ''; });
+    if (Object.keys(errs).length) return;
+    const id = 'p' + (PROPS.length + 1);
+    PROPS.push({ id, name: v.name, active: true, emg: { name: v.en, tel: v.et }, off: { name: v.on, tel: v.ot }, manuals: [] });
+    closeModal(); app.curProp = id; $('#S-12').dataset.state = ''; location.hash = '#S-12';
+  });
+});
+function manualModal(mode, i) {
+  const p = curProp(), m = mode === 'replace' ? p.manuals[i] : null;
+  openModal(modalHead(m ? `「${esc(m.name)}」を差し替える` : '冊を追加', mode === 'replace' ? 'S-12.E-22' : 'S-12.E-23') + `<form id="m-man" class="flex flex-col gap-4" novalidate>
+    ${m ? `<p class="text-sm text-fg-muted">いまのファイル: ${esc(m.file)}（${m.pages} ページ）。反映が終わるまでは、いまの版で回答を続けます。</p>` : `<div class="field"><label class="field-label" for="mm-name">冊名<span class="req">必須</span></label><input id="mm-name" class="input" placeholder="例: 設備利用ガイド" data-id="S-12.E-24" data-f="F-10"><p class="field-error" hidden id="mm-name-err" data-id="S-12.E-25"><i data-lucide="circle-x" class="size-4"></i><span></span></p></div>`}
+    <div class="field"><label class="field-label" for="mm-file">PDF ファイル<span class="req">必須</span></label><input id="mm-file" type="file" accept="application/pdf,.pdf" class="input" data-id="S-12.E-26" data-f="F-10"><p class="field-error" hidden id="mm-file-err" data-id="S-12.E-27"><i data-lucide="circle-x" class="size-4"></i><span></span></p></div>
+    <div class="flex justify-end gap-2"><button type="button" class="btn-secondary" data-modal-close>やめる</button><button class="btn-primary" data-id="S-12.E-28" data-f="F-10"><i data-lucide="upload" class="size-4"></i>${m ? '差し替える' : '追加する'}</button></div></form></div>`);
+  $('#m-man').addEventListener('submit', e => {
+    e.preventDefault();
+    const file = $('#mm-file').files[0]; let ok = true;
+    const setErr = (id, msg) => { $(id).hidden = !msg; if (msg) { $(id + ' span').textContent = msg; ok = false; } };
+    if (!m) { const n = $('#mm-name').value.trim(); setErr('#mm-name-err', !n ? '冊名を入力してください' : p.manuals.some(x => x.name === n) ? 'この物件には、同じ冊名のマニュアルがすでにあります' : ''); }
+    setErr('#mm-file-err', !file ? 'PDF ファイルを選んでください' : !/\.pdf$/i.test(file.name) ? 'PDF 以外のファイルは追加できません' : '');
+    if (!ok) return;
+    const target = m || { name: $('#mm-name').value.trim(), pages: 0 };
+    target.file = file.name; target.at = '2026-10-10 21:30'; target.st = 'busy'; if (!m) { target.pages = 28; p.manuals.push(target); }
+    closeModal(); renderPropDetail();
+    setTimeout(() => { target.st = 'ok'; if (location.hash === '#S-12') renderPropDetail(); }, 8000);
+  });
+}
+$('#s12-add').addEventListener('click', () => manualModal('add'));
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-replace]'); if (r) { manualModal('replace', +r.dataset.replace); return; }
+  const d = e.target.closest('[data-del]');
+  if (d) { const p = curProp(), m = p.manuals[+d.dataset.del];
+    openModal(modalHead(`「${esc(m.name)}」を削除しますか`, 'S-12.E-29') + `<p class="text-sm text-fg-muted">削除した時点から、この冊は回答の根拠に使われません。元に戻すには、もう一度追加してください。</p>${p.manuals.length === 1 ? '<div class="notice notice-error"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>この物件の最後の 1 冊です。削除すると、この物件のテナントの質問には答えられなくなります。</p></div>' : ''}<div class="flex justify-end gap-2"><button class="btn-secondary" data-modal-close>やめる</button><button class="btn-danger" id="m-mdel" data-id="S-12.E-30" data-f="F-10">削除する</button></div></div>`);
+    $('#m-mdel').addEventListener('click', () => { p.manuals.splice(+d.dataset.del, 1); closeModal(); renderPropDetail(); });
+  }
+});
+
+/* ======================= 確認用メニュー ======================= */
+function switchUser(u) {
+  app.user = u;
+  if (u === 'tenant') { app.staffIn = false; location.hash = app.tenantIn ? '#S-02' : '#S-01'; }
+  else { app.staffIn = false; $('#s05-mail').value = USERS[u].mail; setState('S-05', 'init'); location.hash = '#S-05'; }
+  renderReviewUsers();
+  setTimeout(route, 0);
+}
+function renderReviewUsers() {
+  $('#ra-users').innerHTML = Object.entries(USERS).map(([k, u]) => `<button class="ra-chip" aria-pressed="${app.user === k}" data-ra-user="${k}">${u.label}<br><small>${u.sub}</small></button>`).join('') +
+    '<p style="margin-top:6px;color:#bbb">テナント側の入口は <b>/</b>（S-01）、職員側の入口は <b>/staff</b>（S-05）。職員はログイン画面から入ります（入力済み）。</p>';
+}
+function currentScreenId() { const h = (location.hash || '#S-01').slice(1); return document.getElementById(h) ? h : 'S-01'; }
+function renderReviewStates() {
+  const id = currentScreenId(), sec = document.getElementById(id); if (!sec) return;
+  $('#ra-screen').textContent = id + ' ' + sec.dataset.name;
+  $('#ra-states').innerHTML = sec.dataset.states.split(',').map(s => { const [k, l] = s.split(':'); return `<button class="ra-chip" aria-pressed="${sec.dataset.state === k}" data-ra-state="${k}">${l}</button>`; }).join('') +
+    (sec.dataset.side === 'staff' ? `<button class="ra-chip" data-ra-noperm>権限なし（別の利用者で開く）</button>` : '');
+}
+let checks = {}; try { checks = JSON.parse(localStorage.getItem('tp-mock-checks') || '{}'); } catch (e) {}
+function renderFeatures() {
+  $('#ra-features').innerHTML = FEATURES.map(([id, name, where, who, scr]) => `<tr><td><label><input type="checkbox" data-ra-check="${id}" ${checks[id] ? 'checked' : ''}> ${checks[id] ? '✅' : '⬜'}</label></td><td><b>${id}</b> ${name}<br><span style="color:#bbb">${where}</span><br><button class="ra-go" data-ra-go="${id}">見に行く</button></td></tr>`).join('');
+}
+document.addEventListener('click', e => {
+  const u = e.target.closest('[data-ra-user]'); if (u) { switchUser(u.dataset.raUser); return; }
+  const s = e.target.closest('[data-ra-state]'); if (s) { setState(currentScreenId(), s.dataset.raState); icons(); return; }
+  if (e.target.closest('[data-ra-noperm]')) { const sec = document.getElementById(currentScreenId()); const need = sec.dataset.role; app.user = need === 'inquiry' ? 'maint' : 'inquiry'; renderReviewUsers(); route(); return; }
+  const g = e.target.closest('[data-ra-go]');
+  if (g) {
+    const f = FEATURES.find(x => x[0] === g.dataset.raGo); const [id, , , who, scr] = f;
+    if (who === 'tenant') { app.user = 'tenant'; app.staffIn = false; if (scr !== 'S-01') { app.tenantIn = true; if (!app.chat.length) setTimeout(() => setState('S-02', 'filled'), 0); } }
+    else if (scr !== 'S-05') { const ok = (USERS[app.user].roles || []).includes(who); if (!ok) app.user = who; app.staffIn = true; }
+    else { app.staffIn = false; if (app.user === 'tenant') app.user = 'inquiry'; }
+    renderReviewUsers(); closePanel(); location.hash = '#' + scr; setTimeout(() => { route(); setTimeout(() => flash(id), 80); }, 0);
+  }
+});
+document.addEventListener('change', e => { const c = e.target.closest('[data-ra-check]'); if (c) { checks[c.dataset.raCheck] = c.checked; try { localStorage.setItem('tp-mock-checks', JSON.stringify(checks)); } catch (err) {} renderFeatures(); } });
+function flash(fid) {
+  const els = $$('[data-f]').filter(el => el.dataset.f.split(' ').includes(fid) && el.offsetParent !== null);
+  els.forEach(el => el.classList.add('flash')); if (els[0]) els[0].scrollIntoView({ block: 'center' });
+  setTimeout(() => els.forEach(el => el.classList.remove('flash')), 2500);
+}
+function openPanel() { $('#ra-panel').hidden = false; $('#ra-callout').hidden = true; try { localStorage.setItem('tp-mock-seen', '1'); } catch (e) {} renderReviewUsers(); renderReviewStates(); renderFeatures(); }
+function closePanel() { $('#ra-panel').hidden = true; }
+$('#ra-btn').addEventListener('click', () => $('#ra-panel').hidden ? openPanel() : closePanel());
+$('#ra-close').addEventListener('click', closePanel);
+$('#ra-stop').addEventListener('change', e => { $('#stop-banner').hidden = !e.target.checked; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('#ra-panel').hidden) closePanel(); else if (!$('#modal-root').hidden) closeModal(); else if (['S-03', 'S-04'].includes(currentScreenId())) closeOverlay(); }
+  if (e.key === '?' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) $('#ra-panel').hidden ? openPanel() : closePanel();
+});
+try { if (!localStorage.getItem('tp-mock-seen')) $('#ra-callout').hidden = false; } catch (e) { $('#ra-callout').hidden = false; }
+
+/* ======================= 起動 ======================= */
+fillPropSelects();
+if (!location.hash) { try { history.replaceState(null, '', '#S-01'); } catch (e) { /* file:// で拒まれる環境では既定の S-01 のまま */ } }
+route();
+</script>
+</body>
+</html>
