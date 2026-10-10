@@ -315,3 +315,27 @@ export async function getCurrentStaff(
     };
   }
 }
+
+// S-06 を開いたとき（画面設計書 S-06「権限なし: S-05 を経ずに開いた → S-05 へ」）。コード待ちで 10 分以内のセッションがあるか
+export async function hasPendingLogin(
+  token: string | undefined,
+  deps: { now: Date },
+): Promise<ActionResult<boolean>> {
+  try {
+    return {
+      ok: true,
+      data: (await findPendingSession(token, "API-09", deps.now)) !== null,
+    };
+  } catch (error) {
+    await recordError({
+      requestId: newRequestId(),
+      operation: "API-09",
+      code: "E-INTERNAL",
+      error,
+    });
+    return {
+      ok: false,
+      error: { code: "E-INTERNAL", message: MESSAGES["S-06.E-08"] },
+    };
+  }
+}

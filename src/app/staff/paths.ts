@@ -1,8 +1,16 @@
-// 職員側の画面の URL（画面設計書 §1 の画面一覧。S-06・S-14・S-07・S-11 はタスク 18 で補足）
+// 職員側の画面の URL（画面設計書 §1 の画面一覧。S-06・S-14・S-07・S-11 はタスク 18、S-09・S-10・S-13 はタスク 20 で補足）
 export const STAFF_PATHS = {
   "S-05": "/staff",
   "S-06": "/staff/one-time-code",
   "S-14": "/staff/authenticator",
   "S-07": "/staff/handoffs",
+  "S-09": "/staff/unanswered",
+  "S-10": "/staff/tenants",
   "S-11": "/staff/properties",
+  "S-13": "/staff/trial",
 } as const;
+
+// 職員の最初の画面（API-09・API-11 の手順 5、C.E-12 の「最初の画面へ」）。問い合わせ担当なら S-07、そうでなければ S-11
+export function staffHome(staff: { isInquiry: boolean }): string {
+  return staff.isInquiry ? STAFF_PATHS["S-07"] : STAFF_PATHS["S-11"];
+}

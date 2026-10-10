@@ -364,22 +364,22 @@
 **触るファイル:** `src/domain/services/totp-enrollment.ts`, `src/app/actions/totp-enrollment.ts`, `tests/integration/staff-auth.test.ts`
 **大きさ:** S
 
-### - [ ] タスク 20: S-05・S-06・S-14 と職員の共通レイアウト
+### - [x] タスク 20: S-05・S-06・S-14 と職員の共通レイアウト
 
 **説明:** `src/app/staff/` に S-05・S-06・S-14 をモックの構造と `data-id` で作る。職員の共通レイアウト（C.E-02〜C.E-12、左メニュー、権限によるメニューの出し分け、権限のない画面の C.E-12、ログアウト）と、未ログイン・期限切れで S-05 に戻すガードを作る。各職員画面はこのガードを通す。
 
 **受入基準:**
-- [ ] TC-78 #5・#6・#7・#15 が通る
-- [ ] TC-57 のうち、この時点で在る画面の行が通る（残りの行は、その権限の画面を作るタスク 23〜26 で足す）
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-05`・`#S-06`・`#S-14` と共通レイアウトに一致する
+- [x] TC-78 #5・#6・#7・#15 が通る
+- [x] TC-57 のうち、この時点で在る画面の行が通る（S-07・S-11 の置き場所で #1・#3。残りの行は、その権限の画面を作るタスク 23〜26 で足す）
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-05`・`#S-06`・`#S-14` と共通レイアウトに一致する
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/screens/s05-login.test.tsx`, `s06-one-time-code.test.tsx`, `s14-totp-enrollment.test.tsx`, `common-layout.test.tsx`）、`npm run test:integration`（`tests/integration/authorization.test.ts`）
+- [x] `npm run test:unit`（`tests/unit/screens/s05-login.test.tsx`, `s06-one-time-code.test.tsx`, `s14-totp-enrollment.test.tsx`, `common-layout.test.tsx`）、`npm run test:integration`（`tests/integration/authorization.test.ts`）
 - [ ] 手で: シーダーの職員で S-05 → S-14 → 権限に応じた最初の画面まで進める（認証アプリは利用者のスマホで）
 
 **依存:** タスク 4, タスク 19
 **設計の参照:** F-12, S-05, S-06, S-14, C.E-02〜C.E-12, 画面設計書「権限と表示」, モック `#S-05`・`#S-06`・`#S-14`, TC-78 #5〜#7・#15, 見た目の一致 TC-84〜TC-86（タスク 36）
-**触るファイル:** `src/app/staff/layout.tsx`, `src/app/staff/page.tsx`（S-05）, `src/app/staff/one-time-code/page.tsx`, `src/app/staff/totp/page.tsx`, `src/app/staff/_components/StaffNav.tsx`, テスト 4 本
+**触るファイル:** `src/app/staff/(auth)/page.tsx`（S-05）, `src/app/staff/(auth)/one-time-code/page.tsx`, `src/app/staff/(auth)/authenticator/page.tsx`（S-14。URL はタスク 18 で `/staff/authenticator` と設計書に補足）, `src/app/staff/(console)/layout.tsx`, `src/app/staff/_components/StaffNav.tsx`, テスト 4 本
 **大きさ:** L（3 画面と共通レイアウト。画面は小さい）
 
 ### Checkpoint 4: 職員のログイン
