@@ -110,7 +110,7 @@
 
 **確かめ方:**
 - [x] `npm run test:unit`（`tests/unit/mail/sender.test.ts`）
-- [ ] 利用者が `RESEND_API_KEY`・`MAIL_FROM`・`MAIL_REDIRECT_TO` を入れ、`npx tsx scripts/check-mail.ts` で自分にメールが届くことを確かめる
+- [x] 利用者が `RESEND_API_KEY`・`MAIL_FROM`・`MAIL_REDIRECT_TO` を入れ、`npx tsx scripts/check-mail.ts` で自分にメールが届くことを確かめる
 
 **依存:** タスク 1
 **設計の参照:** インフラ・実行環境設計書 §0（R-05-7 の行）・§4, API-07, ADR-009
@@ -118,9 +118,9 @@
 **大きさ:** S
 
 ### Checkpoint 1: 土台
-- [ ] 4 つの検査と `npm run build` が通る
-- [ ] ENV-01 で `/api/health` が 200
-- [ ] 利用者が check-claude と check-mail で本物の応答とメールを確かめた
+- [x] 4 つの検査と `npm run build` が通る
+- [x] ENV-01 で `/api/health` が 200
+- [x] 利用者が check-claude と check-mail で本物の応答とメールを確かめた
 
 ---
 

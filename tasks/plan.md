@@ -52,9 +52,9 @@ TC-71（N-03 の全物件規模の負荷試験）は、この環境では行わ�
 - [x] タスク 6: Resend への最初の送信
 
 ### Checkpoint 1: 土台
-- [ ] 4 つの検査と `npm run build` が通る
-- [ ] ENV-01 で `curl http://localhost:3000/api/health` が 200
-- [ ] 利用者が `scripts/check-claude.ts` と `scripts/check-mail.ts` を動かし、本物の応答とメールを確かめた
+- [x] 4 つの検査と `npm run build` が通る
+- [x] ENV-01 で `curl http://localhost:3000/api/health` が 200
+- [x] 利用者が `scripts/check-claude.ts` と `scripts/check-mail.ts` を動かし、本物の応答とメールを確かめた
 
 ### Phase 2: テナントの入場（J-01-2 / F-01）
 - [ ] タスク 7: 物件とテナントのテーブル、テナントコード、シーダー
