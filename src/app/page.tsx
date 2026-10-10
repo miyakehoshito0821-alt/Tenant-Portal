@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 
+import { askQuestion } from "@/app/actions/ask";
 import { enterWithTenantCode } from "@/app/actions/tenant-entry";
+import { Conversation } from "@/app/_components/Conversation";
 import { TenantCodeForm } from "@/app/_components/TenantCodeForm";
 import { TENANT_COOKIE, getTenantEntry } from "@/domain/services/tenant-entry";
 
@@ -19,14 +21,30 @@ async function TenantEntryGate() {
   const token = (await cookies()).get(TENANT_COOKIE.name)?.value;
   const entry = await getTenantEntry(token, { now: new Date() });
 
-  const status = entry.ok ? entry.data.status : "error";
-  if (status === "active") {
-    // S-02 質問とやりとりはタスク 14 で作る。それまでは場所だけ置く
-    return <main id="S-02" />;
+  if (!entry.ok) {
+    return (
+      <main id="S-01">
+        <TenantCodeForm initialStatus="error" action={enterWithTenantCode} />
+      </main>
+    );
+  }
+  if (entry.data.status === "active") {
+    return (
+      <div id="S-02">
+        <Conversation
+          propertyName={entry.data.property.name}
+          tenantName={entry.data.tenant.name}
+          ask={askQuestion}
+        />
+      </div>
+    );
   }
   return (
     <main id="S-01">
-      <TenantCodeForm initialStatus={status} action={enterWithTenantCode} />
+      <TenantCodeForm
+        initialStatus={entry.data.status}
+        action={enterWithTenantCode}
+      />
     </main>
   );
 }
