@@ -32,6 +32,7 @@
 | T-12 | questions | 質問 1 件ごとの記録（回答・根拠・答えられなかった印） | やりとり | F-02, F-03, F-04, F-07, F-11（R-02-6）, S-02, S-08, S-09, API-03, API-04, API-06, API-15, API-16, ANS-10 | 年 約 3.6 万 |
 | T-13 | handoffs | 引き継ぎと連絡先 | テナント | F-05, F-06, S-04, S-07, S-08, S-15, API-07, API-13, API-14 | 年 約 数千 |
 | T-14 | notices | 計画停止の告知 | システム（運用者がスクリプトで登録） | N-02, S5, C.E-01, API-29 | 年 12 以下 |
+| T-15 | error_events | アプリのエラーの記録 | システム | N-02, ADR-010, JOB-01 | 90 日で数百以下 |
 
 ## 2. ER 図
 
@@ -55,7 +56,7 @@ erDiagram
     T01_PROPERTIES ||--o{ T13_HANDOFFS : "対象の物件"
 ```
 
-T-06（code_attempts）と T-14（notices）は他のテーブルと関係を持たない。
+T-06（code_attempts）・T-14（notices）・T-15（error_events）は他のテーブルと関係を持たない。
 
 ### 関係一覧
 
@@ -438,6 +439,21 @@ stateDiagram-v2
 
 **状態遷移**: 該当なし
 
+### T-15 error_events
+
+**目的**: アプリのエラーの記録（Vercel Hobby のログは 1 時間しか残らないため。インフラ・実行環境設計書 §7）  **由来**: N-02, Q12（インフラ・実行環境）, ADR-010  **書く操作**: E-INTERNAL・E-UPSTREAM を返すすべての操作、API-07（メール送信の失敗）、JOB-01（各手順の失敗）  **読む操作**: JOB-01（前日の要約）
+
+| カラム | 型 | NULL | 既定値 | 制約 | 説明 | 由来 |
+|-------|-----|------|--------|------|------|------|
+| id | uuid | NO | gen_random_uuid() | PK | 主キー | 方針 |
+| occurred_at | timestamptz | NO | now() | | 起きた日時 | 方針 |
+| request_id | text | NO | — | CHECK (char_length BETWEEN 1 AND 64) | リクエストごとの ID（Vercel のログと突き合わせる） | インフラ §7 |
+| operation | text | NO | — | CHECK (char_length BETWEEN 1 AND 32) | 操作の ID（`API-07`、`JOB-01` の形） | インフラ §7 |
+| code | text | NO | — | CHECK (code IN ('E-INTERNAL','E-UPSTREAM','E-MAIL-FAILED','E-JOB-FAILED')) | 種類 | API・IPO 契約 |
+| message | text | NO | — | CHECK (char_length BETWEEN 1 AND 500) | 要約（例外の種類と短い説明）。個人情報（連絡先・質問の文）を入れない | N-06 |
+
+**状態遷移**: 該当なし
+
 ## 4. インデックス
 
 | テーブル | カラム | 種類 | 対応する操作・画面 | 理由 |
@@ -456,7 +472,8 @@ stateDiagram-v2
 | T-12 | (handoff_id) | btree | API-14 | 引き継がれた質問 |
 | T-13 | (created_at DESC) | btree | API-13 | 引き継ぎの一覧（新しい順） |
 | T-13 | (property_id, created_at DESC) | btree | API-13（物件で絞る） | 同上 |
-| T-14 | (show_from, show_until) | btree | API-29 | いま表示する告知 |
+| T-14 | (show_from, show_until) | btree | API-29, API-33 | いま表示する告知、死活監視の読み取り |
+| T-15 | (occurred_at) | btree | JOB-01 | 前日のエラーの要約、90 日の削除 |
 
 ## 5. 初期データ・マスタ
 
@@ -481,10 +498,11 @@ stateDiagram-v2
 | T-11 conversations / T-12 questions | questions.body（質問の文に個人の情報が書かれることがある） | last_question_at から 2 年 | やりとりごと物理削除（質問と引き継ぎも CASCADE で消える） | N-08 |
 | T-13 handoffs | contact_name, contact_dept, contact_tel, contact_email | 連絡先は created_at から 1 年。行はやりとりと一緒に 2 年 | 連絡先は 4 列を NULL にして contact_purged_at を入れる。行はやりとりの削除で消える | N-08, ADR-003 |
 | T-14 notices | なし | 期限なし（年 12 行以下） | 削除しない | N-02 |
+| T-15 error_events | なし（個人情報を書かない） | 90 日 | JOB-01 が物理削除 | N-06, ADR-010 |
 
-掃除（期限切れの削除・連絡先の消去）を、いつ・どこで動かすかは L4 インフラ・実行環境で決める（保留リンク）。
+掃除（期限切れの削除・連絡先の消去）は JOB-01 が 1 日 1 回行う（API・IPO 契約 §4、インフラ・実行環境設計書 §0）。
 
-**容量の見込み（500MB の与件）**: ページ画像が大半を占める。1 枚約 100KB として、試行の 3 物件（約 150 ページ）は約 15MB で無料プランに収まる。全物件（約 1 万ページ）は約 1GB で、Pro プランが要る（回答生成の方式 Q2、プランは L4 インフラ・実行環境で決める）。
+**容量の見込み（500MB の与件）**: ページ画像が大半を占める。1 枚約 100KB として、デモの 3 物件（約 150 ページ）は約 15MB で無料プランに収まる。全物件（約 1 万ページ）は約 1GB で Pro プランが要るが、ポートフォリオ環境では物件を 3 件までにする（インフラ・実行環境設計書 §0・§6）。
 
 ## 7. マイグレーション方針
 

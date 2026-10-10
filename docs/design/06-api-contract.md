@@ -13,7 +13,7 @@
 |------|---------|----------------------|------------------|
 | 画面の読み取り | Server Component から services の関数を直接呼ぶ。HTTP の操作は作らない | `src/app/**/page.tsx` → `src/domain/services/` | 「services 関数」 |
 | 画面からの書き込み | Server Actions（`<form action>` と `useActionState`） | `src/app/actions/` → services | 「Server Action」 |
-| 画像・ファイル・ページの受け取り | Route Handlers | `src/app/api/` → services | 「Route Handler」とメソッド・パス |
+| 画像・ファイル・ページの受け取り、死活監視、Cron | Route Handlers | `src/app/api/` → services | 「Route Handler」とメソッド・パス |
 | 定期処理 | JOB（起動の仕組みは L4 インフラ・実行環境） | services | 「JOB」 |
 
 **認証**（N-06、Q5、データモデル T-04・T-05）
@@ -45,6 +45,8 @@
 | E-TIMEOUT | — | 回答が 18 秒で打ち切られた | S-02.E-21 / S-13.E-14 |
 | E-UPSTREAM | 502 | LLM・メール以外の外部呼び出しが失敗 | 各操作の表 |
 | E-INTERNAL | 500 | 予期しない失敗 | 各画面の通信・保存の失敗の表示 |
+
+E-INTERNAL と E-UPSTREAM を返すときは、同じ内容を T-15 に書く（request_id・操作の ID・コード・要約。個人情報は書かない）。T-15 への書き込みに失敗しても、元のエラーの応答は変えない（インフラ・実行環境設計書 §7）。
 
 **共通の入力規則**
 - 文字列は前後の空白を除いてから検証する。改行は質問欄（API-03・API-04）だけ受け付ける
@@ -92,6 +94,7 @@
 | API-30 | ログイン中の職員 | services `getCurrentStaff` | 職員の名前と権限、セッションの更新 | 職員 | U-02, U-03 | C.E-02〜C.E-10（職員画面を開くたび） | F-12 | T-03, T-04 | T-04（last_active_at） | 読み取り |
 | API-31 | ページの受け取りと読み取り | Route Handler `POST /api/book-versions/{versionId}/pages/{page}` | 1 ページの画像と文字を受け取り、保存して読み取る | 職員 | U-03 | S-12（E-28 のあとブラウザが送る） | F-10 | T-01, T-07, T-08 | T-07〜T-10 | 自然（同じページは上書き） |
 | API-32 | 取り込みの完了 | Server Action `completeBookVersion` | 版を反映済みか失敗にする（ANS-04） | 職員 | U-03 | S-12（全ページのあとブラウザが呼ぶ） | F-10 | T-07, T-08, T-09 | T-07〜T-10 | 自然（結果が出た版は同じ結果を返す） |
+| API-33 | 死活監視 | Route Handler `GET /api/health` | DB を 1 回読み、動いていることを返す（Supabase Free の一時停止も防ぐ） | 不要 | — | なし（UptimeRobot） | N-02 | T-14 | — | 読み取り |
 
 API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし、ページの受け取り（API-31）と完了（API-32）を新しく足した（Q2）。
 
@@ -426,8 +429,8 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 4. T-13 をこのやりとりで探す。あれば手順 9 へ（1 回目の結果を返す）
 5. 同じやりとりの T-12 のうち、result が no_evidence / refused、または unresolved_at がある質問を選ぶ。1 件も無ければ E-CONFLICT（R-05-1）
 6. 1 つのトランザクションで: T-13 に（conversation_id, tenant_id, property_id, callback, contact_*）を書き、手順 5 の質問の handoff_id をその ID にする（R-05-8）
-7. T-03 から status = active かつ is_inquiry の職員を全員読む（R-05-7）
-8. Resend で 1 人 1 通、S-15 のテキストメールを送る（`Idempotency-Key` = 引き継ぎ ID + 職員 ID）。失敗してもこの操作は成功とし、失敗をサーバーのログに残す（Q8）
+7. T-03 から status = active かつ is_inquiry の職員を全員読む（R-05-7）。環境変数 `MAIL_REDIRECT_TO` があるときは、宛先をそのアドレス 1 つに差し替え、件名の先頭に「【デモ】」を付ける（Resend の独自ドメインなしの制約、インフラ・実行環境設計書 §0）
+8. Resend で 1 人 1 通（差し替え時は 1 通）、S-15 のテキストメールを送る（送信元 `MAIL_FROM`、`Idempotency-Key` = 引き継ぎ ID + 宛先）。失敗してもこの操作は成功とし、失敗をサーバーのログと T-15（code = E-MAIL-FAILED）に残す（Q8）
 9. `{ handoffId, callback, contactTel or contactEmail }` を返す
 
 **Output（成功）**
@@ -1131,11 +1134,32 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 | E-NOT-FOUND / E-INTERNAL | 版が無い・DB の失敗 | S-12 を読み直す（反映中のまま。30 分で JOB-01 が失敗にする） |
 | E-FORBIDDEN | 権限が無い | C.E-12 |
 
+### API-33 死活監視
+
+- **種類 / パス**: Route Handler `GET /api/health`
+- **目的**: アプリと DB が動いていることを外から確かめる。あわせて、Supabase Free の一時停止の判定に数えられる DB への問い合わせを作る（インフラ・実行環境設計書 §0・§6）
+- **認証 / 権限**: 不要
+- **呼び出し元**: なし（UptimeRobot が 5 分ごと）
+- **由来**: N-02, ADR-010
+- **冪等性**: 読み取り。応答に `Cache-Control: no-store`
+
+**Input**: なし
+
+**Process**: 1. T-14 から 1 行を読む問い合わせを 1 回行う（行が無くても成功） 2. 5 秒以内に終われば 200
+
+**Output（成功）**: 200 `{ "status": "ok" }`
+
+**Output（エラー）**
+
+| ステータス | コード | 条件 | 画面での扱い (S-) |
+|-----------|--------|------|------------------|
+| 503 | E-INTERNAL | DB に問い合わせられない・5 秒を超えた | なし（UptimeRobot が開発者にメール。T-15 にも書く） |
+
 ## 4. 非同期・バッチ・イベント
 
 | ID | 起動 | 処理 | 読む / 書く (T-) | 失敗時 | 再実行 | 由来 |
 |----|------|------|-----------------|--------|--------|------|
-| JOB-01 | 定期（頻度と起動の仕組みは L4 インフラ・実行環境） | 1. processing のまま uploaded_at から 30 分を超えた版を失敗にする（ANS-04） 2. 期限切れの T-04・T-05 を消す 3. last_failed_at から 1 日を超えた T-06 を消す 4. created_at から 1 年を超え、連絡先が残る T-13 の連絡先 4 列を NULL にし contact_purged_at を入れる 5. last_question_at から 2 年を超えた T-11 を消す（T-12・T-13 は CASCADE） | T-04, T-05, T-06, T-07, T-08, T-11, T-12, T-13 (W) | 各手順は独立に実行し、失敗はログに残して次の手順へ進む | 冪等（同じ条件で何度動かしても結果は同じ） | N-05, N-08, R-01-3, R-01-4, R-12-4 |
+| JOB-01 | Vercel Cron が 1 日 1 回（日本時間 4:00、Hobby の精度は ±59 分）に Route Handler `GET /api/jobs/cleanup` を呼ぶ。`Authorization: Bearer {CRON_SECRET}` が一致しなければ 401 | 1. processing のまま uploaded_at から 30 分を超えた版を失敗にする（ANS-04） 2. 期限切れの T-04・T-05 を消す 3. last_failed_at から 1 日を超えた T-06 を消す 4. created_at から 1 年を超え、連絡先が残る T-13 の連絡先 4 列を NULL にし contact_purged_at を入れる 5. last_question_at から 2 年を超えた T-11 を消す（T-12・T-13 は CASCADE） 6. occurred_at から 90 日を超えた T-15 を消す 7. 前日（日本時間 0:00〜24:00）の T-15 が 1 件以上あれば、種類別の件数と最新 20 件（日時・操作・コード・要約）を Resend で `ALERT_MAIL_TO` に送る | T-04, T-05, T-06, T-07, T-08, T-11, T-12, T-13, T-15 (W) | 各手順は独立に実行し、失敗はログと T-15（code = E-JOB-FAILED）に残して次の手順へ進む。Vercel の Cron は再試行しない（翌日の実行で残りを片づける） | 冪等（同じ条件で何度動かしても結果は同じ。2 回呼ばれたときの要約メールは同じ内容が 2 通になりうるが許容する） | N-05, N-08, N-02, R-01-3, R-01-4, R-12-4, ADR-010 |
 
 ## 5. 外部サービス呼び出し
 
@@ -1143,7 +1167,8 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 |--------|------|-------------|--------|------------|------|
 | Anthropic Claude API（`claude-sonnet-5-5`、`@anthropic-ai/sdk`、`ANTHROPIC_API_KEY`） | ANS-05 判定と検索語、ANS-07 回答 | API-03, API-04 | E-TIMEOUT / E-INTERNAL（API-03 の手順 8・11） | 判定から回答まで合計 18 秒 | F-02, F-03, ADR-007 |
 | 同上 | ANS-03 ページの読み取り | API-31 | 3 回まで再試行、だめなら版を失敗にして E-UPSTREAM | 1 回 90 秒 | F-10, ADR-007 |
-| Resend（`resend`、`RESEND_API_KEY`） | S-15 の通知メール（テキスト、1 人 1 通、`Idempotency-Key` つき） | API-07 | 引き継ぎは成功のまま、失敗をログに残す（Q8） | 1 通 10 秒 | F-05, R-05-7, ADR-005 |
+| Resend（`resend`、`RESEND_API_KEY`、送信元 `MAIL_FROM`） | S-15 の通知メール（テキスト、1 人 1 通、`Idempotency-Key` つき。`MAIL_REDIRECT_TO` があればその 1 通） | API-07 | 引き継ぎは成功のまま、失敗をログと T-15 に残す（Q8） | 1 通 10 秒 | F-05, R-05-7, ADR-005, ADR-010 |
+| 同上 | エラーの要約メール（テキスト） | JOB-01 | ログに残し、翌日の実行で前日分として送り直さない（その日の分は失われる） | 1 通 10 秒 | N-02, ADR-010 |
 
 確かめた資料: https://resend.com/docs/send-with-nextjs 、https://resend.com/docs/api-reference/emails/send-email 、https://platform.claude.com/docs/en/build-with-claude/structured-outputs
 

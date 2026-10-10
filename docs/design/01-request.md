@@ -231,7 +231,8 @@ journey
 | メール送信 | Resend（`resend` の TypeScript SDK、サーバー側だけ、API キーは `RESEND_API_KEY`）。無料プランは月 3,000 通・1 日 100 通、本番は送信元ドメインの確認が要る。確かめた資料: https://resend.com/docs/send-with-nextjs 、https://resend.com/pricing | L4 API・IPO 契約で提案して合意（与件なし。利用者が提案と組み込みを依頼） | L4 API・IPO 契約、L4 インフラ・実行環境 |
 | LLM（AI API） | アプリから LLM の API を呼ぶ。呼び出しはサーバー側（Route Handlers / Server Actions）だけで、ブラウザからは直接呼ばない。出力は Structured Output（JSON）で受け取り Zod で検証する。API キーは `.env.local` にサーバー専用の環境変数として置き、`NEXT_PUBLIC_` を付けない | 与件（お題） | L4 回答生成の方式、L4 API・IPO 契約 |
 | LLM: API 名 / モデル名 | Anthropic の Claude API。モデルは PDF の取り込み・回答・試し質問のすべてに Claude Sonnet 5.5（`claude-sonnet-5-5`）。TypeScript の公式 SDK（`@anthropic-ai/sdk`、版は土台作成時に選定）からサーバー側でだけ呼ぶ。確かめた資料: https://platform.claude.com/docs/en/about-claude/models/overview 、https://platform.claude.com/docs/en/about-claude/pricing | L4 回答生成の方式で決定（ADR-007。お題の表に記載がなく、提案して合意） | L4 回答生成の方式、L4 API・IPO 契約 |
-| 実行場所 | 開発中はローカル（`http://localhost:3000`）。デプロイ先はアプリが Vercel、DB が Supabase（Build の最後に公開 URL で動作を確認する）。設定はそれぞれの管理画面で行う。Docker は使わない | 与件（お題） | L4 インフラ・実行環境（引き継ぐ） |
+| 実行場所 | 開発中はローカル（`http://localhost:3000`）。公開環境は個人のポートフォリオとして無料枠で動かす: アプリは Vercel Hobby（`*.vercel.app`、関数は東京 `hnd1`）、DB は Supabase Free（東京 ap-northeast-1、検証用と本番用の 2 プロジェクト）。Docker は使わない。本番システムとしての理想の構成（Vercel Pro・Supabase Pro・独自ドメイン）との対比はインフラ・実行環境設計書 §0 | 与件（お題）＋ L4 インフラ・実行環境で決定（ADR-010、利用者の方針変更） | L4 インフラ・実行環境 |
+| 監視・メールの環境 | 外からの死活監視は UptimeRobot Free（5 分ごと、`GET /api/health`）。Resend は独自ドメインなしで `onboarding@resend.dev` から送り、宛先は `MAIL_REDIRECT_TO`（開発者）に差し替える。Claude API は Anthropic の Console で月 $10 の上限 | L4 インフラ・実行環境で決定（インフラ・実行環境設計書、ADR-010） | L4 インフラ・実行環境 |
 | ランタイム / パッケージマネージャ | Node.js の現行の LTS（Next.js が対応している版）/ npm に固定 | 与件（お題） | L4 インフラ・実行環境 |
 | テスト・品質チェック | テストは Vitest（環境 jsdom）、コンポーネントテストは React Testing Library。E2E テストは書かない。Lint は ESLint（flat config、プロジェクト初期化の時点で入れる）、整形は Prettier、型チェックは tsc | 与件（お題） | 検証設計 |
 | E2E テスト・CI | この案件では扱わない（要件定義書 §3 Out of Scope） | 与件（お題） | 検証設計、L4 インフラ・実行環境 |
