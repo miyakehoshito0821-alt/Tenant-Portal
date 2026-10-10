@@ -218,16 +218,16 @@
 **触るファイル:** `src/domain/services/answering/judge.ts`, `src/domain/services/answering/refusal.ts`, テスト 2 本
 **大きさ:** S
 
-### - [ ] タスク 12: 検索・回答・根拠の確かめ（ANS-06〜ANS-08）
+### - [x] タスク 12: 検索・回答・根拠の確かめ（ANS-06〜ANS-08）
 
 **説明:** ANS-06（入居物件の反映済みの版だけから上位 8 ページ、差し替え中は前の版）、ANS-07（渡したページだけを根拠に回答か根拠なし、前のやりとりは直近 5 往復で根拠ページの本文を含めない）、ANS-08（渡していないページの根拠を捨て、残らなければ根拠なし）を services に作る。
 
 **受入基準:**
-- [ ] 検証設計書 §3「根拠の確かめ」「前のやりとりの切り出し」の不変条件が単体テストで通る
-- [ ] ANS-06 が別の物件のページと反映済みでない版を返さない（検証用 DB で確かめる）
+- [x] 検証設計書 §3「根拠の確かめ」「前のやりとりの切り出し」の不変条件が単体テストで通る
+- [x] ANS-06 が別の物件のページと反映済みでない版を返さない（検証用 DB で確かめる）
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/answering/verify.test.ts`, `tests/unit/answering/history.test.ts`）、`npm run test:integration`（`tests/integration/answer.test.ts` の検索の部分）
+- [x] `npm run test:unit`（`tests/unit/answering/verify.test.ts`, `tests/unit/answering/history.test.ts`）、`npm run test:integration`（`tests/integration/answer.test.ts` の検索の部分）
 
 **依存:** タスク 10, タスク 11
 **設計の参照:** F-02, R-01-6, R-02-1〜R-02-5, ANS-06〜ANS-08, 回答生成の方式 D-9〜D-11, 検証設計書 §3, TC-09, TC-10
