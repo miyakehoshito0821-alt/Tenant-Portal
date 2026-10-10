@@ -160,16 +160,16 @@
 **触るファイル:** `db/migrations/004_tenant_sessions.sql`, `src/domain/repositories/tenant-sessions.ts`, `src/domain/services/tenant-entry.ts`, `src/app/actions/tenant-entry.ts`, `tests/integration/tenant-entry.test.ts`
 **大きさ:** M
 
-### - [ ] タスク 9: S-01 テナントコードの入力
+### - [x] タスク 9: S-01 テナントコードの入力
 
 **説明:** `/` を開いたとき、API-02 の結果で S-01 か S-02 の場所に分ける。S-01 をモックの `#S-01` の構造と `data-id` で作り、`useActionState` で API-01 を呼ぶ。S-02 の場所はタスク 14 までは空の仮置きにする。
 
 **受入基準:**
-- [ ] TC-78 #1 が通る（none / expired / revoked、E-CODE-INVALID / E-RATE-LIMITED / E-INTERNAL、確認中）
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-01` と一致する
+- [x] TC-78 #1 が通る（none / expired / revoked、E-CODE-INVALID / E-RATE-LIMITED / E-INTERNAL、確認中）
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-01` と一致する
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/screens/s01-tenant-code.test.tsx`）
+- [x] `npm run test:unit`（`tests/unit/screens/s01-tenant-code.test.tsx`）
 - [ ] 手で: `npm run dev` で、シーダーのコードを入れると先に進み、違うコードでは E-09 が出る
 
 **依存:** タスク 4, タスク 8
