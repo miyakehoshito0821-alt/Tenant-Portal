@@ -83,16 +83,16 @@
 **触るファイル:** `src/app/globals.css`, `src/app/layout.tsx`, `src/components/Button.tsx`, `src/components/NoticeBanner.tsx`, `src/domain/services/notices.ts`, テスト 2 本
 **大きさ:** M
 
-### - [ ] タスク 5: Claude API への最初の呼び出し
+### - [x] タスク 5: Claude API への最初の呼び出し
 
 **説明:** `@anthropic-ai/sdk` を入れ、回答生成の方式「共通: LLM の呼び出し」どおりの呼び出し口を `src/domain/llm/` に作る（`claude-sonnet-5-5`、Structured Output を Zod のスキーマから作って `messages.parse` で受け、Zod で検証、effort の指定、`stop_reason` が `refusal` なら失敗、打ち切りの時間を引数で受ける）。テスト用の偽物（応答をテストごとに決める）を同じ形で用意する。本物を 1 回呼んで結果を表示する `scripts/check-claude.ts` を作る。書く前に SDK の現行の書き方を公式ドキュメントで確かめる。
 
 **受入基準:**
-- [ ] 偽物を使った単体テストで、スキーマに合う応答は型つきで返り、合わない応答・refusal・打ち切りは失敗として返る
-- [ ] `ANTHROPIC_API_KEY` が無いとき、`scripts/check-claude.ts` は呼び出さずに分かるエラーで止まる
+- [x] 偽物を使った単体テストで、スキーマに合う応答は型つきで返り、合わない応答・refusal・打ち切りは失敗として返る
+- [x] `ANTHROPIC_API_KEY` が無いとき、`scripts/check-claude.ts` は呼び出さずに分かるエラーで止まる
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/llm/client.test.ts`）
+- [x] `npm run test:unit`（`tests/unit/llm/client.test.ts`）
 - [ ] 利用者が `.env.local` に `ANTHROPIC_API_KEY` を入れ、`npx tsx scripts/check-claude.ts` で本物の応答（JSON が Zod を通ったこと）を確かめる。エージェントは本物を呼ばない
 
 **依存:** タスク 1

@@ -77,7 +77,8 @@ flowchart TB
 | API | Anthropic Claude API の Messages API（`POST /v1/messages`）。TypeScript の公式 SDK（`@anthropic-ai/sdk`） |
 | モデル | `claude-sonnet-5-5`（すべての呼び出し） |
 | 思考 | adaptive（Sonnet 5.5 の既定）。深さは effort で決める（D-14） |
-| 出力 | Structured Output（`output_config.format` に JSON Schema）。SDK の `zodOutputFormat` と `messages.parse` で Zod のスキーマから作り、受け取った JSON を Zod で検証する（§6） |
+| 出力 | Structured Output（`output_config.format` に JSON Schema）。SDK の `zodOutputFormat` で Zod のスキーマから作る。`refusal`・`max_tokens` のときは出力がスキーマに合わないことがあるので、`messages.create` の応答の `stop_reason` を先に確かめてから、`zodOutputFormat` の `parse` で JSON を読み Zod で検証する（`messages.parse` はパースまで一度に行うので使わない。タスク 5 で補足）。API が受け付けない制約（配列の個数の上限など）もこの Zod の検証で確かめる（§6） |
+| 再試行・打ち切り | SDK の自動再試行は切る（`maxRetries: 0`）。再試行は各処理の表に従う（ANS-03 だけ 3 回まで）。打ち切りの時間は呼び出しごとに渡し、過ぎたら「打ち切り」として扱う |
 | 呼び出す場所 | サーバー側（Route Handlers / Server Actions）だけ。ブラウザからは呼ばない |
 | API キー | `.env.local` の `ANTHROPIC_API_KEY`（`NEXT_PUBLIC_` を付けない、Git 管理外） |
 | 拒否 | 応答の `stop_reason` が `refusal` のときは、その呼び出しの失敗として扱う（各処理の失敗の表に従う） |
