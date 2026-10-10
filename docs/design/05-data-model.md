@@ -506,7 +506,7 @@ stateDiagram-v2
 
 ## 7. マイグレーション方針
 
-§6 の与件どおり、ORM は使わず、`db/migrations/` の連番 SQL（`001_`, `002_` …、重複させない）を名前順に流す自作の仕組みで適用する。接続はスクリプトから `pg`（node-postgres）で `SUPABASE_DB_URL` に。最初のマイグレーションで拡張（`pgroonga`, `pgcrypto`）を有効にし、全テーブルの RLS を有効にする（ポリシーは作らない）。外部キーの順序を守り、作成は親テーブルから、削除は子テーブルから行う。変更は expand → backfill → contract の順にし、戻す道は `database-and-schema-design` の規則に従う。適用のタイミングと環境の順は L4 インフラ・実行環境が持つ。
+§6 の与件どおり、ORM は使わず、`db/migrations/` の連番 SQL（`001_`, `002_` …、重複させない）を名前順に流す自作の仕組みで適用する。適用済みのファイル名は `schema_migrations`（name text PK、applied_at timestamptz）に記録し、1 ファイルを 1 トランザクションで流す。この記録の表も RLS を有効にしてポリシーを作らない（業務データではないので §1 の T- には数えない）。接続はスクリプトから `pg`（node-postgres）で `SUPABASE_DB_URL` に。最初のマイグレーションで拡張（`pgroonga`, `pgcrypto`）を有効にし、全テーブルの RLS を有効にする（ポリシーは作らない）。外部キーの順序を守り、作成は親テーブルから、削除は子テーブルから行う。変更は expand → backfill → contract の順にし、戻す道は `database-and-schema-design` の規則に従う。適用のタイミングと環境の順は L4 インフラ・実行環境が持つ。
 
 ## 完了チェック
 

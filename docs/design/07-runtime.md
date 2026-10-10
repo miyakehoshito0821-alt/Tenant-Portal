@@ -97,6 +97,7 @@ Supabase Free は 2 プロジェクトまでなので、検証用（ENV-01・ENV
 | TENANT_CODE_HMAC_KEY | テナントコードの HMAC の鍵（32 バイト以上のランダム値） | Yes（検証用と本番用で別） | 同上（サーバー専用） | API-01, API-18, API-19 |
 | TOTP_ENCRYPTION_KEY | 認証アプリの秘密鍵の暗号化（AES-256-GCM、32 バイト） | Yes | 同上（サーバー専用） | API-09〜API-11 |
 | CRON_SECRET | Cron の呼び出しの確認（16 文字以上のランダム値） | Production だけ | Vercel（Production） | JOB-01 |
+| TEST_SUPABASE_PROJECT_REF | 検証用の Supabase プロジェクトの ref（秘密ではない識別子）。結合テストは、`SUPABASE_DB_URL` と `NEXT_PUBLIC_SUPABASE_URL` がこの ref のプロジェクトを指すときだけ始める（検証設計書 前提環境） | ENV-01 だけ | `.env.local`。Vercel と本番用のファイルには置かない | 検証設計書 前提環境 |
 
 値は設計書・コミット・会話に書かない（§6 の実装上の注意）。鍵を作り直すと、TENANT_CODE_HMAC_KEY は全テナントコードの再発行、TOTP_ENCRYPTION_KEY は全職員の認証アプリの登録のやり直しが要る。
 

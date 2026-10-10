@@ -31,18 +31,18 @@
 **触るファイル:** `package.json`, `package-lock.json`, `tsconfig.json`, `eslint.config.mjs`, `.prettierrc`, `.prettierignore`, `vitest.config.ts`（単体・結合の 2 つ）, `vercel.json`, `.gitignore`, `docs/design/01-request.md`, `docs/design/README.md`
 **大きさ:** L（初期化で生成されるファイルが多い。手で書くのは設定だけ）
 
-### - [ ] タスク 2: Supabase への最初の接続、マイグレーションの仕組み、死活監視（API-33）
+### - [x] タスク 2: Supabase への最初の接続、マイグレーションの仕組み、死活監視（API-33）
 
 **説明:** `db/migrations/` の連番 SQL を名前順に流し、適用済みを記録する `scripts/migrate.ts`（`npm run db:migrate`、`pg` で `SUPABASE_DB_URL`、`dotenv` で `.env.local`）を作る。`001_` で拡張（pgroonga・pgcrypto）を有効にし、T-14 notices を作って RLS を有効にする。repository が使う Supabase クライアント（`SUPABASE_SECRET_KEY`、サーバー側だけ）と、結合テストの準備（接続先が本番用なら止める、全テーブルを子から TRUNCATE する、終わったら `db:seed` で入れ直す手順）を作る。`GET /api/health` は T-14 を 1 回読んで 200 `{ "status": "ok" }`（`Cache-Control: no-store`）を返す。
 
 **受入基準:**
-- [ ] `npm run db:migrate` を検証用 DB に流すと `001_` が適用され、2 回目は何もしない
-- [ ] TC-64 #1 が通る。TC-67 の T-14 の行（show_until > show_from、message 1〜200 文字）が通る
-- [ ] 結合テストの準備が、本番用の URL では TRUNCATE する前に止まる
+- [x] `npm run db:migrate` を検証用 DB に流すと `001_` が適用され、2 回目は何もしない
+- [x] TC-64 #1 が通る。TC-67 の T-14 の行（show_until > show_from、message 1〜200 文字）が通る
+- [x] 結合テストの準備が、本番用の URL では TRUNCATE する前に止まる
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/health.test.ts`, `tests/integration/db-constraints.test.ts`）
-- [ ] 利用者が `.env.local` に 4 つの Supabase の値を入れてから `npm run db:migrate` を流す。`npm run dev` をバックグラウンドで起動して `curl http://localhost:3000/api/health` が 200
+- [x] `npm run test:integration`（`tests/integration/health.test.ts`, `tests/integration/db-constraints.test.ts`）
+- [x] 利用者が `.env.local` に 4 つの Supabase の値を入れてから `npm run db:migrate` を流す。`npm run dev` をバックグラウンドで起動して `curl http://localhost:3000/api/health` が 200
 
 **依存:** タスク 1
 **設計の参照:** API-33, T-14, データモデル設計書 §7, インフラ・実行環境設計書 §4・§6, 検証設計書 前提環境, TC-64, TC-67, 要求定義書 §6 実装上の注意
