@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { askQuestion } from "@/app/actions/ask";
 import { enterWithTenantCode } from "@/app/actions/tenant-entry";
+import { createHandoff } from "@/app/actions/handoff";
 import { markUnresolved } from "@/app/actions/unresolved";
 import { Conversation } from "@/app/_components/Conversation";
 import { TenantCodeForm } from "@/app/_components/TenantCodeForm";
@@ -40,6 +41,7 @@ async function TenantEntryGate() {
           tenantName={entry.data.tenant.name}
           ask={askQuestion}
           markUnresolved={markUnresolved}
+          handoff={createHandoff}
         />
       </div>
     );

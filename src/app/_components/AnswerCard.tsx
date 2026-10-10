@@ -6,7 +6,7 @@ import type { ActionResult } from "@/domain/errors";
 import type { AskResult } from "@/domain/services/answering/ask";
 
 // S-02 の回答・根拠なし・断りのカード（画面設計書 S-02 の E-11〜E-18・E-23、モックの cardHtml）。
-// 「管理会社につなぐ」（S-04）はタスク 22 で押したときの動きをつなぐ
+// 引き継いだあとは、E-16 の代わりに「引き継ぎ済み」の文を出す（二重に送れない）
 
 const UNRESOLVED_ERROR = "記録できませんでした。もう一度押してください。";
 
@@ -18,6 +18,7 @@ export function AnswerCard({
   onOpenSource,
   onUnresolved,
   onHandoff,
+  handedOff = false,
 }: {
   propertyName: string;
   question: Question;
@@ -25,6 +26,8 @@ export function AnswerCard({
   // API-06。E-UNAUTHENTICATED の読み直しは呼ぶ側が行う
   onUnresolved?: () => Promise<ActionResult<{ questionId: string }>>;
   onHandoff?: () => void;
+  // このやりとりを S-04 で引き継いだあと
+  handedOff?: boolean;
 }) {
   // E-13 →（記録できた）E-14 /（失敗）E-23 を出して E-13 は押せるまま
   const [unresolved, setUnresolved] = useState<"idle" | "recorded" | "failed">(
@@ -42,7 +45,11 @@ export function AnswerCard({
     }
   }
 
-  const handoffButton = (
+  const handoffButton = handedOff ? (
+    <p className="text-sm text-fg-meta mt-3">
+      このやりとりは管理会社に引き継ぎ済みです。
+    </p>
+  ) : (
     <button
       type="button"
       className="btn-primary btn-sm mt-3"

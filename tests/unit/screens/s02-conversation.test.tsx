@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Conversation } from "@/app/_components/Conversation";
 import type { ActionResult } from "@/domain/errors";
 import type { AskResult } from "@/domain/services/answering/ask";
+import type { HandoffResult } from "@/domain/services/handoff";
 
 // 入場が無効になったら画面を読み直し、サーバーが S-01 を出す
 const refresh = vi.fn();
@@ -54,16 +55,47 @@ type MarkUnresolved = (input: {
   questionId: string;
 }) => Promise<ActionResult<{ questionId: string }>>;
 
-function renderS02(ask: Ask, markUnresolved: MarkUnresolved = vi.fn()) {
+type Handoff = (input: {
+  conversationId: string;
+  name: string;
+  dept: string;
+  tel: string;
+  email: string;
+  callback: string | null;
+}) => Promise<ActionResult<HandoffResult>>;
+
+function renderS02(
+  ask: Ask,
+  markUnresolved: MarkUnresolved = vi.fn(),
+  handoff: Handoff = vi.fn(),
+) {
   return render(
     <Conversation
       propertyName="日本橋 三和ビル"
       tenantName="株式会社アオバ設計"
       ask={ask}
       markUnresolved={markUnresolved}
+      handoff={handoff}
     />,
   );
 }
+
+const noEvidence = (
+  conversationId: string,
+  id: string,
+): ActionResult<AskResult> => ({
+  ok: true,
+  data: {
+    conversationId,
+    question: {
+      id,
+      result: "no_evidence",
+      answer: null,
+      sources: [],
+      refusal: null,
+    },
+  },
+});
 
 async function send(text: string): Promise<void> {
   fireEvent.change(screen.getByPlaceholderText("質問を入力"), {
@@ -389,6 +421,131 @@ describe("TC-78 #2 S-02 質問とやりとり", () => {
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "解決しなかった" }));
+    });
+
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("E-16 を押すと S-04 を開き（質問の件数つき）、引き継ぐとシートを閉じて E-19 を最後に足し、E-16 は「引き継ぎ済み」の文になる。以後の質問でも同じ", async () => {
+    const ask = vi
+      .fn<Ask>()
+      .mockResolvedValueOnce(answered("c-1", "q-1"))
+      .mockResolvedValueOnce(noEvidence("c-1", "q-2"))
+      .mockResolvedValueOnce(noEvidence("c-1", "q-3"));
+    const handoff = vi.fn<Handoff>(async () => ({
+      ok: true,
+      data: { handoffId: "h-1", callback: "tel", contact: "090-1234-5678" },
+    }));
+    renderS02(ask, vi.fn(), handoff);
+    await send("空調を延長したい");
+    await send("プールは？");
+    await waitFor(() => expect(byId("S-02.E-15")).not.toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "管理会社につなぐ" }));
+    expect(byId("S-04.E-04")?.textContent).toContain("（質問 2 件）");
+    fireEvent.change(screen.getByLabelText("氏名必須"), {
+      target: { value: "山本 彩" },
+    });
+    fireEvent.change(screen.getByLabelText("電話番号"), {
+      target: { value: "090-1234-5678" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "引き継ぐ" }));
+    });
+
+    expect(handoff).toHaveBeenCalledWith({
+      conversationId: "c-1",
+      name: "山本 彩",
+      dept: "",
+      tel: "090-1234-5678",
+      email: "",
+      callback: "tel",
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const done = byId("S-02.E-19");
+    expect(done?.textContent).toBe(
+      "管理会社に引き継ぎました問い合わせ担当から、電話（090-1234-5678）でご連絡します。夜間・休日に引き継いだ場合は、翌営業日の対応になります。この画面を閉じると、このやりとりは表示されなくなります。",
+    );
+    const log = byId("S-02.E-06") as HTMLElement;
+    expect(log.lastElementChild).toBe(done);
+    expect(byId("S-02.E-16")).toBeNull();
+    expect(
+      screen.getByText("このやりとりは管理会社に引き継ぎ済みです。"),
+    ).toBeTruthy();
+
+    await send("ほかにも聞きたい");
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-id="S-02.E-15"]')).toHaveLength(
+        2,
+      ),
+    );
+    expect(byId("S-02.E-16")).toBeNull();
+    expect(
+      screen.getAllByText("このやりとりは管理会社に引き継ぎ済みです。"),
+    ).toHaveLength(2);
+  });
+
+  it("引き継ぎがメールで折り返すなら、E-19 は「メール（アドレス）でご連絡します」", async () => {
+    renderS02(
+      vi.fn<Ask>().mockResolvedValueOnce(noEvidence("c-1", "q-1")),
+      vi.fn(),
+      vi.fn<Handoff>(async () => ({
+        ok: true,
+        data: { handoffId: "h-1", callback: "mail", contact: "y@example.com" },
+      })),
+    );
+    await send("プールは？");
+    await waitFor(() => expect(byId("S-02.E-15")).not.toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "管理会社につなぐ" }));
+    fireEvent.change(screen.getByLabelText("氏名必須"), {
+      target: { value: "山本 彩" },
+    });
+    fireEvent.change(screen.getByLabelText("メールアドレス"), {
+      target: { value: "y@example.com" },
+    });
+    fireEvent.click(screen.getByLabelText("メール"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "引き継ぐ" }));
+    });
+
+    expect(byId("S-02.E-19")?.textContent).toContain(
+      "問い合わせ担当から、メール（y@example.com）でご連絡します。",
+    );
+  });
+
+  it("S-04 を「やめる」で閉じると、引き継がずに E-16 が残る", async () => {
+    renderS02(vi.fn<Ask>().mockResolvedValueOnce(noEvidence("c-1", "q-1")));
+    await send("プールは？");
+    await waitFor(() => expect(byId("S-02.E-15")).not.toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "管理会社につなぐ" }));
+    fireEvent.click(screen.getByRole("button", { name: "やめる" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(byId("S-02.E-16")).not.toBeNull();
+    expect(byId("S-02.E-19")).toBeNull();
+  });
+
+  it("API-07 が E-UNAUTHENTICATED なら画面を読み直して S-01 に移る", async () => {
+    renderS02(
+      vi.fn<Ask>().mockResolvedValueOnce(noEvidence("c-1", "q-1")),
+      vi.fn(),
+      vi.fn<Handoff>(async () => ({
+        ok: false,
+        error: { code: "E-UNAUTHENTICATED", message: "x" },
+      })),
+    );
+    await send("プールは？");
+    await waitFor(() => expect(byId("S-02.E-15")).not.toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "管理会社につなぐ" }));
+    fireEvent.change(screen.getByLabelText("氏名必須"), {
+      target: { value: "山本 彩" },
+    });
+    fireEvent.change(screen.getByLabelText("電話番号"), {
+      target: { value: "090-1234-5678" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "引き継ぐ" }));
     });
 
     expect(refresh).toHaveBeenCalled();

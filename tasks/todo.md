@@ -408,7 +408,7 @@
 **触るファイル:** `db/migrations/008_handoffs.sql`, `src/domain/schemas/handoff.ts`, `src/domain/repositories/handoffs.ts`, `src/domain/services/handoff.ts`, `src/domain/mail/handoff-notice.ts`, `src/app/actions/handoff.ts`, テスト 3 本
 **大きさ:** L
 
-### - [ ] タスク 22: S-04 管理会社につなぐ
+### - [x] タスク 22: S-04 管理会社につなぐ
 
 **持ち越し（タスク 21 から）:** Server Action `createHandoff`（`src/app/actions/handoff.ts`）は、S-02 の `askQuestion` と同じく引数（conversationId と入力欄の値）で呼ぶ形で作ってある。入力の確かめは `parseHandoffInput`（`src/domain/schemas/handoff.ts`）を画面でも使う。
 
@@ -417,11 +417,11 @@
 **説明:** S-04 をモックの `#S-04` どおり、S-02 から下に出るシートとして作る。夜間・休日の案内を常に出し、入力エラーを項目の直下に出す。引き継ぎ後は S-02 を「引き継ぎ済み」にして二重送信させない。
 
 **受入基準:**
-- [ ] TC-22 と TC-78 #4 が通る
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-04` と一致する
+- [x] TC-22 と TC-78 #4 が通る（タスク 14 から持ち越した TC-78 #2 の「引き継ぎ済み」（E-19 と E-16 の文）も `s02-conversation.test.tsx` で通る）
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-04` と一致する
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/screens/s04-handoff-sheet.test.tsx`、時計を差し替え）
+- [x] `npm run test:unit`（`tests/unit/screens/s04-handoff-sheet.test.tsx`、時計を差し替え）
 
 **依存:** タスク 14, タスク 21
 **設計の参照:** F-05, R-05-6, AC-05-6, S-04, API-07, モック `#S-04`, TC-22, TC-78 #4, 見た目の一致 TC-83（タスク 36）

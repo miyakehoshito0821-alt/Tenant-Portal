@@ -3,6 +3,7 @@
 import {
   ArrowUp,
   Building2,
+  Check,
   CircleX,
   LoaderCircle,
   RefreshCw,
@@ -20,8 +21,10 @@ import {
 import type { ActionResult } from "@/domain/errors";
 import { QUESTION_MAX } from "@/domain/schemas/question";
 import type { AskResult } from "@/domain/services/answering/ask";
+import type { HandoffResult } from "@/domain/services/handoff";
 
 import { AnswerCard } from "./AnswerCard";
+import { HandoffSheet } from "./HandoffSheet";
 import { PageViewer, type PageSource } from "./PageViewer";
 
 // S-02 質問とやりとり（画面設計書 S-02、モック #S-02）。やりとりはこの画面の useState だけに持ち、
@@ -46,6 +49,15 @@ type MarkUnresolved = (input: {
   questionId: string;
 }) => Promise<ActionResult<{ questionId: string }>>;
 
+type Handoff = (input: {
+  conversationId: string;
+  name: string;
+  dept: string;
+  tel: string;
+  email: string;
+  callback: string | null;
+}) => Promise<ActionResult<HandoffResult>>;
+
 type Item =
   | { key: number; question: string; state: "pending" | "error" }
   | {
@@ -60,11 +72,13 @@ export function Conversation({
   tenantName,
   ask,
   markUnresolved,
+  handoff,
 }: {
   propertyName: string;
   tenantName: string;
   ask: Ask;
   markUnresolved: MarkUnresolved;
+  handoff: Handoff;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>([]);
@@ -74,6 +88,13 @@ export function Conversation({
   // S-03 で開いている根拠のページ
   const [openSource, setOpenSource] = useState<PageSource | null>(null);
   const closeSource = useCallback(() => setOpenSource(null), []);
+  // S-04 を開いているか。引き継いだら、その結果と、何件目の質問のあとで引き継いだか（E-19 を出す位置）
+  const [handoffOpen, setHandoffOpen] = useState(false);
+  const closeHandoff = useCallback(() => setHandoffOpen(false), []);
+  const [handedOff, setHandedOff] = useState<{
+    result: HandoffResult;
+    afterIndex: number;
+  } | null>(null);
   // やりとりの項目のキー（連番）
   const nextKey = useRef(0);
   const pending = items.some((item) => item.state === "pending");
@@ -156,6 +177,27 @@ export function Conversation({
     return result;
   }
 
+  // API-07。やりとり ID はこの画面が持つもの。入場が無効・失効なら読み直して S-01 に移る
+  async function sendHandoff(input: {
+    name: string;
+    dept: string;
+    tel: string;
+    email: string;
+    callback: string | null;
+  }): Promise<ActionResult<HandoffResult>> {
+    if (!conversationId) throw new Error("やりとり ID がありません");
+    const result = await handoff({ conversationId, ...input });
+    if (!result.ok && result.error.code === "E-UNAUTHENTICATED") {
+      router.refresh();
+    }
+    return result;
+  }
+
+  function onHandedOff(result: HandoffResult): void {
+    setHandedOff({ result, afterIndex: items.length - 1 });
+    setHandoffOpen(false);
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     void send(draft);
@@ -224,7 +266,7 @@ export function Conversation({
           data-id="S-02.E-06"
           aria-live="polite"
         >
-          {items.map((item) => [
+          {items.map((item, index) => [
             <p key={`${item.key}-q`} className="bubble-q" data-id="S-02.E-20">
               {item.question}
             </p>,
@@ -235,6 +277,8 @@ export function Conversation({
                 question={item.result}
                 onOpenSource={openPage}
                 onUnresolved={() => unresolve(item.result.id)}
+                onHandoff={() => setHandoffOpen(true)}
+                handedOff={handedOff !== null}
               />
             ) : item.state === "pending" ? (
               <div
@@ -264,6 +308,9 @@ export function Conversation({
                   </button>
                 </div>
               </div>
+            ),
+            handedOff?.afterIndex === index && (
+              <HandoffDone key="handoff" result={handedOff.result} />
             ),
           ])}
         </div>
@@ -320,6 +367,37 @@ export function Conversation({
       </div>
 
       {openSource && <PageViewer source={openSource} onClose={closeSource} />}
+      {handoffOpen && (
+        <HandoffSheet
+          questionCount={items.length}
+          submit={sendHandoff}
+          onClose={closeHandoff}
+          onDone={onHandedOff}
+        />
+      )}
+    </div>
+  );
+}
+
+// S-02.E-19 引き継ぎ完了カード（モックの cardHtml の handoff）
+function HandoffDone({ result }: { result: HandoffResult }) {
+  const contact =
+    result.callback === "tel"
+      ? `電話（${result.contact}）`
+      : `メール（${result.contact}）`;
+  return (
+    <div className="card p-4 flex gap-3 items-start" data-id="S-02.E-19">
+      <Check className="size-6 text-main-500 shrink-0" />
+      <div>
+        <p className="font-bold">管理会社に引き継ぎました</p>
+        <p className="text-sm text-fg-muted mt-1">
+          問い合わせ担当から、{contact}
+          でご連絡します。夜間・休日に引き継いだ場合は、翌営業日の対応になります。
+        </p>
+        <p className="text-sm text-fg-muted mt-1">
+          この画面を閉じると、このやりとりは表示されなくなります。
+        </p>
+      </div>
     </div>
   );
 }
