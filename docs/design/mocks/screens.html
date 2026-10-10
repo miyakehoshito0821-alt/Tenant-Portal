@@ -239,6 +239,7 @@ section.screen.is-active { display: block; }
           <textarea id="s02-q" rows="1" class="input resize-none max-h-40" placeholder="質問を入力" data-id="S-02.E-08" data-f="F-02"></textarea>
           <button class="btn-primary shrink-0 px-3" type="submit" aria-label="送る" data-id="S-02.E-09" data-f="F-02"><i data-lucide="arrow-up" class="size-5"></i></button>
         </div>
+        <p class="field-error" hidden id="s02-len" data-id="S-02.E-24"><i data-lucide="circle-x" class="size-4"></i>質問は 500 文字以内で入力してください</p>
         <p class="text-xs text-fg-meta" data-id="S-02.E-10">答えはこのビルのマニュアルだけに基づきます。ガス・電気・消防設備の操作手順にはお答えできません。この画面を閉じると、やりとりは消えます。</p>
       </form>
     </div>
@@ -247,7 +248,7 @@ section.screen.is-active { display: block; }
 
 <!-- S-03 根拠ページの表示（オーバーレイ・S3） -->
 <section id="S-03" class="screen" data-name="根拠ページの表示" data-overlay="1"
-  data-states="init:表示,loading:読込中,error:エラー（画像を表示できない）">
+  data-states="init:表示,loading:読込中,error:エラー（画像を表示できない）,deleted:版が削除済み">
   <div class="fixed inset-0 z-50 bg-main-900 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="s03-title">
     <div class="flex items-center gap-3 px-4 py-3 text-main-100" data-id="S-03.E-01">
       <i data-lucide="book-open" class="size-5 shrink-0"></i>
@@ -272,6 +273,7 @@ section.screen.is-active { display: block; }
         </div>
       </div>
       <div data-st="loading" class="self-center text-main-100 flex items-center gap-2"><i data-lucide="loader-circle" class="size-5 animate-spin"></i>ページを読み込んでいます</div>
+      <div data-st="deleted" class="self-center notice max-w-[420px]" data-id="S-03.E-07"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i><p>このページは、マニュアルの差し替えで削除されました。いまのマニュアルは「物件とマニュアル」で確かめてください。</p></div>
       <div data-st="error" class="self-center notice notice-error max-w-[420px]" data-id="S-03.E-06"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>ページの画像を表示できませんでした。「やりとりに戻る」を押してから、もう一度開いてください。</p></div>
     </div>
   </div>
@@ -299,6 +301,7 @@ section.screen.is-active { display: block; }
       <div class="field">
         <label class="field-label" for="s04-dept">部署<span class="opt">任意</span></label>
         <input id="s04-dept" class="input" autocomplete="organization-title" data-id="S-04.E-07" data-f="F-05" value="総務部">
+        <p class="field-error" data-err="dept" hidden data-id="S-04.E-19"><i data-lucide="circle-x" class="size-4"></i>部署は 50 文字以内で入力してください</p>
       </div>
       <fieldset class="flex flex-col gap-3" data-id="S-04.E-08">
         <legend class="field-label mb-1">連絡先<span class="req">電話番号かメールアドレスのどちらかは必須</span></legend>
@@ -703,6 +706,7 @@ section.screen.is-active { display: block; }
         <div class="notice" data-id="S-13.E-03"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i><p>選んだ物件のテナントと同じ規則で回答します。試し質問は「答えられなかった質問」に載らず、管理会社への引き継ぎもできません。物件を変えると、やりとりは消えます。</p></div>
         <div class="card p-8 text-center text-sm text-fg-muted" data-st="init" data-id="S-13.E-04">物件を選ぶと、質問できます。</div>
         <div class="flex flex-col gap-4" id="s13-log" data-st-not="init" data-id="S-13.E-05" data-f="F-11"></div>
+        <p class="field-error" hidden id="s13-len" data-id="S-13.E-16"><i data-lucide="circle-x" class="size-4"></i>質問は 500 文字以内で入力してください</p>
         <form id="s13-form" class="flex gap-2 items-end" data-st-not="init" novalidate>
           <label for="s13-q" class="sr-only">質問</label>
           <textarea id="s13-q" rows="2" class="input resize-none" placeholder="質問を入力" data-id="S-13.E-06" data-f="F-11"></textarea>
@@ -1029,10 +1033,10 @@ function ask(scr, q) {
     $(sel).lastElementChild.scrollIntoView({ block: 'nearest' });
   }, 1200);
 }
-$('#s02-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#s02-q').value.trim(); if (!q) return; $('#s02-q').value = ''; $('#S-02').dataset.state = 'filled'; ask('S-02', q); });
+$('#s02-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#s02-q').value.trim(); if (!q) return; $('#s02-len').hidden = q.length <= 500; if (q.length > 500) return; $('#s02-q').value = ''; $('#S-02').dataset.state = 'filled'; ask('S-02', q); });
 $('#s02-q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#s02-form').requestSubmit(); } });
 $$('[data-example]').forEach(b => b.addEventListener('click', () => { $('#s02-q').value = b.textContent; $('#s02-form').requestSubmit(); }));
-$('#s13-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#s13-q').value.trim(); if (!q) return; $('#s13-q').value = ''; $('#S-13').dataset.state = 'filled'; ask('S-13', q); });
+$('#s13-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#s13-q').value.trim(); if (!q) return; $('#s13-len').hidden = q.length <= 500; if (q.length > 500) return; $('#s13-q').value = ''; $('#S-13').dataset.state = 'filled'; ask('S-13', q); });
 $('#s13-prop').addEventListener('change', e => { app.s13prop = e.target.value; trialChat = []; setState('S-13', e.target.value ? 'ready' : 'init'); });
 
 document.addEventListener('click', e => {
@@ -1064,8 +1068,20 @@ function closeOverlay() { location.hash = '#' + app.base; }
 function validateHandoff() {
   const name = $('#s04-name').value.trim(), tel = $('#s04-tel').value.trim(), mail = $('#s04-mail').value.trim();
   const how = ($('input[name="s04-how"]:checked') || {}).value;
-  const errs = { name: !name, either: !tel && !mail, how: !how, tel: how === 'tel' && !tel && !!mail, mail: how === 'mail' && !mail && !!tel };
-  Object.entries(errs).forEach(([k, v]) => { $(`[data-err="${k}"]`).hidden = !v; });
+  const dept = $('#s04-dept').value.trim();
+  const telBad = tel && !(/^[0-9-]+$/.test(tel) && /^\d{10,11}$/.test(tel.replace(/-/g, '')));
+  const mailBad = mail && (mail.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail));
+  const msg = {
+    name: !name ? '氏名を入力してください' : name.length > 50 ? '氏名は 50 文字以内で入力してください' : '',
+    dept: dept.length > 50 ? '部署は 50 文字以内で入力してください' : '',
+    either: !tel && !mail ? '電話番号かメールアドレスのどちらかを入力してください' : '',
+    how: !how ? '折り返しの方法を選んでください' : '',
+    tel: telBad ? '電話番号は数字とハイフンで入力してください（例: 03-1234-5678）' : (how === 'tel' && !tel && !!mail) ? '折り返しに電話を選んだときは、電話番号を入力してください' : '',
+    mail: mailBad ? 'メールアドレスの形式が正しくありません' : (how === 'mail' && !mail && !!tel) ? '折り返しにメールを選んだときは、メールアドレスを入力してください' : '',
+  };
+  const errs = Object.fromEntries(Object.entries(msg).map(([k, v]) => [k, !!v]));
+  Object.entries(msg).forEach(([k, v]) => { const el = $(`[data-err="${k}"]`); el.hidden = !v; if (v) el.innerHTML = '<i data-lucide="circle-x" class="size-4"></i>' + v; });
+  icons();
   $('#s04-name').setAttribute('aria-invalid', errs.name);
   $('#s04-tel').setAttribute('aria-invalid', errs.tel || errs.either);
   $('#s04-mail').setAttribute('aria-invalid', errs.mail || errs.either);
@@ -1225,7 +1241,8 @@ $('#s10-add').addEventListener('click', () => {
     </form></div>`);
   $('#m-tenant').addEventListener('submit', e => {
     e.preventDefault(); const n = $('#m-t-name').value.trim();
-    if (!n) { $('#m-t-err').hidden = false; $('#m-t-name').setAttribute('aria-invalid', 'true'); return; }
+    const tErr = !n ? 'テナント名を入力してください' : n.length > 100 ? 'テナント名は 100 文字以内で入力してください' : '';
+    if (tErr) { $('#m-t-err').hidden = false; $('#m-t-err').innerHTML = '<i data-lucide="circle-x" class="size-4"></i>' + tErr; icons(); $('#m-t-name').setAttribute('aria-invalid', 'true'); return; }
     TENANTS.unshift({ name: n, prop: $('#m-t-prop').value, active: true, issued: '2026-10-10' }); renderTenants(); showCode(n, false);
   });
 });
@@ -1282,7 +1299,13 @@ function readPropForm(prefix) {
   const g = id => $(prefix + id).value.trim();
   const v = { name: g('name'), en: g('en'), et: g('et'), on: g('on'), ot: g('ot') };
   const msg = { name: '物件名を入力してください', en: '緊急連絡先の名称を入力してください', et: '緊急連絡先の電話番号を入力してください', on: '管理会社の連絡先の名称を入力してください', ot: '管理会社の電話番号を入力してください' };
-  const errs = {}; Object.keys(v).forEach(k => { if (!v[k]) errs[k] = msg[k]; });
+  const label = { name: '物件名', en: '緊急連絡先の名称', on: '管理会社の連絡先の名称' };
+  const telOk = t => /^[0-9-]+$/.test(t) && /^\d{10,11}$/.test(t.replace(/-/g, ''));
+  const errs = {}; Object.keys(v).forEach(k => {
+    if (!v[k]) errs[k] = msg[k];
+    else if (label[k] && v[k].length > 100) errs[k] = label[k] + 'は 100 文字以内で入力してください';
+    else if ((k === 'et' || k === 'ot') && !telOk(v[k])) errs[k] = '電話番号は数字とハイフンで入力してください（例: 03-1234-5678）';
+  });
   return { v, errs };
 }
 $('#s12-form').addEventListener('submit', e => {
@@ -1321,8 +1344,8 @@ function manualModal(mode, i) {
     e.preventDefault();
     const file = $('#mm-file').files[0]; let ok = true;
     const setErr = (id, msg) => { $(id).hidden = !msg; if (msg) { $(id + ' span').textContent = msg; ok = false; } };
-    if (!m) { const n = $('#mm-name').value.trim(); setErr('#mm-name-err', !n ? '冊名を入力してください' : p.manuals.some(x => x.name === n) ? 'この物件には、同じ冊名のマニュアルがすでにあります' : ''); }
-    setErr('#mm-file-err', !file ? 'PDF ファイルを選んでください' : !/\.pdf$/i.test(file.name) ? 'PDF 以外のファイルは追加できません' : '');
+    if (!m) { const n = $('#mm-name').value.trim(); setErr('#mm-name-err', !n ? '冊名を入力してください' : n.length > 100 ? '冊名は 100 文字以内で入力してください' : p.manuals.some(x => x.name === n) ? 'この物件には、同じ冊名のマニュアルがすでにあります' : ''); }
+    setErr('#mm-file-err', !file ? 'PDF ファイルを選んでください' : !/\.pdf$/i.test(file.name) ? 'PDF 以外のファイルは追加できません' : file.size > 50 * 1024 * 1024 ? 'PDF ファイルは 50MB 以内にしてください' : '');
     if (!ok) return;
     const target = m || { name: $('#mm-name').value.trim(), pages: 0 };
     target.file = file.name; target.at = '2026-10-10 21:30'; target.st = 'busy'; if (!m) { target.pages = 28; p.manuals.push(target); }
