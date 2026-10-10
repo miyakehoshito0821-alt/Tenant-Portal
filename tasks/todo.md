@@ -93,7 +93,7 @@
 
 **確かめ方:**
 - [x] `npm run test:unit`（`tests/unit/llm/client.test.ts`）
-- [ ] 利用者が `.env.local` に `ANTHROPIC_API_KEY` を入れ、`npx tsx scripts/check-claude.ts` で本物の応答（JSON が Zod を通ったこと）を確かめる。エージェントは本物を呼ばない
+- [x] 利用者が `.env.local` に `ANTHROPIC_API_KEY` を入れ、`npx tsx scripts/check-claude.ts` で本物の応答（JSON が Zod を通ったこと）を確かめる。エージェントは本物を呼ばない
 
 **依存:** タスク 1
 **設計の参照:** 回答生成の方式 §2「共通: LLM の呼び出し」・§3 失敗と扱い, ADR-007, 要求定義書 §6 LLM, インフラ・実行環境設計書 §4
