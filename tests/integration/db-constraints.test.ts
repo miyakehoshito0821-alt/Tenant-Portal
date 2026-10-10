@@ -582,3 +582,177 @@ describe("TC-67 データベースの制約: T-11 conversations / T-12 questions
     expect(rows).toHaveLength(0);
   });
 });
+
+describe("TC-67 データベースの制約: T-03 users / T-04 staff_sessions", () => {
+  const hash = "$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA";
+
+  async function insertUser(
+    email: string,
+    roles: { inquiry: boolean; maintainer: boolean } = {
+      inquiry: true,
+      maintainer: false,
+    },
+  ): Promise<string> {
+    const { rows } = await client.query<{ id: string }>(
+      `insert into users (email, name, password_hash, is_inquiry, is_maintainer)
+       values ($1, '職員', $2, $3, $4) returning id`,
+      [email, hash, roles.inquiry, roles.maintainer],
+    );
+    return rows[0].id;
+  }
+
+  async function countUsers(): Promise<number> {
+    const { rows } = await client.query<{ n: string }>(
+      "select count(*) as n from users",
+    );
+    return Number(rows[0].n);
+  }
+
+  it("TC-67 T-03 大文字と小文字だけが違うメールアドレスは入らない（R-12-1）", async () => {
+    await insertUser("sato@example.com");
+
+    await expect(insertUser("Sato@Example.com")).rejects.toThrow(
+      /uq_users_email/,
+    );
+    expect(await countUsers()).toBe(1);
+  });
+
+  it("TC-67 T-03 権限を 1 つも持たない職員は入らない（ck_users_has_role）", async () => {
+    await expect(
+      insertUser("sato@example.com", { inquiry: false, maintainer: false }),
+    ).rejects.toThrow(/ck_users_has_role/);
+    expect(await countUsers()).toBe(0);
+  });
+
+  it("TC-67 T-03 login_fail_count が負、status が一覧に無い値、name が空・51 文字なら入らない", async () => {
+    const id = await insertUser("sato@example.com");
+
+    await expect(
+      client.query("update users set login_fail_count = -1 where id = $1", [
+        id,
+      ]),
+    ).rejects.toThrow(/check constraint/);
+    await expect(
+      client.query("update users set status = 'deleted' where id = $1", [id]),
+    ).rejects.toThrow(/check constraint/);
+    await expect(
+      client.query("update users set name = '' where id = $1", [id]),
+    ).rejects.toThrow(/check constraint/);
+    await expect(
+      client.query("update users set name = $2 where id = $1", [
+        id,
+        "あ".repeat(51),
+      ]),
+    ).rejects.toThrow(/check constraint/);
+  });
+
+  it("TC-67 T-03 両方の権限、name 50 文字、inactive は入る（境界）。既定値は active・誤り 0 回・秘密鍵なし", async () => {
+    const id = await insertUser("both@example.com", {
+      inquiry: true,
+      maintainer: true,
+    });
+    await client.query(
+      "update users set name = $2, status = 'inactive' where id = $1",
+      [id, "あ".repeat(50)],
+    );
+    const fresh = await insertUser("sato@example.com");
+
+    const { rows } = await client.query(
+      "select status, login_fail_count, login_locked_until, totp_secret_enc from users where id = $1",
+      [fresh],
+    );
+    expect(rows[0]).toEqual({
+      status: "active",
+      login_fail_count: 0,
+      login_locked_until: null,
+      totp_secret_enc: null,
+    });
+  });
+
+  it("TC-67 T-04 stage が一覧に無い値、active なのに authenticated_at が空、pending_mfa なのに authenticated_at ありは入らない", async () => {
+    const userId = await insertUser("sato@example.com");
+
+    await expect(
+      client.query(
+        "insert into staff_sessions (token_hash, user_id, stage) values ('a', $1, 'locked')",
+        [userId],
+      ),
+    ).rejects.toThrow(/check constraint/);
+    await expect(
+      client.query(
+        "insert into staff_sessions (token_hash, user_id, stage) values ('b', $1, 'active')",
+        [userId],
+      ),
+    ).rejects.toThrow(/check constraint/);
+    await expect(
+      client.query(
+        "insert into staff_sessions (token_hash, user_id, stage, authenticated_at) values ('c', $1, 'pending_mfa', now())",
+        [userId],
+      ),
+    ).rejects.toThrow(/check constraint/);
+  });
+
+  it("TC-67 T-04 pending_totp_secret_enc は pending_mfa にだけ入り、token_hash は重複できない", async () => {
+    const userId = await insertUser("sato@example.com");
+
+    await expect(
+      client.query(
+        `insert into staff_sessions (token_hash, user_id, stage, authenticated_at, pending_totp_secret_enc)
+         values ('a', $1, 'active', now(), 'enc')`,
+        [userId],
+      ),
+    ).rejects.toThrow(/check constraint/);
+    await client.query(
+      "insert into staff_sessions (token_hash, user_id, pending_totp_secret_enc) values ('b', $1, 'enc')",
+      [userId],
+    );
+    await client.query(
+      "insert into staff_sessions (token_hash, user_id, stage, authenticated_at) values ('c', $1, 'active', now())",
+      [userId],
+    );
+    await expect(
+      client.query(
+        "insert into staff_sessions (token_hash, user_id) values ('b', $1)",
+        [userId],
+      ),
+    ).rejects.toThrow(/duplicate key/);
+
+    const { rows } = await client.query<{ stage: string }>(
+      "select stage from staff_sessions where token_hash = 'b'",
+    );
+    expect(rows[0].stage).toBe("pending_mfa");
+  });
+
+  it("TC-67 T-04 存在しない職員には入らない（外部キー）", async () => {
+    await expect(
+      client.query(
+        "insert into staff_sessions (token_hash, user_id) values ('a', gen_random_uuid())",
+      ),
+    ).rejects.toThrow(/foreign key/);
+  });
+
+  it("TC-67 外部キー: T-11.user_id は存在する職員だけ。試し質問のやりとりがある職員は消せない（RESTRICT）", async () => {
+    const p = await client.query<{ id: string }>(
+      `insert into properties (name, emergency_name, emergency_tel, office_name, office_tel)
+       values ('物件A', '防災', '03-1234-5678', '管理', '03-1234-5679') returning id`,
+    );
+    await expect(
+      client.query(
+        "insert into conversations (kind, property_id, user_id) values ('trial', $1, gen_random_uuid())",
+        [p.rows[0].id],
+      ),
+    ).rejects.toThrow(/foreign key/);
+
+    const userId = await insertUser("sato@example.com", {
+      inquiry: false,
+      maintainer: true,
+    });
+    await client.query(
+      "insert into conversations (kind, property_id, user_id) values ('trial', $1, $2)",
+      [p.rows[0].id, userId],
+    );
+    await expect(
+      client.query("delete from users where id = $1", [userId]),
+    ).rejects.toThrow(/foreign key/);
+  });
+});

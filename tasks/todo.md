@@ -303,26 +303,26 @@
 **大きさ:** S
 
 ### Checkpoint 3: 質問と回答
-- [ ] 4 つの検査と `npm run build` が通る
-- [ ] 利用者が ENV-01 で、デモのコードで入場し、例文で根拠つきの回答 → 根拠のページ画像 → 安全制約の断り（登録した連絡先つき）→「解決しなかった」まで確かめる
-- [ ] 人のレビューを受けてから職員側に進む
+- [x] 4 つの検査と `npm run build` が通る
+- [x] 利用者が ENV-01 で、デモのコードで入場し、例文で根拠つきの回答 → 根拠のページ画像 → 安全制約の断り（登録した連絡先つき）→「解決しなかった」まで確かめる
+- [x] 人のレビューを受けてから職員側に進む
 
 ---
 
 ## Phase 4: 職員のログイン（F-12）
 
-### - [ ] タスク 17: 職員のテーブルと運用者のスクリプト
+### - [x] タスク 17: 職員のテーブルと運用者のスクリプト
 
 **持ち越し（タスク 13 から）:** T-03 users を作るマイグレーションで、T-11.user_id → T-03.id の外部キー（ON DELETE RESTRICT）を足す。
 
-**説明:** `007_` で T-03 users と T-04 staff_sessions を作る。`@node-rs/argon2` の Argon2id（19MiB・反復 2・並列 1）でのハッシュと、認証アプリの秘密鍵の AES-256-GCM（`TOTP_ENCRYPTION_KEY`）の暗号化・復号を作る。運用者のスクリプト `scripts/staff-create.ts`・`scripts/staff-reset-password.ts`・`scripts/staff-reset-totp.ts` を作る。シーダーにデモの職員（権限 3 通り）を足す。
+**説明:** `008_`（`007_` は使用済み）で T-03 users と T-04 staff_sessions を作る。`@node-rs/argon2` の Argon2id（19MiB・反復 2・並列 1）でのハッシュと、認証アプリの秘密鍵の AES-256-GCM（`TOTP_ENCRYPTION_KEY`）の暗号化・復号を作る。運用者のスクリプト `scripts/staff-create.ts`・`scripts/staff-reset-password.ts`・`scripts/staff-reset-totp.ts` を作る。シーダーにデモの職員（権限 3 通り）を足す。
 
 **受入基準:**
-- [ ] TC-79 #1〜#4 が通る
-- [ ] TC-67 の T-03・T-04 の行が通る
+- [x] TC-79 #1〜#4 が通る（#1 の「初回ログインで S-14 に進む」と #2 の「新しいパスワードでログインでき、古いパスワードは E-CREDENTIALS」は、ログインのタスク 18 で確かめる。ここではハッシュの照合と totp_secret_enc で確かめた）
+- [x] TC-67 の T-03・T-04 の行が通る
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/operator-scripts.test.ts`, `tests/integration/db-constraints.test.ts`）
+- [x] `npm run test:integration`（`tests/integration/operator-scripts.test.ts`, `tests/integration/db-constraints.test.ts`）
 
 **依存:** タスク 3
 **設計の参照:** F-12, R-12-1, R-12-3, R-12-5, R-12-6, T-03, T-04, 要求定義書 §6 認証, TC-79, TC-67
@@ -330,6 +330,8 @@
 **大きさ:** L（スクリプト 3 本は同じ形）
 
 ### - [ ] タスク 18: パスワードとワンタイムコードでのログイン（API-08・API-09・API-12・API-30）
+
+**持ち越し（タスク 17 から）:** `src/domain/repositories/users.ts`（T-03 をメールアドレスで読む・誤りの回数を書く）はここで作る（タスク 17 のスクリプトは pg で直接書く）。TC-79 #1 の「初回ログインで S-14 に進む」と #2 の「新しいパスワードでログインでき、古いパスワードは E-CREDENTIALS」を `tests/integration/staff-auth.test.ts` で確かめる。`TOTP_ENCRYPTION_KEY`（`openssl rand -base64 32`）を利用者が `.env.local` に入れる。
 
 **持ち越し（タスク 15 から）:** API-05 の職員（is_inquiry・is_maintainer）の経路を `src/domain/services/page-images.ts` に足し、TC-08 #2 を `tests/integration/page-image.test.ts` に足す。
 

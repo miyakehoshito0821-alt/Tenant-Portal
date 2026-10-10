@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Client } from "pg";
 
+import { verifyPassword } from "@/domain/crypto/password";
 import { hashTenantCode } from "@/domain/tenant-code";
 
 import { seed } from "../../scripts/lib/seed";
@@ -24,7 +25,7 @@ beforeEach(async () => {
 
 describe("シーダー（npm run db:seed、データモデル設計書 §5）", () => {
   it("デモの物件 3 件とテナントを入れ、発行したコードを返す（DB には HMAC だけ）", async () => {
-    const issued = await seed(client, { hmacKey: key });
+    const { codes: issued } = await seed(client, { hmacKey: key });
 
     const properties = await client.query("select id from properties");
     expect(properties.rows).toHaveLength(3);
@@ -76,5 +77,68 @@ describe("シーダー（npm run db:seed、データモデル設計書 §5）", 
 
     const properties = await client.query("select id from properties");
     expect(properties.rows).toHaveLength(3);
+  });
+
+  it("デモの職員を権限 3 通り（問い合わせ担当 / マニュアル保守担当 / 両方）で入れ、作ったパスワードを返す（DB にはハッシュだけ、認証アプリは未登録）", async () => {
+    const { staff } = await seed(client, { hmacKey: key });
+
+    const { rows } = await client.query<{
+      email: string;
+      password_hash: string;
+      totp_secret_enc: string | null;
+      is_inquiry: boolean;
+      is_maintainer: boolean;
+    }>(
+      "select email, password_hash, totp_secret_enc, is_inquiry, is_maintainer from users",
+    );
+    expect(rows).toHaveLength(3);
+    expect(rows.map((r) => [r.is_inquiry, r.is_maintainer]).sort()).toEqual([
+      [false, true],
+      [true, false],
+      [true, true],
+    ]);
+    expect(staff).toHaveLength(3);
+    for (const s of staff) {
+      const row = rows.find((r) => r.email === s.email);
+      expect(row?.totp_secret_enc).toBeNull();
+      expect(await verifyPassword(row?.password_hash ?? "", s.password)).toBe(
+        true,
+      );
+    }
+  });
+
+  it("画面でやりとり（テナントの質問・職員の試し質問）とログインがあったあとでも、流し直せる", async () => {
+    await seed(client, { hmacKey: key });
+    const tenant = await client.query<{ id: string; property_id: string }>(
+      "select id, property_id from tenants limit 1",
+    );
+    const user = await client.query<{ id: string }>(
+      "select id from users limit 1",
+    );
+    const { property_id: propertyId, id: tenantId } = tenant.rows[0];
+    const conversation = await client.query<{ id: string }>(
+      "insert into conversations (kind, property_id, tenant_id) values ('tenant', $1, $2) returning id",
+      [propertyId, tenantId],
+    );
+    await client.query(
+      "insert into questions (conversation_id, seq, body, result, elapsed_ms) values ($1, 1, '質問', 'no_evidence', 10)",
+      [conversation.rows[0].id],
+    );
+    await client.query(
+      "insert into conversations (kind, property_id, user_id) values ('trial', $1, $2)",
+      [propertyId, user.rows[0].id],
+    );
+    await client.query(
+      "insert into staff_sessions (token_hash, user_id) values ('t', $1)",
+      [user.rows[0].id],
+    );
+
+    await seed(client, { hmacKey: key });
+
+    const counts = await client.query<{ c: string; u: string; s: string }>(
+      `select (select count(*) from conversations) as c, (select count(*) from users) as u,
+              (select count(*) from staff_sessions) as s`,
+    );
+    expect(counts.rows[0]).toEqual({ c: "0", u: "3", s: "0" });
   });
 });

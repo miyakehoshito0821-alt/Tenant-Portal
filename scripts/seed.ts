@@ -22,13 +22,20 @@ async function main(): Promise<void> {
   });
   await client.connect();
   try {
-    const issued = await seed(client, { hmacKey });
+    const { codes, staff } = await seed(client, { hmacKey });
     // DB には HMAC しか残らないので、発行したコードはここで一度だけ見せる（R-08-2）
     console.log(
       "デモのテナントコード（DB には残りません。必要なら控えてください）:",
     );
-    for (const t of issued) {
+    for (const t of codes) {
       console.log(`  ${t.code}  ${t.propertyName} / ${t.tenantName}`);
+    }
+    // パスワードも DB にはハッシュしか残らない。認証アプリは初回ログインで登録する（R-12-5）
+    console.log(
+      "デモの職員（パスワードは DB には残りません。必要なら控えてください）:",
+    );
+    for (const s of staff) {
+      console.log(`  ${s.email}  ${s.password}  ${s.roles}`);
     }
   } finally {
     await client.end();

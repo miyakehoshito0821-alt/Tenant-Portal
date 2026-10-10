@@ -20,6 +20,8 @@
 - テナント: Cookie `tp_tenant`（HttpOnly・Secure・SameSite=Lax・Path=/・Max-Age 90 日）。中身はランダムな 32 バイトの base64url で、DB（T-05.token_hash）には SHA-256 だけを持つ。有効なのは「T-05 があり expires_at が未来」「T-02.status = active」「T-02.code_version が一致」「T-01.status = active」のすべてを満たすとき
 - 職員: Cookie `tp_staff`（同じ属性、Max-Age なし）。T-04 の stage が active で、last_active_at から 30 分以内、authenticated_at から 12 時間以内のとき有効。有効な操作のたびに last_active_at を更新する。stage が pending_mfa のときは、created_at から 10 分以内に限り API-09・API-10・API-11 だけを使える
 - パスワードは `@node-rs/argon2` の Argon2id（メモリ 19MiB・反復 2・並列 1）、ワンタイムコードは `otplib` の TOTP（30 秒・6 桁・前後 1 ステップ）（Q4）
+- 職員のアカウントは運用者のスクリプトで扱う（R-12-6）: `scripts/staff-create.ts`（作成）・`scripts/staff-reset-password.ts`（パスワードの再設定）・`scripts/staff-reset-totp.ts`（認証アプリの登録のやり直し）。`SUPABASE_DB_URL` の DB に対して流す。パスワードはスクリプトが作り（テナントコードと同じ 32 文字から 20 文字を暗号論的乱数で選び、4 文字ずつハイフンで区切る。ハイフンもパスワードの一部）、画面に 1 度だけ出す。DB には Argon2id のハッシュだけを持つ。再設定・やり直しは、その職員の T-04 をすべて消す。メールアドレスは大文字と小文字を区別せずに探す（タスク 17 で補足）
+- 認証アプリの秘密鍵は AES-256-GCM で暗号化して持つ。保存する形は `v1.{IV}.{認証タグ}.{暗号文}`（どれも base64url、IV は 12 バイトを毎回新しく作る、認証タグは 16 バイト）。鍵は `TOTP_ENCRYPTION_KEY`（タスク 17 で補足）
 - テナントコードは 12 文字。文字は「ABCDEFGHJKLMNPQRSTUVWXYZ23456789」（見間違えやすい I・O・0・1 を除く 32 文字）から暗号論的乱数で選ぶ。表示は 4 文字ずつハイフンで区切る。照合は大文字にそろえ、ハイフンと空白を除いてから HMAC-SHA256（鍵は `TENANT_CODE_HMAC_KEY`）
 - 認可の判定は services で行う（データモデルの RLS 方針）。権限: テナント → API-01〜API-07、問い合わせ担当（is_inquiry）→ API-13〜API-20 と API-05（S-08 から）、マニュアル保守担当（is_maintainer）→ API-04・API-05（S-13 から）・API-21〜API-28・API-31・API-32。職員共通 → API-08〜API-12・API-29・API-30
 

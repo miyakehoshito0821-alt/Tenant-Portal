@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { faker } from "@faker-js/faker/locale/ja";
 import type { Client } from "pg";
 
+import { generatePassword, hashPassword } from "@/domain/crypto/password";
 import {
   formatTenantCode,
   generateTenantCode,
@@ -29,10 +30,42 @@ export type IssuedCode = {
   code: string;
 };
 
+export type IssuedStaff = {
+  email: string;
+  name: string;
+  roles: string;
+  password: string;
+};
+
+// デモの職員は権限 3 通り（R-12-3）。認証アプリは未登録で、初回ログインで登録する（R-12-5）
+const DEMO_STAFF = [
+  {
+    email: "inquiry@example.com",
+    name: "問い合わせ 担当",
+    inquiry: true,
+    maintainer: false,
+    roles: "問い合わせ担当",
+  },
+  {
+    email: "maintainer@example.com",
+    name: "保守 担当",
+    inquiry: false,
+    maintainer: true,
+    roles: "マニュアル保守担当",
+  },
+  {
+    email: "both@example.com",
+    name: "両方 担当",
+    inquiry: true,
+    maintainer: true,
+    roles: "問い合わせ担当・マニュアル保守担当",
+  },
+];
+
 export async function seed(
   client: Client,
   deps: { hmacKey: string },
-): Promise<IssuedCode[]> {
+): Promise<{ codes: IssuedCode[]; staff: IssuedStaff[] }> {
   faker.seed(FAKER_SEED);
 
   // 物件とテナントを別々に用意してから、それぞれ 1 つの INSERT で入れる（DB との往復を減らす）
@@ -67,10 +100,20 @@ export async function seed(
     };
   });
   const pages = books.flatMap((b) => b.pages);
+  // パスワードは毎回作り直し、DB にはハッシュだけを入れる（テナントコードと同じく、ここで 1 度だけ見せる）
+  const staff = await Promise.all(
+    DEMO_STAFF.map(async (s) => {
+      const password = generatePassword();
+      return { ...s, password, passwordHash: await hashPassword(password) };
+    }),
+  );
 
   await client.query("begin");
   try {
-    // 子テーブルから消す（冊を消すと版・ページ・画像も CASCADE で消える）
+    // 子テーブルから消す。やりとりはテナント・職員・物件を RESTRICT で指すので先に消す（質問は CASCADE で消える）。
+    // 職員を消すとログイン状態（T-04）も、冊を消すと版・ページ・画像も CASCADE で消える
+    await client.query("delete from public.conversations");
+    await client.query("delete from public.users");
     await client.query("delete from public.tenants");
     await client.query("delete from public.books");
     await client.query("delete from public.properties");
@@ -150,16 +193,34 @@ export async function seed(
         IMAGE_HEIGHT,
       ],
     );
+    await client.query(
+      `insert into public.users (email, name, password_hash, is_inquiry, is_maintainer)
+       select * from unnest($1::text[], $2::text[], $3::text[], $4::boolean[], $5::boolean[])`,
+      [
+        staff.map((s) => s.email),
+        staff.map((s) => s.name),
+        staff.map((s) => s.passwordHash),
+        staff.map((s) => s.inquiry),
+        staff.map((s) => s.maintainer),
+      ],
+    );
     await client.query("commit");
   } catch (error) {
     await client.query("rollback");
     throw error;
   }
 
-  const issued: IssuedCode[] = tenants.map((t) => ({
-    propertyName: t.propertyName,
-    tenantName: t.tenantName,
-    code: formatTenantCode(t.code),
-  }));
-  return issued;
+  return {
+    codes: tenants.map((t) => ({
+      propertyName: t.propertyName,
+      tenantName: t.tenantName,
+      code: formatTenantCode(t.code),
+    })),
+    staff: staff.map((s) => ({
+      email: s.email,
+      name: s.name,
+      roles: s.roles,
+      password: s.password,
+    })),
+  };
 }
