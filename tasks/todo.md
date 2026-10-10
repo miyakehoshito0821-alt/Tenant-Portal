@@ -65,18 +65,18 @@
 **触るファイル:** `src/domain/errors.ts`, `src/domain/request-id.ts`, `db/migrations/002_error_events.sql`, `src/domain/repositories/error-events.ts`, `src/app/api/health/route.ts`, テスト 2 本
 **大きさ:** M
 
-### - [ ] タスク 4: 見た目の土台と計画停止の告知（C.E-01、API-29）
+### - [x] タスク 4: 見た目の土台と計画停止の告知（C.E-01、API-29）
 
 **説明:** モックの `@theme` と `@layer components` の部品クラスを `src/app/globals.css` に 1 対 1 で写す（`--color-*: initial;` などを含む）。`next/font/google` で BIZ UDPGothic を読み、Lucide を入れる。`<Button variant size>` など部品のコンポーネントを作る。ルートのレイアウトに計画停止の告知帯 C.E-01 を置き、services `getActiveNotices`（API-29）で表示する。
 
 **受入基準:**
-- [ ] TC-63 #1〜#3 が通る（期間の境界、重なりは show_from 順、DB の失敗では []）
-- [ ] TC-78 #15 のうち C.E-01 の出し分け（0 件で出ない / 1 件で出る）が通る
-- [ ] `globals.css` のトークンの値と変数名がモックの `@theme` と一致する
+- [x] TC-63 #1〜#3 が通る（期間の境界、重なりは show_from 順、DB の失敗では []）
+- [x] TC-78 #15 のうち C.E-01 の出し分け（0 件で出ない / 1 件で出る）が通る
+- [x] `globals.css` のトークンの値と変数名がモックの `@theme` と一致する
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/notices.test.ts`）、`npm run test:unit`（`tests/unit/screens/common-layout.test.tsx`）
-- [ ] 手で: 検証用 DB に告知を 1 行入れ、`npm run dev` でモックの「計画停止の告知を表示する」と見比べる
+- [x] `npm run test:integration`（`tests/integration/notices.test.ts`）、`npm run test:unit`（`tests/unit/screens/common-layout.test.tsx`）
+- [x] 手で: 検証用 DB に告知を 1 行入れ、`npm run dev` でモックの「計画停止の告知を表示する」と見比べる
 
 **依存:** タスク 2
 **設計の参照:** 画面設計書 §1 共通レイアウト・§3 デザイントークン・実装への転記, C.E-01, API-29, T-14, モック `docs/design/mocks/screens.html`（共通の部品と C.E-01）, TC-63, TC-78 #15, 見た目の一致 TC-80・TC-87（タスク 36）

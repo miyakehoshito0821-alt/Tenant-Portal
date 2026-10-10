@@ -11,3 +11,18 @@ export async function readOneNotice(signal: AbortSignal): Promise<void> {
     throw new Error(`notices を読めませんでした: ${error.message}`);
   }
 }
+
+// API-29。show_from ≤ now < show_until の告知文を show_from の早い順に読む
+export async function findActiveNotices(now: Date): Promise<string[]> {
+  const at = now.toISOString();
+  const { data, error } = await db()
+    .from("notices")
+    .select("message")
+    .lte("show_from", at)
+    .gt("show_until", at)
+    .order("show_from", { ascending: true });
+  if (error) {
+    throw new Error(`notices を読めませんでした: ${error.message}`);
+  }
+  return data.map((row: { message: string }) => row.message);
+}
