@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { askQuestion } from "@/app/actions/ask";
 import { enterWithTenantCode } from "@/app/actions/tenant-entry";
+import { markUnresolved } from "@/app/actions/unresolved";
 import { Conversation } from "@/app/_components/Conversation";
 import { TenantCodeForm } from "@/app/_components/TenantCodeForm";
 import { TENANT_COOKIE, getTenantEntry } from "@/domain/services/tenant-entry";
@@ -35,6 +36,7 @@ async function TenantEntryGate() {
           propertyName={entry.data.property.name}
           tenantName={entry.data.tenant.name}
           ask={askQuestion}
+          markUnresolved={markUnresolved}
         />
       </div>
     );

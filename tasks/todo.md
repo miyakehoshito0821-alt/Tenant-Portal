@@ -285,17 +285,17 @@
 **触るファイル:** `src/app/api/page-images/[versionId]/[page]/route.ts`, `src/domain/services/page-images.ts`, `src/app/_components/PageViewer.tsx`, テスト 2 本
 **大きさ:** M
 
-### - [ ] タスク 16: 「解決しなかった」の記録（API-06）
+### - [x] タスク 16: 「解決しなかった」の記録（API-06）
 
 **持ち越し（タスク 14 から）:** S-02.E-13 を押したら API-06 を呼び E-14 に置き換える（AnswerCard の onUnresolved をつなぐ）。
 
 **説明:** Server Action `markUnresolved` を作り、S-02 の回答カードの「解決しなかった」から呼ぶ。2 回目も成功にする。記録できたら「管理会社につなぐ」を出し、失敗の表示はモックのとおり。
 
 **受入基準:**
-- [ ] TC-18 が通る（結合と単体）
+- [x] TC-18 が通る（結合と単体。#1 の「API-15 で kinds に unresolved」は API-15 を作るタスク 24 で確かめる）
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/unresolved.test.ts`）、`npm run test:unit`（`tests/unit/screens/s02-cards.test.tsx`）
+- [x] `npm run test:integration`（`tests/integration/unresolved.test.ts`）、`npm run test:unit`（`tests/unit/screens/s02-cards.test.tsx`）
 
 **依存:** タスク 14
 **設計の参照:** F-04, R-04-1, R-04-2, API-06, S-02.E-13, モック `#S-02`（「解決しなかった」の記録エラー）, TC-18, 見た目の一致 TC-81（タスク 36）
@@ -441,6 +441,8 @@
 **大きさ:** M
 
 ### - [ ] タスク 24: 答えられなかった質問と CSV（API-15・API-16・S-09）
+
+**持ち越し（タスク 13・16 から）:** TC-17 と TC-09 #4（タスク 13）、TC-18 #1 の「API-15 で Q の kinds に unresolved」（タスク 16）を、API-15 で一覧を読んで確かめる。
 
 **説明:** services `listUnansweredQuestions`（3 種類、複数の種類はすべて、物件・期間・種類で絞り込み、最大 200 件、試し質問を含めない）と Route Handler `GET /api/unanswered-questions.csv`（件数の上限なし、連絡先なし、Excel で文字化けしない形）、S-09 を作る。
 

@@ -1,11 +1,14 @@
-import { Headset, ShieldAlert } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Check, CircleX, Headset, ShieldAlert } from "lucide-react";
+import { Fragment, useState, type ReactNode } from "react";
 
 import { IndexTab } from "@/components/IndexTab";
+import type { ActionResult } from "@/domain/errors";
 import type { AskResult } from "@/domain/services/answering/ask";
 
-// S-02 の回答・根拠なし・断りのカード（画面設計書 S-02 の E-11〜E-18、モックの cardHtml）。
-// 「解決しなかった」（API-06）はタスク 16、「管理会社につなぐ」（S-04）はタスク 22 で押したときの動きをつなぐ
+// S-02 の回答・根拠なし・断りのカード（画面設計書 S-02 の E-11〜E-18・E-23、モックの cardHtml）。
+// 「管理会社につなぐ」（S-04）はタスク 22 で押したときの動きをつなぐ
+
+const UNRESOLVED_ERROR = "記録できませんでした。もう一度押してください。";
 
 type Question = Omit<AskResult["question"], "id">;
 
@@ -19,9 +22,26 @@ export function AnswerCard({
   propertyName: string;
   question: Question;
   onOpenSource?: (source: Question["sources"][number]) => void;
-  onUnresolved?: () => void;
+  // API-06。E-UNAUTHENTICATED の読み直しは呼ぶ側が行う
+  onUnresolved?: () => Promise<ActionResult<{ questionId: string }>>;
   onHandoff?: () => void;
 }) {
+  // E-13 →（記録できた）E-14 /（失敗）E-23 を出して E-13 は押せるまま
+  const [unresolved, setUnresolved] = useState<"idle" | "recorded" | "failed">(
+    "idle",
+  );
+
+  async function markUnresolved(): Promise<void> {
+    if (!onUnresolved) return;
+    try {
+      const result = await onUnresolved();
+      setUnresolved(result.ok ? "recorded" : "failed");
+    } catch {
+      // 通信エラー（画面設計書 S-02 エラー・例外表示）
+      setUnresolved("failed");
+    }
+  }
+
   const handoffButton = (
     <button
       type="button"
@@ -49,16 +69,37 @@ export function AnswerCard({
             />
           ))}
         </div>
-        <div className="mt-2 flex justify-end">
-          <button
-            type="button"
-            className="btn-ghost"
-            data-id="S-02.E-13"
-            onClick={onUnresolved}
+        {unresolved === "recorded" ? (
+          <div
+            className="mt-3 pt-3 border-t border-main-300 flex flex-col gap-1"
+            data-id="S-02.E-14"
           >
-            解決しなかった
-          </button>
-        </div>
+            <p className="text-sm text-fg-muted flex items-center gap-1">
+              <Check className="size-4" />
+              「解決しなかった」と記録しました。
+            </p>
+            {handoffButton}
+          </div>
+        ) : (
+          <div
+            className={`mt-2 flex justify-end${unresolved === "failed" ? " items-center" : ""}`}
+          >
+            {unresolved === "failed" && (
+              <p className="field-error mr-2" data-id="S-02.E-23">
+                <CircleX className="size-4" />
+                {UNRESOLVED_ERROR}
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn-ghost"
+              data-id="S-02.E-13"
+              onClick={() => void markUnresolved()}
+            >
+              解決しなかった
+            </button>
+          </div>
+        )}
       </div>
     );
   }

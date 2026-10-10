@@ -50,12 +50,17 @@ const answered = (
   },
 });
 
-function renderS02(ask: Ask) {
+type MarkUnresolved = (input: {
+  questionId: string;
+}) => Promise<ActionResult<{ questionId: string }>>;
+
+function renderS02(ask: Ask, markUnresolved: MarkUnresolved = vi.fn()) {
   return render(
     <Conversation
       propertyName="日本橋 三和ビル"
       tenantName="株式会社アオバ設計"
       ask={ask}
+      markUnresolved={markUnresolved}
     />,
   );
 }
@@ -350,5 +355,42 @@ describe("TC-78 #2 S-02 質問とやりとり", () => {
 
     pushState.mockRestore();
     vi.unstubAllGlobals();
+  });
+
+  it("E-13 を押すと、その回答の質問 ID で API-06 を呼び、E-14 に置き換える", async () => {
+    const markUnresolved = vi.fn<MarkUnresolved>(async ({ questionId }) => ({
+      ok: true,
+      data: { questionId },
+    }));
+    renderS02(
+      vi.fn(async () => answered("c-1", "q-1")),
+      markUnresolved,
+    );
+    await send("空調を延長したい");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "解決しなかった" }));
+    });
+
+    expect(markUnresolved).toHaveBeenCalledWith({ questionId: "q-1" });
+    expect(byId("S-02.E-14")).not.toBeNull();
+  });
+
+  it("API-06 が E-UNAUTHENTICATED なら画面を読み直して S-01 に移る", async () => {
+    const markUnresolved = vi.fn<MarkUnresolved>(async () => ({
+      ok: false,
+      error: { code: "E-UNAUTHENTICATED", message: "x" },
+    }));
+    renderS02(
+      vi.fn(async () => answered("c-1", "q-1")),
+      markUnresolved,
+    );
+    await send("空調を延長したい");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "解決しなかった" }));
+    });
+
+    expect(refresh).toHaveBeenCalled();
   });
 });

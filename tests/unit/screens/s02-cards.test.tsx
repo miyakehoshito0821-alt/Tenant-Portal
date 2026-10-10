@@ -1,5 +1,11 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AnswerCard } from "@/app/_components/AnswerCard";
 
@@ -143,5 +149,124 @@ describe("S-02 のカード", () => {
     expect(
       screen.getByRole("button", { name: "管理会社につなぐ" }),
     ).toBeTruthy();
+  });
+
+  it("TC-18 #5 E-13 を押して API-06 が成功すると、E-13 が消え、E-14「「解決しなかった」と記録しました。」と E-16 が出る", async () => {
+    const onUnresolved = vi.fn(async () => ({
+      ok: true as const,
+      data: { questionId: "q-1" },
+    }));
+    render(
+      <AnswerCard
+        propertyName="日本橋 三和ビル"
+        question={{
+          result: "answered",
+          answer: "前日 17 時までに申し込んでください。",
+          sources: [
+            {
+              bookId: "b1",
+              bookName: "設備利用ガイド",
+              versionId: "v1",
+              page: 12,
+            },
+          ],
+          refusal: null,
+        }}
+        onUnresolved={onUnresolved}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "解決しなかった" }));
+    });
+
+    expect(onUnresolved).toHaveBeenCalledTimes(1);
+    expect(byId("S-02.E-13")).toBeNull();
+    expect(byId("S-02.E-14")?.textContent).toContain(
+      "「解決しなかった」と記録しました。",
+    );
+    expect(
+      byId("S-02.E-14")?.querySelector('[data-id="S-02.E-16"]')?.textContent,
+    ).toBe("管理会社につなぐ");
+    expect(byId("S-02.E-23")).toBeNull();
+  });
+
+  it("TC-18 #6 API-06 が E-INTERNAL を返すと、E-13 の左に E-23「記録できませんでした。もう一度押してください。」が出て、E-13 は押せるまま", async () => {
+    const onUnresolved = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        error: {
+          code: "E-INTERNAL",
+          message: "記録できませんでした。もう一度押してください。",
+        },
+      })
+      .mockResolvedValueOnce({ ok: true, data: { questionId: "q-1" } });
+    render(
+      <AnswerCard
+        propertyName="日本橋 三和ビル"
+        question={{
+          result: "answered",
+          answer: "前日 17 時までに申し込んでください。",
+          sources: [
+            {
+              bookId: "b1",
+              bookName: "設備利用ガイド",
+              versionId: "v1",
+              page: 12,
+            },
+          ],
+          refusal: null,
+        }}
+        onUnresolved={onUnresolved}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "解決しなかった" }));
+    });
+
+    expect(byId("S-02.E-23")?.textContent).toBe(
+      "記録できませんでした。もう一度押してください。",
+    );
+    const button = byId("S-02.E-13") as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    expect(byId("S-02.E-23")?.nextElementSibling).toBe(button);
+    expect(byId("S-02.E-14")).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(byId("S-02.E-23")).toBeNull();
+    expect(byId("S-02.E-14")).not.toBeNull();
+  });
+
+  it("通信エラー（API-06 の呼び出しが失敗）でも E-23 を出し、E-13 は押せるまま", async () => {
+    render(
+      <AnswerCard
+        propertyName="日本橋 三和ビル"
+        question={{
+          result: "answered",
+          answer: "前日 17 時までに申し込んでください。",
+          sources: [
+            {
+              bookId: "b1",
+              bookName: "設備利用ガイド",
+              versionId: "v1",
+              page: 12,
+            },
+          ],
+          refusal: null,
+        }}
+        onUnresolved={vi.fn().mockRejectedValue(new TypeError("fetch failed"))}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "解決しなかった" }));
+    });
+
+    expect(byId("S-02.E-23")).not.toBeNull();
+    expect(byId("S-02.E-13")).not.toBeNull();
   });
 });

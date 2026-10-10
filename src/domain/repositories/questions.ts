@@ -141,3 +141,50 @@ export async function insertQuestion(input: {
   }
   return data.id;
 }
+
+export type QuestionOwner = {
+  result: "answered" | "no_evidence" | "refused" | "timeout" | "failed";
+  conversation: { kind: "tenant" | "trial"; tenantId: string | null };
+};
+
+// API-06 の手順 2。T-12 と、その T-11 の種類・テナントを読む。無ければ null
+export async function findQuestionOwner(
+  id: string,
+): Promise<QuestionOwner | null> {
+  const { data, error } = await db()
+    .from("questions")
+    .select("id, result, conversations!inner(kind, tenant_id)")
+    .eq("id", id)
+    .maybeSingle<{
+      id: string;
+      result: QuestionOwner["result"];
+      conversations: { kind: "tenant" | "trial"; tenant_id: string | null };
+    }>();
+  if (error) {
+    throw new Error(`questions を読めませんでした: ${error.message}`);
+  }
+  return data
+    ? {
+        result: data.result,
+        conversation: {
+          kind: data.conversations.kind,
+          tenantId: data.conversations.tenant_id,
+        },
+      }
+    : null;
+}
+
+// API-06 の手順 4。印がまだ無いときだけ今を書く（2 回目は何も変えない）
+export async function markQuestionUnresolved(
+  id: string,
+  now: Date,
+): Promise<void> {
+  const { error } = await db()
+    .from("questions")
+    .update({ unresolved_at: now.toISOString() })
+    .eq("id", id)
+    .is("unresolved_at", null);
+  if (error) {
+    throw new Error(`questions を更新できませんでした: ${error.message}`);
+  }
+}

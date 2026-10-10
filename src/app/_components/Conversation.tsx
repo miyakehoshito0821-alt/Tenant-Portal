@@ -42,6 +42,10 @@ type Ask = (input: {
   question: string;
 }) => Promise<ActionResult<AskResult>>;
 
+type MarkUnresolved = (input: {
+  questionId: string;
+}) => Promise<ActionResult<{ questionId: string }>>;
+
 type Item =
   | { key: number; question: string; state: "pending" | "error" }
   | {
@@ -55,10 +59,12 @@ export function Conversation({
   propertyName,
   tenantName,
   ask,
+  markUnresolved,
 }: {
   propertyName: string;
   tenantName: string;
   ask: Ask;
+  markUnresolved: MarkUnresolved;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>([]);
@@ -139,6 +145,17 @@ export function Conversation({
     setOpenSource(source);
   }
 
+  // API-06。入場が無効・失効なら読み直して S-01 に移る
+  async function unresolve(
+    questionId: string,
+  ): Promise<ActionResult<{ questionId: string }>> {
+    const result = await markUnresolved({ questionId });
+    if (!result.ok && result.error.code === "E-UNAUTHENTICATED") {
+      router.refresh();
+    }
+    return result;
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     void send(draft);
@@ -217,6 +234,7 @@ export function Conversation({
                 propertyName={propertyName}
                 question={item.result}
                 onOpenSource={openPage}
+                onUnresolved={() => unresolve(item.result.id)}
               />
             ) : item.state === "pending" ? (
               <div
