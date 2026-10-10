@@ -285,3 +285,177 @@ describe("TC-67 データベースの制約: T-05 tenant_sessions", () => {
     ).rejects.toThrow(/check constraint/);
   });
 });
+
+describe("TC-67 データベースの制約: T-07 books / T-08 book_versions / T-09 pages / T-10 page_images", () => {
+  async function propertyId(): Promise<string> {
+    const { rows } = await client.query<{ id: string }>(
+      `insert into properties (name, emergency_name, emergency_tel, office_name, office_tel)
+       values ('デモ', '防災', '03-1234-5678', '管理', '03-1234-5679') returning id`,
+    );
+    return rows[0].id;
+  }
+
+  async function bookId(pid: string, name = "設備利用ガイド"): Promise<string> {
+    const { rows } = await client.query<{ id: string }>(
+      "insert into books (property_id, name) values ($1, $2) returning id",
+      [pid, name],
+    );
+    return rows[0].id;
+  }
+
+  async function versionId(
+    bid: string,
+    overrides: Record<string, unknown> = {},
+  ): Promise<string> {
+    const row = {
+      book_id: bid,
+      file_name: "guide.pdf",
+      file_size: 1000,
+      page_count: 4,
+      ...overrides,
+    };
+    const cols = Object.keys(row);
+    const { rows } = await client.query<{ id: string }>(
+      `insert into book_versions (${cols.join(", ")}) values (${cols
+        .map((_, i) => `$${i + 1}`)
+        .join(", ")}) returning id`,
+      Object.values(row),
+    );
+    return rows[0].id;
+  }
+
+  async function pageId(
+    vid: string,
+    overrides: Record<string, unknown> = {},
+  ): Promise<string> {
+    const row = { version_id: vid, page_number: 1, body: "本文", ...overrides };
+    const cols = Object.keys(row);
+    const { rows } = await client.query<{ id: string }>(
+      `insert into pages (${cols.join(", ")}) values (${cols
+        .map((_, i) => `$${i + 1}`)
+        .join(", ")}) returning id`,
+      Object.values(row),
+    );
+    return rows[0].id;
+  }
+
+  it("TC-67 T-07 同じ物件に同じ冊名は入らない（R-10-1）、別の物件なら入る", async () => {
+    const a = await propertyId();
+    const b = await propertyId();
+    await bookId(a);
+    await expect(bookId(a)).rejects.toThrow(/uq_books_property_name/);
+    await expect(bookId(b)).resolves.toBeTypeOf("string");
+  });
+
+  it.each([
+    [
+      "status が一覧に無い",
+      "insert into books (property_id, name, status) values ($1, '冊', 'done')",
+    ],
+    ["name が空", "insert into books (property_id, name) values ($1, '')"],
+  ])("TC-67 T-07 %s なら入らない", async (_, sql) => {
+    const pid = await propertyId();
+    await expect(client.query(sql, [pid])).rejects.toThrow(/check constraint/);
+  });
+
+  it.each([
+    ["status が一覧に無い", { status: "ready" }],
+    [
+      "processing なのに finished_at がある",
+      { finished_at: "2026-10-10T00:00:00Z" },
+    ],
+    ["active なのに finished_at が無い", { status: "active" }],
+    ["file_size が 0", { file_size: 0 }],
+    ["file_size が 50MB を超える", { file_size: 52428801 }],
+    ["page_count が 0", { page_count: 0 }],
+    ["page_count が 151", { page_count: 151 }],
+    ["file_name が空", { file_name: "" }],
+  ])("TC-67 T-08 %s なら入らない", async (_, overrides) => {
+    const bid = await bookId(await propertyId());
+    await expect(versionId(bid, overrides)).rejects.toThrow(/check constraint/);
+  });
+
+  it("TC-67 T-08 file_size 50MB・page_count 150・active と finished_at の組は入る（境界）", async () => {
+    const bid = await bookId(await propertyId());
+    await expect(
+      versionId(bid, {
+        file_size: 52428800,
+        page_count: 150,
+        status: "active",
+        finished_at: "2026-10-10T00:00:00Z",
+      }),
+    ).resolves.toBeTypeOf("string");
+  });
+
+  it("TC-67 T-09 同じ版に同じページ番号は入らない、page_number 0 と queries 21 個は入らない", async () => {
+    const vid = await versionId(await bookId(await propertyId()));
+    await pageId(vid);
+    await expect(pageId(vid)).rejects.toThrow(/uq_pages_version_page/);
+    await expect(pageId(vid, { page_number: 0 })).rejects.toThrow(
+      /check constraint/,
+    );
+    await expect(
+      pageId(vid, { page_number: 2, queries: Array(21).fill("語") }),
+    ).rejects.toThrow(/check constraint/);
+    await expect(
+      pageId(vid, { page_number: 3, queries: Array(20).fill("語") }),
+    ).resolves.toBeTypeOf("string");
+  });
+
+  it("TC-67 T-10 width が 1200 でなければ入らない、height 0 も入らない", async () => {
+    const pid = await pageId(await versionId(await bookId(await propertyId())));
+    const insert = (width: number, height: number) =>
+      client.query(
+        "insert into page_images (page_id, webp, width, height) values ($1, $2, $3, $4)",
+        [pid, Buffer.from([1]), width, height],
+      );
+    await expect(insert(1199, 1600)).rejects.toThrow(/check constraint/);
+    await expect(insert(1200, 0)).rejects.toThrow(/check constraint/);
+    await expect(insert(1200, 1600)).resolves.toBeTruthy();
+  });
+
+  it("TC-67 外部キー: 冊を消すと版・ページ・画像が消える（CASCADE）", async () => {
+    const bid = await bookId(await propertyId());
+    const vid = await versionId(bid);
+    const pid = await pageId(vid);
+    await client.query(
+      "insert into page_images (page_id, webp, width, height) values ($1, $2, 1200, 1600)",
+      [pid, Buffer.from([1])],
+    );
+
+    await client.query("delete from books where id = $1", [bid]);
+
+    for (const table of ["book_versions", "pages", "page_images"]) {
+      const { rows } = await client.query(`select 1 from ${table}`);
+      expect(rows, table).toHaveLength(0);
+    }
+  });
+
+  it("TC-67 外部キー: 反映済みの版を消すと冊の active_version_id が空になる（SET NULL）", async () => {
+    const bid = await bookId(await propertyId());
+    const vid = await versionId(bid, {
+      status: "active",
+      finished_at: "2026-10-10T00:00:00Z",
+    });
+    await client.query(
+      "update books set active_version_id = $2, status = 'ready' where id = $1",
+      [bid, vid],
+    );
+
+    await client.query("delete from book_versions where id = $1", [vid]);
+
+    const { rows } = await client.query<{ active_version_id: string | null }>(
+      "select active_version_id from books where id = $1",
+      [bid],
+    );
+    expect(rows[0].active_version_id).toBeNull();
+  });
+
+  it("TC-67 外部キー: 冊のある物件を消そうとすると RESTRICT で失敗する", async () => {
+    const pid = await propertyId();
+    await bookId(pid);
+    await expect(
+      client.query("delete from properties where id = $1", [pid]),
+    ).rejects.toThrow(/foreign key/);
+  });
+});

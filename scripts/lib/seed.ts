@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+
 import { faker } from "@faker-js/faker/locale/ja";
 import type { Client } from "pg";
 
@@ -7,6 +10,8 @@ import {
   hashTenantCode,
 } from "@/domain/tenant-code";
 
+import { DEMO_BOOK_NAME, demoPages } from "./demo-manual";
+
 // 開発用の日本語のダミーデータ（データモデル設計書 §5、要求定義書 §6 実装上の注意: faker は ja、
 // 消すのは子テーブルから、入れるのは親テーブルから）。デモの物件は 3 件まで（インフラ・実行環境設計書 §0）
 
@@ -14,6 +19,9 @@ const PROPERTY_COUNT = 3;
 const TENANTS_PER_PROPERTY = 3;
 // 毎回同じ名前になるよう乱数の種を固定する（テナントコードは暗号論的乱数で毎回変わる）
 const FAKER_SEED = 20261010;
+// デモのページ画像は scripts/make-demo-page-images.ts が作った 1200×1600 の WebP（D-4）
+const IMAGE_WIDTH = 1200;
+const IMAGE_HEIGHT = 1600;
 
 export type IssuedCode = {
   propertyName: string;
@@ -41,9 +49,30 @@ export async function seed(
     })),
   );
 
+  // 物件ごとに反映済みの冊を 1 冊（取り込みができるまで回答の経路を動かすため）。ID はここで振る
+  const books = properties.map((property, p) => {
+    const versionId = randomUUID();
+    return {
+      propertyName: property.name,
+      bookId: randomUUID(),
+      versionId,
+      pages: demoPages(p).map((page) => ({
+        ...page,
+        pageId: randomUUID(),
+        versionId,
+        webp: readFileSync(
+          `db/seed/demo-pages/p${p + 1}-${page.pageNumber}.webp`,
+        ),
+      })),
+    };
+  });
+  const pages = books.flatMap((b) => b.pages);
+
   await client.query("begin");
   try {
+    // 子テーブルから消す（冊を消すと版・ページ・画像も CASCADE で消える）
     await client.query("delete from public.tenants");
+    await client.query("delete from public.books");
     await client.query("delete from public.properties");
 
     const { rows } = await client.query<{ id: string; name: string }>(
@@ -66,6 +95,59 @@ export async function seed(
         tenants.map((t) => propertyIds.get(t.propertyName)),
         tenants.map((t) => t.tenantName),
         tenants.map((t) => hashTenantCode(t.code, deps.hmacKey)),
+      ],
+    );
+
+    await client.query(
+      `insert into public.books (id, property_id, name, status)
+       select id, property_id, $3, 'ready' from unnest($1::uuid[], $2::uuid[]) as t(id, property_id)`,
+      [
+        books.map((b) => b.bookId),
+        books.map((b) => propertyIds.get(b.propertyName)),
+        DEMO_BOOK_NAME,
+      ],
+    );
+    await client.query(
+      `insert into public.book_versions (id, book_id, status, file_name, file_size, page_count, finished_at)
+       select id, book_id, 'active', $3, $4, $5, now() from unnest($1::uuid[], $2::uuid[]) as t(id, book_id)`,
+      [
+        books.map((b) => b.versionId),
+        books.map((b) => b.bookId),
+        `${DEMO_BOOK_NAME}.pdf`,
+        1048576,
+        4,
+      ],
+    );
+    // 冊と版は互いを指すので、版を入れてから反映済みの版を指す
+    await client.query(
+      `update public.books b set active_version_id = v.id
+       from public.book_versions v where v.book_id = b.id`,
+    );
+    await client.query(
+      `insert into public.pages (id, version_id, page_number, body, queries)
+       select id, version_id, page_number, body, array(select jsonb_array_elements_text(queries))
+       from jsonb_to_recordset($1::jsonb)
+         as t(id uuid, version_id uuid, page_number int, body text, queries jsonb)`,
+      [
+        JSON.stringify(
+          pages.map((pg) => ({
+            id: pg.pageId,
+            version_id: pg.versionId,
+            page_number: pg.pageNumber,
+            body: pg.body,
+            queries: pg.queries,
+          })),
+        ),
+      ],
+    );
+    await client.query(
+      `insert into public.page_images (page_id, webp, width, height)
+       select page_id, webp, $3, $4 from unnest($1::uuid[], $2::bytea[]) as t(page_id, webp)`,
+      [
+        pages.map((pg) => pg.pageId),
+        pages.map((pg) => pg.webp),
+        IMAGE_WIDTH,
+        IMAGE_HEIGHT,
       ],
     );
     await client.query("commit");

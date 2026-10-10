@@ -185,21 +185,21 @@
 
 ## Phase 3: 質問と回答（J-01-3 / F-02・F-03・F-04）
 
-### - [ ] タスク 10: 冊・版・ページ・画像のテーブルとデモのページ
+### - [x] タスク 10: 冊・版・ページ・画像のテーブルとデモのページ
 
 **説明:** `005_` で T-07 books・T-08 book_versions・T-09 pages・T-10 page_images と、ページ検索用の PGroonga のインデックスを作る。repository を作る。シーダーに、デモの物件ごとに反映済みの冊と数ページ（本文・言い換え・キーワード、幅 1,200px の WebP）を足す（取り込み（タスク 27〜29）ができるまで回答の経路を動かすため）。
 
 **受入基準:**
-- [ ] TC-67 の T-07〜T-10 の行と、外部キーの ON DELETE（T-07 を消すと T-08〜T-10 が消える、T-01 は RESTRICT）が通る
-- [ ] 検証用 DB で、PGroonga の検索 SQL が日本語のキーワードでデモのページを返す
+- [x] TC-67 の T-07〜T-10 の行と、外部キーの ON DELETE（T-07 を消すと T-08〜T-10 が消える、T-01 は RESTRICT）が通る
+- [x] 検証用 DB で、PGroonga の検索 SQL が日本語のキーワードでデモのページを返す
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/db-constraints.test.ts`）
-- [ ] `npm run db:migrate` と `npm run db:seed` を流す
+- [x] `npm run test:integration`（`tests/integration/db-constraints.test.ts`）
+- [x] `npm run db:migrate` と `npm run db:seed` を流す
 
 **依存:** タスク 7
 **設計の参照:** T-07〜T-10, データモデル設計書 §2 関係一覧・§4 インデックス, 回答生成の方式 D-2・D-4・D-6・D-9, TC-67
-**触るファイル:** `db/migrations/005_books_pages.sql`, `src/domain/repositories/books.ts`, `src/domain/repositories/pages.ts`, `scripts/seed.ts`, `tests/integration/db-constraints.test.ts`
+**触るファイル:** `db/migrations/005_books_pages.sql`, （repository の books.ts・pages.ts は使い道ができるタスク 12（検索）・タスク 26〜27（冊の操作）で作る）, `scripts/seed.ts`, `tests/integration/db-constraints.test.ts`
 **大きさ:** M
 
 ### - [ ] タスク 11: 判定と断り（ANS-05・ANS-09）

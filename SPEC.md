@@ -98,6 +98,7 @@ src/domain/repositories/      → DB アクセス。Supabase クライアント�
 src/domain/schemas/           → 入力の Zod スキーマ（画面とサーバーで共有する）
 src/domain/errors.ts          → エラーコードと文言の定義（1 か所）、ActionResult の型
 db/migrations/                → 001_ からの連番 SQL（重複させない）
+db/seed/demo-pages/           → シーダーが入れるデモのページ画像（WebP、scripts/make-demo-page-images.ts が作る）
 scripts/                      → migrate / seed / backup / eval / 職員アカウントの作成など運用者のスクリプト（tsx で動かす）
 eval/                         → 評価用の質問（eval/{物件}.json）と結果（eval/results/）
 tests/unit/                   → 単体テスト（画面は tests/unit/screens/）

@@ -465,7 +465,7 @@ stateDiagram-v2
 | T-05 | (token_hash) | btree（UNIQUE） | API-02, API-03, API-05〜API-07 | 同上（テナント） |
 | T-07 | (property_id, name) | btree（UNIQUE） | API-23, API-26, ANS-06 | 物件の冊を探す（R-10-1 も兼ねる） |
 | T-09 | (version_id, page_number) | btree（UNIQUE） | ANS-06 の結果の取得, API-05 | 版のページ |
-| T-09 | (body, queries) | pgroonga | ANS-06 | 本文と言い換え・キーワードの全文検索（D-3） |
+| T-09 | (body, queries) | pgroonga | ANS-06 | 本文と言い換え・キーワードの全文検索（D-3）。式 `(ARRAY[body] \|\| queries)` のインデックスで作り、検索の SQL も同じ式に `&@~` を使う（式が一致しないとインデックスを使わない。タスク 10 で補足） |
 | T-11 | (property_id, created_at) | btree | API-15, API-16（物件・期間で絞る） | S-09 の絞り込み |
 | T-12 | (conversation_id, seq) | btree（UNIQUE） | API-03・API-04（直近 5 往復）, API-14 | やりとりの質問を順に読む |
 | T-12 | (created_at DESC) WHERE result IN ('no_evidence','refused') OR unresolved_at IS NOT NULL OR handoff_id IS NOT NULL | btree（部分） | API-15, API-16 | 答えられなかった質問だけを新しい順に |
