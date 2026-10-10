@@ -838,6 +838,8 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 
 **Input**: activeOnly（boolean。S-13 の選択肢と S-10 の登録は true）
 
+選択肢の部分（id・name・status を名前順に、権限は呼び出し元の画面のもの）は、S-07 のためにタスク 23 で先に作った（services `getPropertyOptions`）。手順 2 の 30 分の打ち切りと、S-11 の集計は API-21 の残りとしてタスク 26 で作る
+
 **Process**
 
 1. 権限確認

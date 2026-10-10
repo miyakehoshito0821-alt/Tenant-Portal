@@ -1,15 +1,7 @@
+import { formatJstDateTime } from "@/domain/datetime";
+
 // S-15 引き継ぎの通知メール（画面設計書 S-15、モック #S-15）。テキストメールで、モックの見え方を行に直す。
 // テナントの氏名・部署・電話番号・メールアドレスは載せない（ADR-005）
-
-const jst = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Tokyo",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
 
 export function buildHandoffNotice(input: {
   propertyName: string;
@@ -30,7 +22,7 @@ export function buildHandoffNotice(input: {
       // E-06。引き継ぎ日時は日本時間の YYYY-MM-DD HH:MM
       `物件: ${input.propertyName}`,
       `テナント: ${input.tenantName}`,
-      `引き継ぎ日時: ${jst.format(input.handedOffAt)}`,
+      `引き継ぎ日時: ${formatJstDateTime(input.handedOffAt)}`,
       `最初の質問: ${input.firstQuestion}`,
       `折り返しの方法: ${input.callback === "tel" ? "電話" : "メール"}`,
       "",

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { db } from "./db";
 
 export type Property = {
@@ -43,4 +45,30 @@ export async function findPropertyById(id: string): Promise<Property | null> {
         status: data.status,
       }
     : null;
+}
+
+export type PropertyOption = {
+  id: string;
+  name: string;
+  status: "active" | "inactive";
+};
+
+// API-21 の選択肢の部分。T-01 を名前順に（S-07・S-09・S-10・S-13 の物件の選択肢）
+export async function listPropertyOptions(): Promise<PropertyOption[]> {
+  const { data, error } = await db()
+    .from("properties")
+    .select("id, name, status")
+    .order("name", { ascending: true });
+  if (error) {
+    throw new Error(`properties を読めませんでした: ${error.message}`);
+  }
+  return z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        status: z.enum(["active", "inactive"]),
+      }),
+    )
+    .parse(data);
 }

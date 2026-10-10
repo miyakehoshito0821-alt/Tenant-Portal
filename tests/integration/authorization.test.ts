@@ -11,6 +11,8 @@ import { generate, generateSecret } from "otplib";
 import type { Client } from "pg";
 
 import { decideStaffAccess } from "@/app/staff/access";
+import { getHandoff, listHandoffs } from "@/domain/services/handoff-list";
+import { getPropertyOptions } from "@/domain/services/property-options";
 import { encryptTotpSecret, parseTotpKey } from "@/domain/crypto/totp-secret";
 import {
   getCurrentStaff,
@@ -195,5 +197,67 @@ describe("職員画面のガード（画面設計書「権限と表示」、API-
         "inquiry",
       ),
     ).toEqual({ kind: "error" });
+  });
+});
+
+describe("TC-27 問い合わせ担当だけが一覧・CSV・テナントを使える", () => {
+  it("TC-27 #1 保守担当だけの職員は API-13・API-14 が E-FORBIDDEN（C.E-12 の文言）。API-15・API-17 はタスク 24・25 で足す", async () => {
+    const token = await signIn("maintainer@example.com", {
+      inquiry: false,
+      maintainer: true,
+    });
+    const forbidden = {
+      ok: false,
+      error: {
+        code: "E-FORBIDDEN",
+        message:
+          "この画面は「問い合わせ担当」の権限を持つ職員だけが使えます。権限が必要な場合は、システムの運用担当に依頼してください。",
+      },
+    };
+
+    expect(await listHandoffs(token, {}, { now: new Date() })).toEqual(
+      forbidden,
+    );
+    expect(
+      await getHandoff(token, "00000000-0000-4000-8000-000000000000", {
+        now: new Date(),
+      }),
+    ).toEqual(forbidden);
+  });
+});
+
+describe("API-21 物件の選択肢（呼び出し元の画面の権限）", () => {
+  it("問い合わせ担当は S-07 の選択肢として、すべての物件を名前順に（無効な物件も）受け取る。保守担当だけの職員は E-FORBIDDEN", async () => {
+    const inquiry = await signIn("inquiry@example.com", {
+      inquiry: true,
+      maintainer: false,
+    });
+    const maintainer = await signIn("maintainer@example.com", {
+      inquiry: false,
+      maintainer: true,
+    });
+    for (const [name, status] of [
+      ["日本橋 三和ビル", "active"],
+      ["大手町 第一ビル", "inactive"],
+    ]) {
+      await client.query(
+        `insert into properties (name, emergency_name, emergency_tel, office_name, office_tel, status, deactivated_at)
+         values ($1, '防災', '03-1234-5678', '管理', '03-1234-5679', $2, $3)`,
+        [name, status, status === "inactive" ? new Date() : null],
+      );
+    }
+
+    const result = await getPropertyOptions(inquiry, "inquiry", {
+      now: new Date(),
+    });
+    const denied = await getPropertyOptions(maintainer, "inquiry", {
+      now: new Date(),
+    });
+
+    expect(result.ok && result.data.map((p) => [p.name, p.status])).toEqual([
+      ["大手町 第一ビル", "inactive"],
+      ["日本橋 三和ビル", "active"],
+    ]);
+    expect(denied.ok || denied.error.code).toBe("E-FORBIDDEN");
   });
 });

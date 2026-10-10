@@ -428,7 +428,7 @@
 **触るファイル:** `src/app/_components/HandoffSheet.tsx`, `src/app/_components/Conversation.tsx`, `tests/unit/screens/s04-handoff-sheet.test.tsx`
 **大きさ:** S
 
-### - [ ] タスク 23: 引き継ぎの一覧と詳細（API-13・API-14・S-07・S-08）
+### - [x] タスク 23: 引き継ぎの一覧と詳細（API-13・API-14・S-07・S-08）
 
 **持ち越し（タスク 19 から）:** TC-60 #3 の「認証アプリの登録を終える前（pending_mfa）の API-13 は E-UNAUTHENTICATED」を確かめる。
 
@@ -437,11 +437,11 @@
 **説明:** services `listHandoffs`（新しい順に最大 200 件、物件と期間で絞り込み）と `getHandoff`（その時点までのやりとり、保存期間を過ぎた連絡先は出さない）を作り、S-07・S-08 を作る。S-08 の根拠のタブから S-03 を開く。「対応状況はこのポータルでは管理しない」の一行を出す。
 
 **受入基準:**
-- [ ] TC-24, TC-25, TC-26, TC-27（一覧・詳細の部分）と TC-78 #8・#9 が通る
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-07`・`#S-08` と一致する
+- [x] TC-24, TC-25, TC-26, TC-27（一覧・詳細の部分）と TC-78 #8・#9 が通る（タスク 19 から持ち越した TC-60 #3、タスク 21 から持ち越した TC-20 #2・#3 も `handoff-list.test.ts` で通る）
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-07`・`#S-08` と一致する
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/handoff-list.test.ts`, `tests/integration/authorization.test.ts`）、`npm run test:unit`（`s07-handoffs.test.tsx`, `s08-handoff-detail.test.tsx`）
+- [x] `npm run test:integration`（`tests/integration/handoff-list.test.ts`, `tests/integration/authorization.test.ts`）、`npm run test:unit`（`s07-handoffs.test.tsx`, `s08-handoff-detail.test.tsx`）
 
 **依存:** タスク 15, タスク 20, タスク 21
 **設計の参照:** F-06, R-06-1〜R-06-3, AC-06-1〜AC-06-4, API-13, API-14, S-07, S-08, モック `#S-07`・`#S-08`, TC-24〜TC-27, TC-78 #8・#9, TC-57（その画面の行）, 見た目の一致 TC-87・TC-88（タスク 36）
@@ -491,6 +491,8 @@
 ## Phase 6: 物件とマニュアル（J-03 / F-09〜F-11）
 
 ### - [ ] タスク 26: 物件の登録・変更・無効化（API-21〜API-25・S-11・S-12 の物件部分）
+
+**持ち越し（タスク 23 から）:** API-21 の選択肢の部分（services `getPropertyOptions`、`src/domain/services/property-options.ts`）は S-07 のために先に作った。S-11 の一覧（有効なテナント数・冊数・反映状態の集計）と、手順 2 の 30 分の打ち切りをここで足し、選択肢と同じ読み取りにまとめる。
 
 **説明:** 物件の入力の Zod スキーマ、services `listProperties`・`getProperty` と Server Action `createProperty`・`updateProperty`・`deactivateProperty` を作る。S-11 と、S-12 の物件情報・連絡先・無効化の部分を作る（マニュアルの部分はタスク 29）。一覧と詳細を開いたときの 30 分の打ち切りの判定は、版を扱うタスク 27 で足す。
 

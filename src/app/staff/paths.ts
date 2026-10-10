@@ -14,3 +14,17 @@ export const STAFF_PATHS = {
 export function staffHome(staff: { isInquiry: boolean }): string {
   return staff.isInquiry ? STAFF_PATHS["S-07"] : STAFF_PATHS["S-11"];
 }
+
+// S-07 の絞り込み（URL のクエリ）。S-08 の「一覧に戻る」にも残す
+export type HandoffFilters = { property?: string; from?: string; to?: string };
+
+// 物件・開始日・終了日の順で、空の値は付けない
+export function handoffQuery(filters: HandoffFilters): string {
+  const params = new URLSearchParams();
+  for (const key of ["property", "from", "to"] as const) {
+    const value = filters[key];
+    if (value) params.set(key, value);
+  }
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}

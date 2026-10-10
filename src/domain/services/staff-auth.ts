@@ -339,3 +339,33 @@ export async function hasPendingLogin(
     };
   }
 }
+
+type ActiveStaff = Extract<StaffEntry, { status: "active" }>["staff"];
+
+// 職員の操作の先頭の認証と権限（API・IPO 契約書「認証」の権限の表）。ログインを終えていなければ E-UNAUTHENTICATED、
+// 権限が無ければ E-FORBIDDEN（画面は C.E-12）。API-30 と同じく last_active_at を今にする
+export async function authorizeStaff(
+  token: string | undefined,
+  role: "inquiry" | "maintainer",
+  deps: { now: Date },
+): Promise<ActionResult<ActiveStaff>> {
+  const entry = await getCurrentStaff(token, deps);
+  if (!entry.ok) return entry;
+  if (entry.data.status !== "active") {
+    return {
+      ok: false,
+      error: {
+        code: "E-UNAUTHENTICATED",
+        message: MESSAGES["staff.unauthenticated"],
+      },
+    };
+  }
+  const { staff } = entry.data;
+  if (role === "inquiry" ? !staff.isInquiry : !staff.isMaintainer) {
+    return {
+      ok: false,
+      error: { code: "E-FORBIDDEN", message: MESSAGES[`C.E-12.${role}`] },
+    };
+  }
+  return { ok: true, data: staff };
+}

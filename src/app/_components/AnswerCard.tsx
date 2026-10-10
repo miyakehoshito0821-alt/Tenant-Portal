@@ -169,8 +169,9 @@ function Contact({
   );
 }
 
-// 回答の本文で使える書式は改行と **太字** だけ（ANS-07）。それ以外は文字として出す（HTML として解釈しない、ANS-08）
-function formatAnswer(text: string): ReactNode {
+// 回答の本文で使える書式は改行と **太字** だけ（ANS-07）。それ以外は文字として出す（HTML として解釈しない、ANS-08）。
+// S-08 の回答カードでも使う
+export function formatAnswer(text: string): ReactNode {
   return text.split("\n").map((line, i) => (
     <Fragment key={i}>
       {i > 0 && <br />}

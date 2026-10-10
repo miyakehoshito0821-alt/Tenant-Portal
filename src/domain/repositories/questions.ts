@@ -220,3 +220,83 @@ export async function findFirstQuestionBody(
   }
   return data?.body ?? null;
 }
+
+// API-13 の手順 3。やりとりごとの最初の質問（seq = 1）の文
+export async function findFirstQuestionBodies(
+  conversationIds: string[],
+): Promise<Map<string, string>> {
+  if (conversationIds.length === 0) return new Map();
+  const { data, error } = await db()
+    .from("questions")
+    .select("conversation_id, body")
+    .in("conversation_id", conversationIds)
+    .eq("seq", 1);
+  if (error) {
+    throw new Error(`questions を読めませんでした: ${error.message}`);
+  }
+  return new Map(
+    z
+      .array(z.object({ conversation_id: z.string(), body: z.string() }))
+      .parse(data)
+      .map((row) => [row.conversation_id, row.body]),
+  );
+}
+
+export type HandedOffQuestion = {
+  body: string;
+  result: "answered" | "no_evidence" | "refused" | "timeout" | "failed";
+  answer: string | null;
+  sources: { bookName: string; versionId: string; page: number }[];
+  unresolved: boolean;
+};
+
+// API-14 の手順 3。引き継いだ時点（その時刻）までの質問を seq 順に（データモデル Q12）
+export async function listQuestionsUntil(
+  conversationId: string,
+  until: Date,
+): Promise<HandedOffQuestion[]> {
+  const { data, error } = await db()
+    .from("questions")
+    .select("body, result, answer, sources, unresolved_at")
+    .eq("conversation_id", conversationId)
+    .lte("created_at", until.toISOString())
+    .order("seq", { ascending: true });
+  if (error) {
+    throw new Error(`questions を読めませんでした: ${error.message}`);
+  }
+  return z
+    .array(
+      z.object({
+        body: z.string(),
+        result: z.enum([
+          "answered",
+          "no_evidence",
+          "refused",
+          "timeout",
+          "failed",
+        ]),
+        answer: z.string().nullable(),
+        // T-12.sources は根拠の写し（Q13）
+        sources: z.array(
+          z.object({
+            book_name: z.string(),
+            version_id: z.string(),
+            page: z.number().int(),
+          }),
+        ),
+        unresolved_at: z.string().nullable(),
+      }),
+    )
+    .parse(data)
+    .map((row) => ({
+      body: row.body,
+      result: row.result,
+      answer: row.answer,
+      sources: row.sources.map((s) => ({
+        bookName: s.book_name,
+        versionId: s.version_id,
+        page: s.page,
+      })),
+      unresolved: row.unresolved_at !== null,
+    }));
+}
