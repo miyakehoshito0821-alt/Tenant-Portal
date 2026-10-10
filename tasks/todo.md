@@ -260,7 +260,7 @@
 
 **確かめ方:**
 - [x] `npm run test:unit`（`tests/unit/screens/s02-conversation.test.tsx`, `tests/unit/screens/s02-cards.test.tsx`）
-- [ ] 手で: `npm run dev` で、例文を押して回答のカードが出る（本物の Claude を使うので、利用者が確かめる）
+- [x] 手で: `npm run dev` で、例文を押して回答のカードが出る（本物の Claude を使うので、利用者が確かめる）
 
 **依存:** タスク 9, タスク 13
 **設計の参照:** S-02, API-03, ADR-006（例文）, モック `docs/design/mocks/screens.html#S-02`, TC-78 #2, TC-11, TC-15, 見た目の一致 TC-81（タスク 36）
