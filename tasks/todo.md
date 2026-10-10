@@ -13,18 +13,18 @@
 
 ## Phase 1: 土台と外部サービスへの最初の接続
 
-### - [ ] タスク 1: 土台を作る（create-next-app、版の選定、検査の道具）
+### - [x] タスク 1: 土台を作る（create-next-app、版の選定、検査の道具）
 
 **説明:** `create-next-app@latest` に `--eslint` を付けて、TypeScript（strict）・App Router・Tailwind CSS v4・`src/` 構成で初期化する。それ以外の依存は、入れる時点のレジストリと公式のリリース情報で版を選ぶ。Prettier、Vitest（単体: jsdom・`tests/unit/`、結合: node・ファイルを並列にしない・`tests/integration/`）、React Testing Library、tsx、dotenv を入れ、SPEC.md の npm スクリプト（`lint`・`test`・`test:unit`・`test:integration`・`build`・`dev`）を用意する。凍結したモックを `.prettierignore` と `eslint.config.mjs` の ignores に入れる。`vercel.json` に `regions: ["hnd1"]` を書く。選んだ版を要求定義書 §6「選定した版」に書き、索引 §5 に 1 行足す。
 
 **受入基準:**
-- [ ] 4 つの検査と `npm run build` が通る（中身のない単体テスト 1 本と結合テスト 1 本で、2 つの Vitest の設定が動くことを確かめる）
-- [ ] `npx prettier --check .` が `docs/design/mocks/screens.html` を見ない。`git diff mock-agreed -- docs/design/mocks/` が空
-- [ ] 要求定義書 §6「選定した版」がロックファイルの版と一致し、索引 §5 に行がある。`.env.local` が `.gitignore` に入っている
+- [x] 4 つの検査と `npm run build` が通る（中身のない単体テスト 1 本と結合テスト 1 本で、2 つの Vitest の設定が動くことを確かめる）
+- [x] `npx prettier --check .` が `docs/design/mocks/screens.html` を見ない。`git diff mock-agreed -- docs/design/mocks/` が空
+- [x] 要求定義書 §6「選定した版」がロックファイルの版と一致し、索引 §5 に行がある。`.env.local` が `.gitignore` に入っている
 
 **確かめ方:**
-- [ ] `npx prettier --check .` / `npm run lint` / `npx tsc --noEmit` / `npm test` / `npm run build`
-- [ ] `npm run dev` をバックグラウンドで起動し、`curl -s -o /dev/null -w "%{http_code}" http://localhost:3000` が 200、そのあと止める
+- [x] `npx prettier --check .` / `npm run lint` / `npx tsc --noEmit` / `npm test` / `npm run build`
+- [x] `npm run dev` をバックグラウンドで起動し、`curl -s -o /dev/null -w "%{http_code}" http://localhost:3000` が 200、そのあと止める
 
 **依存:** なし
 **設計の参照:** 要求定義書 §6（技術前提・実装上の注意・版の方針）、SPEC.md Commands・Project Structure、インフラ・実行環境設計書 §3（関数の地域）

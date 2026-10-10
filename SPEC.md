@@ -78,7 +78,7 @@ Backup:     npm run db:backup    # pg_dump で本番 DB を書き出す（開発
 Eval:       npm run eval         # 本物の Claude で回答品質を測る（TC-12・TC-16、手で動かす。API の費用がかかる）
 ```
 
-**検査から外すもの**: 凍結したモック `docs/design/mocks/screens.html` は、整形・lint・自動修正のどれにも触らせない。土台のタスクで `.prettierignore` と `eslint.config.mjs` の ignores に入れる（覚えておく運用にしない）。
+**検査から外すもの**: 凍結したモック `docs/design/mocks/screens.html` は、整形・lint・自動修正のどれにも触らせない。土台のタスクで `.prettierignore` と `eslint.config.mjs` の ignores に入れる（覚えておく運用にしない）。Markdown（設計書・ADR・SPEC・タスク）は整形の検査に含めない（`.prettierignore` の `*.md`）。凍結した設計書を空白だけの差分で書き換えないため（土台のタスクで利用者と合意）。
 
 結合テストは、接続先が本番用の Supabase プロジェクトなら始めずに止める（検証設計書の前提環境）。
 

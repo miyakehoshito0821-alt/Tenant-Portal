@@ -1,0 +1,4 @@
+# 凍結したモック（タグ mock-agreed）。整形で書き換えない（SPEC.md Commands）
+docs/design/mocks/screens.html
+# Markdown（設計書・ADR・SPEC・タスク）は整形の検査に含めない。凍結した設計書を空白の差分で書き換えないため（2026-10-10 利用者と合意）
+*.md
