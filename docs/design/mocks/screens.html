@@ -341,7 +341,7 @@ section.screen.is-active { display: block; }
 
 <!-- S-05 職員ログイン -->
 <section id="S-05" class="screen" data-name="職員ログイン" data-side="staff-auth"
-  data-states="init:初期,error:エラー（メール・パスワードが違う）,neterror:エラー（接続できない）,idle:無操作 30 分でログアウト,limit:ログインから 12 時間でログアウト">
+  data-states="init:初期,error:エラー（メール・パスワードが違う）,neterror:エラー（接続できない）,locked:エラー（15 分ログインできない）,idle:無操作 30 分でログアウト,limit:ログインから 12 時間でログアウト">
   <div class="min-h-dvh flex flex-col items-center px-4 pt-16 pb-24">
     <div class="w-full max-w-[400px] flex flex-col gap-6">
       <div>
@@ -361,6 +361,7 @@ section.screen.is-active { display: block; }
         </div>
         <p class="field-error" data-st="error" data-id="S-05.E-08"><i data-lucide="circle-x" class="size-4"></i>メールアドレスまたはパスワードが正しくありません</p>
         <p class="field-error" data-st="neterror" data-id="S-05.E-11"><i data-lucide="circle-x" class="size-4"></i>接続できませんでした。通信状況を確かめて、もう一度お試しください。</p>
+        <div class="notice notice-error" data-st="locked" data-id="S-05.E-12"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>ログインの誤りが続いたため、15 分間はログインできません。<b>21:47</b> 以降にもう一度お試しください。</p></div>
         <button class="btn-primary w-full" type="submit" data-id="S-05.E-09" data-f="F-12">次へ</button>
       </form>
       <p class="text-sm text-fg-meta" data-id="S-05.E-10">パスワードが分からないとき、認証アプリを入れたスマホを替えたときは、システムの運用担当に連絡してください。</p>
@@ -370,7 +371,7 @@ section.screen.is-active { display: block; }
 
 <!-- S-06 ワンタイムコード -->
 <section id="S-06" class="screen" data-name="ワンタイムコード" data-side="staff-auth"
-  data-states="init:初期,error:エラー（コードが違う）,neterror:エラー（接続できない）">
+  data-states="init:初期,error:エラー（コードが違う）,neterror:エラー（接続できない）,locked:エラー（15 分ログインできない）">
   <div class="min-h-dvh flex flex-col items-center px-4 pt-16 pb-24">
     <div class="w-full max-w-[400px] flex flex-col gap-6">
       <div>
@@ -385,6 +386,7 @@ section.screen.is-active { display: block; }
           <p class="field-error" data-st="error" data-id="S-06.E-05"><i data-lucide="circle-x" class="size-4"></i>ワンタイムコードが正しくありません。認証アプリの最新のコードを入力してください</p>
           <p class="field-error" data-st="neterror" data-id="S-06.E-08"><i data-lucide="circle-x" class="size-4"></i>接続できませんでした。通信状況を確かめて、もう一度お試しください。</p>
         </div>
+        <div class="notice notice-error" data-st="locked" data-id="S-06.E-09"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>ログインの誤りが続いたため、15 分間はログインできません。<b>21:47</b> 以降にもう一度お試しください。</p></div>
         <button class="btn-primary w-full" type="submit" data-id="S-06.E-06" data-f="F-12">ログイン</button>
         <a class="btn-ghost self-start" href="#S-05" data-id="S-06.E-07"><i data-lucide="chevron-left" class="size-4"></i>メールアドレスの入力に戻る</a>
       </form>
@@ -394,7 +396,7 @@ section.screen.is-active { display: block; }
 
 <!-- S-14 認証アプリの登録（初回ログインのときだけ） -->
 <section id="S-14" class="screen" data-name="認証アプリの登録" data-side="staff-auth"
-  data-states="init:初期,error:エラー（コードが違う）,neterror:エラー（接続できない）,prepfail:エラー（登録の準備ができない）">
+  data-states="init:初期,error:エラー（コードが違う）,neterror:エラー（接続できない）,prepfail:エラー（登録の準備ができない）,locked:エラー（15 分ログインできない）">
   <div class="min-h-dvh flex flex-col items-center px-4 pt-16 pb-24">
     <div class="w-full max-w-[440px] flex flex-col gap-6">
       <div>
@@ -421,6 +423,7 @@ section.screen.is-active { display: block; }
           <p class="field-error" data-st="error" data-id="S-14.E-08"><i data-lucide="circle-x" class="size-4"></i>コードが正しくありません。アプリに表示されている最新のコードを入力してください</p>
           <p class="field-error" data-st="neterror" data-id="S-14.E-10"><i data-lucide="circle-x" class="size-4"></i>接続できませんでした。通信状況を確かめて、もう一度お試しください。</p>
         </div>
+        <div class="notice notice-error" data-st="locked" data-id="S-14.E-12"><i data-lucide="triangle-alert" class="size-4 shrink-0 mt-0.5"></i><p>ログインの誤りが続いたため、15 分間はログインできません。<b>21:47</b> 以降にもう一度お試しください。</p></div>
         <button class="btn-primary w-full" type="submit" data-id="S-14.E-09" data-f="F-12">登録してログイン</button>
       </form>
     </div>
@@ -491,7 +494,7 @@ section.screen.is-active { display: block; }
 
     <!-- S-07 引き継ぎの一覧 -->
     <section id="S-07" class="screen p-6 lg:p-8" data-name="引き継ぎの一覧" data-side="staff" data-role="inquiry"
-      data-states="init:一覧,loading:読込中,empty:空（条件に合うものなし）,error:エラー（読み込めない）">
+      data-states="init:一覧,capped:一覧（200 件を超える）,loading:読込中,empty:空（条件に合うものなし）,error:エラー（読み込めない）">
       <div class="flex flex-col gap-5 max-w-[1100px]">
         <h1 class="text-xl font-bold" data-id="S-07.E-01">引き継ぎ</h1>
         <p class="text-sm text-fg-muted flex items-center gap-1" data-id="S-07.E-11"><i data-lucide="info" class="size-4 shrink-0"></i>対応状況はこのポータルでは管理しません。テナントへの返答は電話・メールで行ってください。</p>
@@ -504,7 +507,8 @@ section.screen.is-active { display: block; }
         </div>
         <p class="field-error" hidden id="s07-range" data-id="S-07.E-12"><i data-lucide="circle-x" class="size-4"></i>期間の開始日は、終了日より前にしてください</p>
         <p class="text-sm text-fg-meta" data-st-not="loading error" data-id="S-07.E-07"><span id="s07-count">0</span> 件（新しい順）</p>
-        <div class="card overflow-x-auto" data-st="init">
+        <p class="notice" data-st="capped" data-id="S-07.E-13"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i>新しい 200 件を表示しています。古いものは期間で絞り込んでください。</p>
+        <div class="card overflow-x-auto" data-st="init capped">
           <table class="list-table" data-id="S-07.E-08" data-f="F-06">
             <thead><tr><th>日時</th><th>物件</th><th>テナント</th><th>最初の質問</th></tr></thead>
             <tbody id="s07-rows"></tbody>
@@ -552,11 +556,11 @@ section.screen.is-active { display: block; }
 
     <!-- S-09 答えられなかった質問 -->
     <section id="S-09" class="screen p-6 lg:p-8" data-name="答えられなかった質問" data-side="staff" data-role="inquiry"
-      data-states="init:一覧,loading:読込中,empty:空（条件に合うものなし）,error:エラー（読み込めない）,csverror:エラー（CSV を書き出せない）">
+      data-states="init:一覧,loading:読込中,capped:一覧（200 件を超える）,empty:空（条件に合うものなし）,error:エラー（読み込めない）,csverror:エラー（CSV を書き出せない）">
       <div class="flex flex-col gap-5 max-w-[1100px]">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <h1 class="text-xl font-bold" data-id="S-09.E-01">答えられなかった質問</h1>
-          <button class="btn-primary" id="s09-csv" data-id="S-09.E-02" data-f="F-07" data-st="init csverror"><i data-lucide="download" class="size-4"></i>CSV で書き出す</button>
+          <button class="btn-primary" id="s09-csv" data-id="S-09.E-02" data-f="F-07" data-st="init csverror capped"><i data-lucide="download" class="size-4"></i>CSV で書き出す</button>
         </div>
         <div class="flex flex-wrap gap-3 items-end" data-id="S-09.E-03" data-f="F-07">
           <div class="field"><label class="field-label" for="s09-prop">物件</label>
@@ -579,7 +583,8 @@ section.screen.is-active { display: block; }
         <p class="field-error" hidden id="s09-range" data-id="S-09.E-15"><i data-lucide="circle-x" class="size-4"></i>期間の開始日は、終了日より前にしてください</p>
         <p class="field-error justify-end" data-st="csverror" data-id="S-09.E-16"><i data-lucide="circle-x" class="size-4"></i>CSV を書き出せませんでした。もう一度お試しください。</p>
         <p class="text-sm text-fg-meta" data-st-not="loading error" data-id="S-09.E-09"><span id="s09-count">0</span> 件（新しい順）。行を押すと回答と根拠を表示します。CSV には連絡先を含めません。</p>
-        <div class="card overflow-x-auto" data-st="init csverror">
+        <p class="notice" data-st="capped" data-id="S-09.E-17"><i data-lucide="info" class="size-4 shrink-0 mt-0.5"></i>新しい 200 件を表示しています。CSV にはこの条件に合う全件が入ります。古いものは期間で絞り込んでください。</p>
+        <div class="card overflow-x-auto" data-st="init csverror capped">
           <table class="list-table" data-id="S-09.E-10" data-f="F-07">
             <thead><tr><th>日時</th><th>物件</th><th>テナント</th><th>質問</th><th>種類</th></tr></thead>
             <tbody id="s09-rows"></tbody>
@@ -677,6 +682,7 @@ section.screen.is-active { display: block; }
                 <tbody id="s12-rows"></tbody>
               </table>
             </div>
+            <div class="notice" id="s12-progress" hidden data-id="S-12.E-33" data-f="F-10" role="status"><i data-lucide="loader-circle" class="size-4 shrink-0 mt-0.5 animate-spin"></i><p>「<span id="s12-prog-name"></span>」を取り込み中です（<b id="s12-prog-n">0</b> / <span id="s12-prog-total">0</span> ページ）。<b>終わるまでこの画面を閉じないでください。</b>閉じると取り込みが止まり、30 分後に「失敗」になります。</p></div>
             <p id="s12-nomanual" hidden class="text-sm text-fg-muted" data-id="S-12.E-13">まだマニュアルがありません。マニュアルが 1 冊も反映されるまで、この物件のテナントの質問には答えられません。</p>
           </div>
 
@@ -1350,7 +1356,10 @@ function manualModal(mode, i) {
     const target = m || { name: $('#mm-name').value.trim(), pages: 0 };
     target.file = file.name; target.at = '2026-10-10 21:30'; target.st = 'busy'; if (!m) { target.pages = 28; p.manuals.push(target); }
     closeModal(); renderPropDetail();
-    setTimeout(() => { target.st = 'ok'; if (location.hash === '#S-12') renderPropDetail(); }, 8000);
+    const total = target.pages, prog = $('#s12-progress'); let n = 0;
+    $('#s12-prog-name').textContent = target.name; $('#s12-prog-total').textContent = total; $('#s12-prog-n').textContent = 0; prog.hidden = false; icons();
+    const tick = setInterval(() => { n = Math.min(total, n + Math.ceil(total / 8)); $('#s12-prog-n').textContent = n;
+      if (n >= total) { clearInterval(tick); target.st = 'ok'; prog.hidden = true; if (location.hash === '#S-12') renderPropDetail(); } }, 1000);
   });
 }
 $('#s12-add').addEventListener('click', () => manualModal('add'));

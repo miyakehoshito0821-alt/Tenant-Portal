@@ -158,7 +158,7 @@ stateDiagram-v2
 
 ### T-03 users
 
-**目的**: 職員 1 人 1 アカウントと権限（§6 でテーブル名 `users`）  **由来**: F-12  **書く操作**: API-11（秘密鍵の登録）、運用者のスクリプト（作成・再設定・無効化、R-12-6）  **読む操作**: API-07（通知先）, API-08, API-09, API-10, API-30
+**目的**: 職員 1 人 1 アカウントと権限（§6 でテーブル名 `users`）  **由来**: F-12  **書く操作**: API-08・API-09・API-11（誤りの回数）、API-11（秘密鍵の登録）、運用者のスクリプト（作成・再設定・無効化、R-12-6）  **読む操作**: API-07（通知先）, API-08, API-09, API-10, API-30
 
 | カラム | 型 | NULL | 既定値 | 制約 | 説明 | 由来 |
 |-------|-----|------|--------|------|------|------|
@@ -170,6 +170,8 @@ stateDiagram-v2
 | is_inquiry | boolean | NO | false | | 問い合わせ担当の権限 | R-12-3 |
 | is_maintainer | boolean | NO | false | | マニュアル保守担当の権限 | R-12-3 |
 | status | text | NO | 'active' | CHECK (status IN ('active','inactive')) | 有効 / 無効 | R-05-7（有効な職員だけに通知） |
+| login_fail_count | integer | NO | 0 | CHECK (login_fail_count >= 0) | パスワードかワンタイムコードを続けて誤った回数。ログインを終えたら 0 | R-12-7 |
+| login_locked_until | timestamptz | YES | — | | ログインの受付停止の解除時刻（5 回目の誤りから 15 分）。S-05.E-12 の {HH:MM} | R-12-7 |
 | created_at | timestamptz | NO | now() | | 作成日時 | 方針 |
 | updated_at | timestamptz | NO | now() | | 更新日時 | 方針 |
 
@@ -195,6 +197,7 @@ stateDiagram-v2
 | created_at | timestamptz | NO | now() | | パスワードを確かめた日時 | 方針 |
 | authenticated_at | timestamptz | YES | — | CHECK ((stage = 'active') = (authenticated_at IS NOT NULL)) | ログインを終えた日時。12 時間の上限はここから数える | R-12-4 |
 | last_active_at | timestamptz | NO | now() | | 最後に操作した日時。30 分の無操作はここから数える | R-12-4 |
+| pending_totp_secret_enc | text | YES | — | CHECK (pending_totp_secret_enc IS NULL OR stage = 'pending_mfa') | S-14 で表示中の、まだ確定していない認証アプリの秘密鍵（AES-256-GCM で暗号化）。API-11 で T-03 に移して消す | R-12-5, API-10 |
 
 **状態遷移**
 
@@ -210,7 +213,7 @@ stateDiagram-v2
 |------|-----------|----------------|------|
 | [*] → pending_mfa | API-08 | U-02, U-03 | メールアドレスとパスワードが正しく、職員が active |
 | pending_mfa → active | API-09 / API-11 | 同上 | ワンタイムコードが正しい |
-| pending_mfa → 削除 | 期限切れの掃除 | — | 待ちの有効時間は L4 API・IPO 契約で決める（保留リンク） |
+| pending_mfa → 削除 | 期限切れの掃除 | — | created_at から 10 分（API・IPO 契約 Q5） |
 | active → 削除 | API-12 / 期限切れの掃除 | — | ログアウト、または last_active_at から 30 分、authenticated_at から 12 時間 |
 
 ### T-05 tenant_sessions
@@ -269,10 +272,10 @@ stateDiagram-v2
 
 | 遷移 | 起こす操作 | 許可される利用者 | 条件 |
 |------|-----------|----------------|------|
-| [*] → processing | API-26 | U-03 | 物件が active、冊名が重複しない、PDF |
-| ready / failed → processing | API-27 | U-03 | 物件が active、PDF |
+| [*] → processing | API-26 | U-03 | 物件が active、冊名が重複しない |
+| ready / failed / processing → processing | API-27 | U-03 | 物件が active |
 | processing → ready | ANS-04 | システム | 新しい版の全ページが成功。active_version_id を新しい版にし、前の版を消す |
-| processing → failed | ANS-04 | システム | 1 ページでも失敗、または 30 分を超えた。active_version_id は前の版のまま |
+| processing → failed | ANS-04（API-31・API-32・JOB-01） | システム | 1 ページでも失敗、ブラウザが失敗を送った、または 30 分を超えた。active_version_id は前の版のまま |
 | 任意 → 削除 | API-28 | U-03 | 物件が active |
 
 ### T-08 book_versions
@@ -286,7 +289,7 @@ stateDiagram-v2
 | status | text | NO | 'processing' | CHECK (status IN ('processing','active','failed')) | 取り込み中 / 根拠に使っている / 失敗（失敗した版はページを消して残す） | ANS-04 |
 | file_name | text | NO | — | CHECK (char_length BETWEEN 1 AND 255) | アップロードされたファイル名（S-12 のファイル） | S-12.E-12 |
 | file_size | integer | NO | — | CHECK (file_size BETWEEN 1 AND 52428800) | ファイルの大きさ（バイト、50MB まで） | S-12 書き戻し |
-| page_count | integer | NO | — | CHECK (page_count >= 1) | ページ数（S-12 のページ） | S-12.E-12 |
+| page_count | integer | NO | — | CHECK (page_count BETWEEN 1 AND 1000) | ページ数（S-12 のページ） | S-12.E-12 |
 | uploaded_at | timestamptz | NO | now() | | アップロードした日時（N-05 の 30 分の起点） | N-05 |
 | finished_at | timestamptz | YES | — | CHECK ((status = 'processing') = (finished_at IS NULL)) | 反映済み・失敗になった日時 | N-05 |
 

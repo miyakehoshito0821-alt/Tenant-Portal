@@ -212,7 +212,7 @@ journey
 | フロントエンド: 部品キット | 使わない。Tailwind のユーティリティクラスで自作する | 与件（お題） | L3 画面構成 |
 | フロントエンド: アイコン / フォント | アイコンは絵文字ではなくアイコンライブラリを使う。フォントは `next/font/google` で読み込む | 与件（お題） | L3 画面構成 |
 | フロントエンド: アイコンライブラリ | Lucide（React 用パッケージ。モックでは同じアイコンを CDN で使用） | L3 画面構成で決定（画面設計書） | L3 画面構成 |
-| フロントエンド: フォームライブラリ | 未定 — L4 API・IPO 契約で決める（入出力のバリデーションの Zod と合わせて決めるため、L3 画面構成から移した） | L3 画面構成で決める段を変更（2026-10-10） | L4 API・IPO 契約 |
+| フロントエンド: フォームライブラリ | 使わない。React の `useActionState` と、サーバー・クライアントで共有する Zod のスキーマで組む。確かめた資料: https://nextjs.org/docs/app/guides/forms | L4 API・IPO 契約で決定（API・IPO 契約書） | L4 API・IPO 契約 |
 | フロントエンド: クライアント状態 | React の `useState` のみ。状態管理ライブラリは入れない | 与件（お題） | L3 画面構成 |
 | 入出力のバリデーション | Zod | 与件（お題） | L4 API・IPO 契約 |
 | アプリの形と境界 | Next.js の単一アプリ（`backend/`・`frontend/` に分けない）。サーバー側は Route Handlers（`src/app/api/`）と Server Actions（`src/app/actions/`）。OpenAPI からの API クライアント自動生成は行わない | 与件（お題） | L4 API・IPO 契約（変種を決める） |
@@ -225,7 +225,10 @@ journey
 | データストア: RLS | 全テーブルで RLS を有効にし、ポリシーは作らない（公開キーからは読み書きできない）。アクセスはサーバー側から `SUPABASE_SECRET_KEY` で repository を通してだけ行い、物件・権限の確認は services で行う | L4 データモデルで決定（データモデル設計書） | L4 データモデル |
 | 認証 | 自前で実装する。パスワードはハッシュ化して `users` テーブルに保存する。Supabase Auth は使わない | 与件（お題） | L4 API・IPO 契約、L4 データモデル |
 | 認証: セッションの保存場所 | テナント・職員ともセッションを DB のテーブル（T-04, T-05）に持ち、Cookie にはランダムな値だけを入れる。テナントコードは HMAC-SHA256、認証アプリの秘密鍵は AES-256-GCM で暗号化して保存 | L4 データモデルで決定（データモデル設計書。§6 の「セッション管理の方式」のうち保存場所だけをこの段で決めた） | L4 データモデル、L4 API・IPO 契約 |
-| 認証: パスワードハッシュのライブラリ / Cookie の設定 / ワンタイムコード待ちの有効時間 | 未定 — L4 API・IPO 契約で決める | 与件（お題）で決める段を指定 | L4 API・IPO 契約 |
+| 認証: パスワードハッシュ / ワンタイムコード | パスワードは `@node-rs/argon2` の Argon2id（メモリ 19MiB・反復 2・並列 1、OWASP の推奨値）。ワンタイムコードは `otplib` の TOTP（30 秒・6 桁・前後 1 ステップまで）。確かめた資料: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html | L4 API・IPO 契約で決定（API・IPO 契約書） | L4 API・IPO 契約 |
+| 認証: Cookie / セッションの時間 | テナント `tp_tenant`（90 日）、職員 `tp_staff`（ブラウザを閉じるまで、期限はサーバーが判定）。どちらも HttpOnly・Secure・SameSite=Lax・Path=/、中身はランダムな 32 バイト。ワンタイムコード待ちは 10 分 | L4 API・IPO 契約で決定（API・IPO 契約書） | L4 API・IPO 契約 |
+| PDF の取り込み（ブラウザ） | 職員のブラウザで PDF.js（`pdfjs-dist`）を使ってページの画像と文字を取り出し、1 ページずつ送る。理由: Vercel の関数は 1 回 4.5MB・最大 300 秒まで（https://vercel.com/docs/functions/limitations ）、ファイル保管サービスは使わない | L4 API・IPO 契約で決定（API・IPO 契約書、回答生成の方式 D-16） | L4 API・IPO 契約、L4 回答生成の方式 |
+| メール送信 | Resend（`resend` の TypeScript SDK、サーバー側だけ、API キーは `RESEND_API_KEY`）。無料プランは月 3,000 通・1 日 100 通、本番は送信元ドメインの確認が要る。確かめた資料: https://resend.com/docs/send-with-nextjs 、https://resend.com/pricing | L4 API・IPO 契約で提案して合意（与件なし。利用者が提案と組み込みを依頼） | L4 API・IPO 契約、L4 インフラ・実行環境 |
 | LLM（AI API） | アプリから LLM の API を呼ぶ。呼び出しはサーバー側（Route Handlers / Server Actions）だけで、ブラウザからは直接呼ばない。出力は Structured Output（JSON）で受け取り Zod で検証する。API キーは `.env.local` にサーバー専用の環境変数として置き、`NEXT_PUBLIC_` を付けない | 与件（お題） | L4 回答生成の方式、L4 API・IPO 契約 |
 | LLM: API 名 / モデル名 | Anthropic の Claude API。モデルは PDF の取り込み・回答・試し質問のすべてに Claude Sonnet 5.5（`claude-sonnet-5-5`）。TypeScript の公式 SDK（`@anthropic-ai/sdk`、版は土台作成時に選定）からサーバー側でだけ呼ぶ。確かめた資料: https://platform.claude.com/docs/en/about-claude/models/overview 、https://platform.claude.com/docs/en/about-claude/pricing | L4 回答生成の方式で決定（ADR-007。お題の表に記載がなく、提案して合意） | L4 回答生成の方式、L4 API・IPO 契約 |
 | 実行場所 | 開発中はローカル（`http://localhost:3000`）。デプロイ先はアプリが Vercel、DB が Supabase（Build の最後に公開 URL で動作を確認する）。設定はそれぞれの管理画面で行う。Docker は使わない | 与件（お題） | L4 インフラ・実行環境（引き継ぐ） |
