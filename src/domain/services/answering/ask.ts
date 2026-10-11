@@ -41,7 +41,7 @@ export type AskResult = {
   };
 };
 
-type Outcome =
+export type Outcome =
   | { result: "answered"; answer: string; sources: VerifiedSource[] }
   | { result: "no_evidence" | "refused" }
   | { result: "timeout" }
@@ -307,8 +307,9 @@ async function respond(input: {
   };
 }
 
-// ANS-05 → ANS-09 / ANS-06 → ANS-07 → ANS-08。deadline を過ぎたら打ち切り（D-14）
-async function answer(input: {
+// ANS-05 → ANS-09 / ANS-06 → ANS-07 → ANS-08。deadline を過ぎたら打ち切り（D-14）。
+// 記録はしない（回答品質の評価 npm run eval もこれを直接呼ぶ）
+export async function answer(input: {
   question: string;
   history: HistoryTurn[];
   propertyId: string;
