@@ -9,6 +9,7 @@ export type Conversation = {
   kind: "tenant" | "trial";
   propertyId: string;
   tenantId: string | null;
+  userId: string | null;
 };
 
 export async function findConversation(
@@ -16,13 +17,14 @@ export async function findConversation(
 ): Promise<Conversation | null> {
   const { data, error } = await db()
     .from("conversations")
-    .select("id, kind, property_id, tenant_id")
+    .select("id, kind, property_id, tenant_id, user_id")
     .eq("id", id)
     .maybeSingle<{
       id: string;
       kind: "tenant" | "trial";
       property_id: string;
       tenant_id: string | null;
+      user_id: string | null;
     }>();
   if (error) {
     throw new Error(`conversations を読めませんでした: ${error.message}`);
@@ -33,6 +35,7 @@ export async function findConversation(
         kind: data.kind,
         propertyId: data.property_id,
         tenantId: data.tenant_id,
+        userId: data.user_id,
       }
     : null;
 }
@@ -50,6 +53,30 @@ export async function insertTenantConversation(input: {
       kind: "tenant",
       property_id: input.propertyId,
       tenant_id: input.tenantId,
+      created_at: at,
+      last_question_at: at,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error) {
+    throw new Error(`conversations に書けませんでした: ${error.message}`);
+  }
+  return data.id;
+}
+
+// API-04 の手順 4。試し質問の最初の質問でやりとりを作る（質問した主体は職員）
+export async function insertTrialConversation(input: {
+  propertyId: string;
+  userId: string;
+  now: Date;
+}): Promise<string> {
+  const at = input.now.toISOString();
+  const { data, error } = await db()
+    .from("conversations")
+    .insert({
+      kind: "trial",
+      property_id: input.propertyId,
+      user_id: input.userId,
       created_at: at,
       last_question_at: at,
     })

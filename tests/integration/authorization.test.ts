@@ -16,6 +16,8 @@ import type { Client } from "pg";
 import { POST as postPage } from "@/app/api/book-versions/[versionId]/pages/[page]/route";
 import { GET as getUnansweredCsv } from "@/app/api/unanswered-questions.csv/route";
 import { decideStaffAccess } from "@/app/staff/access";
+import { createFakeLlm } from "@/domain/llm/fake";
+import { askTrialQuestion } from "@/domain/services/answering/ask";
 import { getHandoff, listHandoffs } from "@/domain/services/handoff-list";
 import {
   completeBookVersion,
@@ -383,7 +385,7 @@ describe("TC-42 問い合わせ担当だけでは物件を管理できない", (
     expect(after.rows).toEqual(before.rows);
   });
 
-  it("TC-42 #2・TC-50 問い合わせ担当だけの職員の API-26・API-27・API-28・API-32 は E-FORBIDDEN、TC-42 #3 POST /api/book-versions/{id}/pages/1 は 403 E-FORBIDDEN で、T-07〜T-09 は変わらない。API-04 はタスク 30 で足す", async () => {
+  it("TC-42 #2・TC-50 問い合わせ担当だけの職員の API-26・API-27・API-28・API-32 ・API-04 は E-FORBIDDEN、TC-42 #3 POST /api/book-versions/{id}/pages/1 は 403 E-FORBIDDEN で、T-07〜T-09・T-11 は変わらない", async () => {
     const token = await signIn("inquiry@example.com", {
       inquiry: true,
       maintainer: false,
@@ -423,6 +425,13 @@ describe("TC-42 問い合わせ担当だけでは物件を管理できない", (
         { versionId: v.rows[0].id, outcome: "completed" },
         now,
       ),
+      await askTrialQuestion(
+        { token, propertyId: p.rows[0].id, question: "空調は？" },
+        {
+          ...now,
+          llm: createFakeLlm(() => ({ error: new Error("呼ばない") })),
+        },
+      ),
     ];
 
     const form = new FormData();
@@ -449,11 +458,16 @@ describe("TC-42 問い合わせ担当だけでは物件を管理できない", (
       "E-FORBIDDEN",
       "E-FORBIDDEN",
       "E-FORBIDDEN",
+      "E-FORBIDDEN",
     ]);
     expect(page.status).toBe(403);
     expect((await page.json()).error.code).toBe("E-FORBIDDEN");
     expect(await snapshot()).toEqual(before);
     const pages = await client.query("select count(*)::int as n from pages");
     expect(pages.rows[0].n).toBe(0);
+    const conversations = await client.query(
+      "select count(*)::int as n from conversations",
+    );
+    expect(conversations.rows[0].n).toBe(0);
   });
 });

@@ -11,14 +11,19 @@ import { generate, generateSecret } from "otplib";
 import type { Client } from "pg";
 
 import { encryptTotpSecret, parseTotpKey } from "@/domain/crypto/totp-secret";
+import { createFakeLlm } from "@/domain/llm/fake";
 import { createFakeMail } from "@/domain/mail/fake";
+import { askTrialQuestion } from "@/domain/services/answering/ask";
 import { createHandoff } from "@/domain/services/handoff";
 import {
   loginWithPassword,
   verifyOneTimeCode,
 } from "@/domain/services/staff-auth";
 import { enterWithTenantCode } from "@/domain/services/tenant-entry";
-import { listUnansweredQuestions } from "@/domain/services/unanswered";
+import {
+  listAllUnansweredQuestions,
+  listUnansweredQuestions,
+} from "@/domain/services/unanswered";
 import { markUnresolved } from "@/domain/services/unresolved";
 import { hashTenantCode } from "@/domain/tenant-code";
 
@@ -238,6 +243,55 @@ describe("TC-28 答えられなかった質問の種類", () => {
     const result = await listUnansweredQuestions(token, {}, { now });
 
     expect(result.ok && result.data.items).toEqual([]);
+  });
+});
+
+describe("TC-31 試し質問は答えられなかった質問に載らない", () => {
+  it("TC-31 #1・#2 保守担当が API-04 で根拠なしと断りの試し質問をしても API-15・API-16 に載らない。その質問をテナントの API-06 に渡すと E-FORBIDDEN", async () => {
+    const inquiry = await signIn();
+    const maintainer = await signIn({ inquiry: false, maintainer: true });
+    const a = await property("物件A");
+    const noEvidence = await askTrialQuestion(
+      { token: maintainer, propertyId: a, question: "駐車場は？" },
+      {
+        now,
+        llm: createFakeLlm(() => ({
+          json: { safety: "allowed", keywords: ["駐車場"] },
+        })),
+      },
+    );
+    const refused = await askTrialQuestion(
+      { token: maintainer, propertyId: a, question: "ブレーカーは？" },
+      {
+        now,
+        llm: createFakeLlm(() => ({
+          json: { safety: "restricted", keywords: [] },
+        })),
+      },
+    );
+    if (!noEvidence.ok || !refused.ok) throw new Error("準備できませんでした");
+    expect(noEvidence.data.question.result).toBe("no_evidence");
+    expect(refused.data.question.result).toBe("refused");
+    await client.query(
+      "insert into tenants (property_id, name, code_hmac) values ($1, 'テナント', $2)",
+      [a, hashTenantCode("K7QM2XPA9DLE", hmacKey)],
+    );
+    const entered = await enterWithTenantCode(
+      { code: "K7QM2XPA9DLE", ip: "203.0.113.170" },
+      { now },
+    );
+    if (!entered.ok) throw new Error("入場できませんでした");
+
+    const list = await listUnansweredQuestions(inquiry, {}, { now });
+    const csv = await listAllUnansweredQuestions(inquiry, {}, { now });
+    const marked = await markUnresolved(
+      { token: entered.data.token, questionId: noEvidence.data.question.id },
+      { now },
+    );
+
+    expect(list.ok && list.data.items).toEqual([]);
+    expect(csv.ok && csv.data).toEqual([]);
+    expect(marked.ok || marked.error.code).toBe("E-FORBIDDEN");
   });
 });
 

@@ -563,18 +563,18 @@
 **触るファイル:** `src/app/staff/properties/[id]/_components/BookManager.tsx`, `src/app/staff/properties/[id]/_components/browser-ingest.ts`, `src/app/staff/properties/[id]/page.tsx`, テスト 2 本
 **大きさ:** M
 
-### - [ ] タスク 30: 試し質問（API-04・S-13）
+### - [x] タスク 30: 試し質問（API-04・S-13）
 
 **持ち越し（タスク 27・29 から）:** S-12.E-10 は `/staff/trial?property={物件 ID}` で開く（`trialPath`）ので、S-13 はこの property を最初の選択にする。TC-42 #2 の「問い合わせ担当だけの職員の API-04 は E-FORBIDDEN」を `tests/integration/authorization.test.ts` に足す。
 
 **説明:** Server Action `askTrialQuestion` を、API-03 と同じ ANS-05〜ANS-10 で作る（記録の種類だけ「試し質問」、引き継ぎと「解決しなかった」は無い）。S-13 を作り、S-12 の「試し質問で確かめる」からも開けるようにする。
 
 **受入基準:**
-- [ ] TC-53, TC-54, TC-31 と TC-78 #14 が通る
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-13` と一致する
+- [x] TC-53, TC-54, TC-31 と TC-78 #14 が通る（あわせて TC-42 #2 の API-04）
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-13` と一致する（単体テストと本番ビルドの HTML で確かめた。ブラウザでの見比べは Checkpoint 6 で利用者が行う）
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/trial.test.ts`, `tests/integration/unanswered.test.ts`）、`npm run test:unit`（`s13-trial.test.tsx`）
+- [x] `npm run test:integration`（`tests/integration/trial.test.ts`, `tests/integration/unanswered.test.ts`）、`npm run test:unit`（`s13-trial.test.tsx`）
 
 **依存:** タスク 27
 **設計の参照:** F-11, R-11-1, R-11-2, AC-11-1〜AC-11-3, AC-07-5, API-04, S-13, モック `#S-13`, TC-31, TC-53, TC-54, TC-78 #14, 見た目の一致 TC-93（タスク 36）

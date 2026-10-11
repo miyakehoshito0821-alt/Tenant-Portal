@@ -320,7 +320,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 **Process**
 
 1. 職員のセッションと is_maintainer を確かめる（E-UNAUTHENTICATED / E-FORBIDDEN）
-2. T-01 を読む。無いか inactive なら E-NOT-FOUND
+2. T-01 を読む。無いか inactive なら E-NOT-FOUND（propertyId が UUID の形でないときも。タスク 30 で補足）
 3. question を検証する（API-03 と同じ）
 4. conversationId があれば T-11 を読み、kind = trial、user_id = この職員、property_id = propertyId を確かめる（違えば E-FORBIDDEN）。無ければ（kind = trial, property_id, user_id）で作る
 5. 以降は API-03 の手順 4〜11 と同じ。T-12 は試し質問のやりとりに記録され、S-09・CSV には出ない（R-11-2）
