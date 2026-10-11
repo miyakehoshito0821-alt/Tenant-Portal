@@ -7,12 +7,16 @@ import {
   it,
   vi,
 } from "vitest";
+import { readFileSync } from "node:fs";
+
 import type Anthropic from "@anthropic-ai/sdk";
+import { NextRequest } from "next/server";
 import { generate, generateSecret } from "otplib";
 import type { Client } from "pg";
 
+import { POST as postPage } from "@/app/api/book-versions/[versionId]/pages/[page]/route";
 import { encryptTotpSecret, parseTotpKey } from "@/domain/crypto/totp-secret";
-import { createFakeLlm } from "@/domain/llm/fake";
+import { createFakeLlm, type FakeLlm } from "@/domain/llm/fake";
 import { askQuestion } from "@/domain/services/answering/ask";
 import {
   completeBookVersion,
@@ -20,6 +24,7 @@ import {
   startBookAddition,
   startBookReplacement,
 } from "@/domain/services/books";
+import { receivePage } from "@/domain/services/ingest";
 import { getPageImage } from "@/domain/services/page-images";
 import {
   deactivateProperty,
@@ -37,8 +42,8 @@ import { createStaff } from "../../scripts/lib/staff";
 
 import { connectTestDatabase, resetDatabase } from "./setup";
 
-// F-10 / API-26〜API-28・API-32・ANS-04 / T-07〜T-10。時計は引数で渡す（検証設計書 前提環境）。
-// ページの受け取り（API-31）はタスク 28 で作るので、ここではページを SQL で入れて代わりにする
+// F-10 / API-26〜API-28・API-31・API-32・ANS-03・ANS-04 / T-07〜T-10。時計は引数で渡す（検証設計書 前提環境）。
+// Claude API は偽物
 let client: Client;
 const totpKey = parseTotpKey(process.env.TOTP_ENCRYPTION_KEY);
 const hmacKey = process.env.TENANT_CODE_HMAC_KEY ?? "";
@@ -58,7 +63,8 @@ beforeEach(async () => {
   await resetDatabase();
 });
 
-async function signIn(): Promise<string> {
+// at はログインの時刻（Route Handler は今の時刻でセッションを確かめるので、そのテストでは今にする）
+async function signIn(at: Date = now): Promise<string> {
   const email = `staff-${Math.random().toString(36).slice(2)}@example.com`;
   const { password } = await createStaff(client, {
     email,
@@ -71,14 +77,14 @@ async function signIn(): Promise<string> {
     email,
     encryptTotpSecret(secret, totpKey),
   ]);
-  const login = await loginWithPassword({ email, password }, { now });
+  const login = await loginWithPassword({ email, password }, { now: at });
   if (!login.ok) throw new Error("ログインできませんでした");
   const verified = await verifyOneTimeCode(
     {
       token: login.data.token,
-      code: await generate({ secret, epoch: Math.floor(now.getTime() / 1000) }),
+      code: await generate({ secret, epoch: Math.floor(at.getTime() / 1000) }),
     },
-    { now },
+    { now: at },
   );
   if (!verified.ok) throw new Error("ログインを終えられませんでした");
   return login.data.token;
@@ -93,19 +99,53 @@ async function property(name = "物件A"): Promise<string> {
   return rows[0].id;
 }
 
-// API-31 の代わりに、版のページ（本文と画像）を入れる
-async function pages(versionId: string, bodies: Record<number, string>) {
+// 幅 1,200px のページ画像（シードのもの、1200×1600）
+const webp = Uint8Array.from(readFileSync("db/seed/demo-pages/p1-1.webp"));
+
+// 読み取りの偽物。呼ばれるたびに texts を順に返す（最後のものを繰り返す）
+function reader(...texts: string[]): FakeLlm {
+  let n = 0;
+  return createFakeLlm(() => {
+    const text = texts[Math.min(n++, texts.length - 1)];
+    return { json: { text, queries: [`${text}の言い換え`] } };
+  });
+}
+
+// API-31 で 1 ページ送る（Route Handler の手前の service。読み取りは偽物）
+async function send(
+  token: string,
+  versionId: string,
+  page: number | string,
+  llm: FakeLlm,
+  upload: { image?: Uint8Array | null; pdfText?: unknown } = {},
+) {
+  return receivePage(
+    token,
+    {
+      versionId,
+      page: String(page),
+      image: upload.image === undefined ? webp : upload.image,
+      pdfText: upload.pdfText ?? "PDF の文字",
+    },
+    { now, llm },
+  );
+}
+
+// API-31 で版のページ（本文と画像）を入れる。読み取りの偽物は bodies の本文を返す
+async function pages(
+  token: string,
+  versionId: string,
+  bodies: Record<number, string>,
+) {
   for (const [n, body] of Object.entries(bodies)) {
-    const { rows } = await client.query<{ id: string }>(
-      `insert into pages (version_id, page_number, body) values ($1, $2, $3)
-       on conflict (version_id, page_number) do update set body = excluded.body returning id`,
-      [versionId, Number(n), body],
+    const result = await send(
+      token,
+      versionId,
+      n,
+      createFakeLlm(() => ({ json: { text: body, queries: [] } })),
     );
-    await client.query(
-      `insert into page_images (page_id, webp, width, height) values ($1, '\\x52494646', 1200, 1600)
-       on conflict (page_id) do nothing`,
-      [rows[0].id],
-    );
+    if (!result.ok)
+      throw new Error(`ページを送れませんでした: ${result.error.code}`);
   }
 }
 
@@ -163,7 +203,7 @@ async function readyBook(
   );
   if (!started.ok)
     throw new Error(`追加を始められませんでした: ${started.error.code}`);
-  await pages(started.data.versionId, bodies);
+  await pages(token, started.data.versionId, bodies);
   const done = await completeBookVersion(
     token,
     { versionId: started.data.versionId, outcome: "completed" },
@@ -215,6 +255,41 @@ async function askAs(
     versionIds: result.data.question.sources.map((s) => s.versionId),
     composed,
   };
+}
+
+// テナントで質問し、回答の偽物（ANS-07）に渡された指示文を返す（回答の偽物は「根拠なし」を返す）
+async function composedPrompt(
+  propertyId: string,
+  question: string,
+  keywords: string[],
+): Promise<string> {
+  await client.query(
+    "insert into tenants (property_id, name, code_hmac) values ($1, 'テナント', $2) on conflict do nothing",
+    [propertyId, hashTenantCode("K7QM2XPA9DLE", hmacKey)],
+  );
+  const entered = await enterWithTenantCode(
+    { code: "K7QM2XPA9DLE", ip: "203.0.113.152" },
+    { now },
+  );
+  if (!entered.ok) throw new Error("入場できませんでした");
+  let prompt = "";
+  const llm = createFakeLlm(
+    (body: Anthropic.MessageCreateParamsNonStreaming) => {
+      if (body.output_config?.effort === "low") {
+        return { json: { safety: "allowed", keywords } };
+      }
+      prompt = body.messages
+        .flatMap((m) =>
+          typeof m.content === "string"
+            ? [m.content]
+            : m.content.flatMap((b) => (b.type === "text" ? [b.text] : [])),
+        )
+        .join("\n");
+      return { json: { result: "no_evidence", answer: "", sources: [] } };
+    },
+  );
+  await askQuestion({ token: entered.data.token, question }, { now, llm });
+  return prompt;
 }
 
 describe("API-26 冊の追加の開始", () => {
@@ -307,6 +382,344 @@ describe("API-26 冊の追加の開始", () => {
   });
 });
 
+// 版を始める（物件 A に、pageCount ページの冊を追加）。at は signIn と同じ時刻
+async function processing(token: string, pageCount: number, at: Date = now) {
+  const a = await property();
+  const started = await startBookAddition(
+    token,
+    { propertyId: a, name: "設備利用ガイド", ...file, pageCount },
+    { now: at },
+  );
+  if (!started.ok) throw new Error("追加を始められませんでした");
+  return { propertyId: a, ...started.data };
+}
+
+async function pageRows(versionId: string) {
+  const { rows } = await client.query<{
+    page_number: number;
+    body: string;
+    queries: string[];
+    width: number | null;
+    height: number | null;
+    webp: Buffer | null;
+  }>(
+    `select p.page_number, p.body, p.queries, i.width, i.height, i.webp
+     from pages p left join page_images i on i.page_id = p.id
+     where p.version_id = $1 order by p.page_number`,
+    [versionId],
+  );
+  return rows;
+}
+
+describe("API-31 ページの受け取りと読み取り（ANS-03）", () => {
+  it("TC-43 #1〜#4 3 ページの冊を追加し、API-31 で p.1〜p.3 を送ると T-09・T-10 に 3 行。完了で反映済みになり、p.2 の語で回答に渡る", async () => {
+    const token = await signIn();
+    const { propertyId, bookId, versionId } = await processing(token, 3);
+    const llm = reader(
+      "空調の延長は前日 17 時まで",
+      "駐輪場は地下 2 階",
+      "ごみは月・木",
+    );
+
+    const results = [];
+    for (const n of [1, 2, 3])
+      results.push(await send(token, versionId, n, llm));
+
+    expect(results).toEqual(
+      [1, 2, 3].map((page) => ({ ok: true, data: { page } })),
+    );
+    const rows = await pageRows(versionId);
+    expect(rows.map((r) => [r.page_number, r.body, r.queries])).toEqual([
+      [
+        1,
+        "空調の延長は前日 17 時まで",
+        ["空調の延長は前日 17 時までの言い換え"],
+      ],
+      [2, "駐輪場は地下 2 階", ["駐輪場は地下 2 階の言い換え"]],
+      [3, "ごみは月・木", ["ごみは月・木の言い換え"]],
+    ]);
+    expect(rows.map((r) => [r.width, r.height])).toEqual([
+      [1200, 1600],
+      [1200, 1600],
+      [1200, 1600],
+    ]);
+    expect(Buffer.compare(rows[0].webp!, Buffer.from(webp))).toBe(0);
+
+    const done = await completeBookVersion(
+      token,
+      { versionId, outcome: "completed" },
+      { now },
+    );
+    expect(done).toEqual({ ok: true, data: { status: "ready" } });
+    expect(await book(bookId)).toEqual({
+      status: "ready",
+      active_version_id: versionId,
+    });
+
+    const prompt = await composedPrompt(propertyId, "駐輪場はどこ？", [
+      "駐輪場",
+    ]);
+    expect(prompt).toContain('book_name="設備利用ガイド" page="2"');
+    expect(prompt).toContain("駐輪場は地下 2 階");
+  });
+
+  it("ANS-03 はページの画像（WebP の base64）を先に、冊名・ページ番号・PDF の文字をあとに渡し、effort medium で呼ぶ", async () => {
+    const token = await signIn();
+    const { versionId } = await processing(token, 3);
+    const llm = reader("本文");
+
+    await send(token, versionId, 2, llm, { pdfText: "空調の延長の申し込み" });
+
+    expect(llm.calls).toHaveLength(1);
+    const [call] = llm.calls;
+    expect(call.output_config?.effort).toBe("medium");
+    const content = call.messages[0].content;
+    if (typeof content === "string") throw new Error("ブロックの配列のはず");
+    expect(content[0]).toEqual({
+      type: "image",
+      source: {
+        type: "base64",
+        media_type: "image/webp",
+        data: Buffer.from(webp).toString("base64"),
+      },
+    });
+    const text = content[1].type === "text" ? content[1].text : "";
+    expect(text).toContain("設備利用ガイド");
+    expect(text).toContain("2");
+    expect(text).toContain("空調の延長の申し込み");
+  });
+
+  it("読み取りが 1 回失敗しても、3 回までのうちに成功すれば 200", async () => {
+    const token = await signIn();
+    const { versionId } = await processing(token, 1);
+    let n = 0;
+    const llm = createFakeLlm(() =>
+      n++ === 0
+        ? { refusal: true }
+        : { json: { text: "本文", queries: ["言い換え"] } },
+    );
+
+    const result = await send(token, versionId, 1, llm);
+
+    expect(result).toEqual({ ok: true, data: { page: 1 } });
+    expect(llm.calls).toHaveLength(2);
+    expect((await pageRows(versionId))[0].body).toBe("本文");
+  });
+
+  it("TC-46 #1・#2 読み取りの偽物が 3 回とも失敗すると 502 E-UPSTREAM。V2 は失敗でページは消え、冊は失敗で active_version_id = V1、T-15 に E-UPSTREAM。回答は V1", async () => {
+    const token = await signIn();
+    const a = await property();
+    const v1 = await readyBook(token, a, "設備利用ガイド", {
+      1: "空調の延長は前日 17 時まで（旧）",
+    });
+    const replaced = await startBookReplacement(
+      token,
+      { bookId: v1.bookId, ...file, pageCount: 1 },
+      { now },
+    );
+    if (!replaced.ok) throw new Error("差し替えを始められませんでした");
+    const llm = createFakeLlm(() => ({ error: new Error("upstream") }));
+
+    const result = await send(token, replaced.data.versionId, 1, llm);
+
+    expect(result.ok || result.error.code).toBe("E-UPSTREAM");
+    expect(llm.calls).toHaveLength(3);
+    expect((await version(replaced.data.versionId)).status).toBe("failed");
+    expect(await count("pages", replaced.data.versionId)).toBe(0);
+    expect(await book(v1.bookId)).toEqual({
+      status: "failed",
+      active_version_id: v1.versionId,
+    });
+    const events = await client.query<{ operation: string; code: string }>(
+      "select operation, code from error_events",
+    );
+    expect(events.rows).toEqual([{ operation: "API-31", code: "E-UPSTREAM" }]);
+    const asked = await askAs(a, "空調の延長は？", ["空調"]);
+    expect(asked.versionIds).toEqual([v1.versionId]);
+  });
+
+  it("TC-51 #1 同じページをもう一度送ると上書き（T-09 の p.1 は 1 行で、本文は 2 回目）", async () => {
+    const token = await signIn();
+    const { versionId } = await processing(token, 3);
+
+    await send(token, versionId, 1, reader("1 回目"));
+    const again = await send(token, versionId, 1, reader("2 回目"));
+
+    expect(again).toEqual({ ok: true, data: { page: 1 } });
+    const rows = await pageRows(versionId);
+    expect(rows.map((r) => [r.page_number, r.body])).toEqual([[1, "2 回目"]]);
+  });
+
+  it("TC-51 #3 反映済み・失敗の版に送ると 409 E-CONFLICT で、読み取りは呼ばない", async () => {
+    const token = await signIn();
+    const a = await property();
+    const ready = await readyBook(token, a, "設備利用ガイド", { 1: "本文" });
+    const failedStart = await startBookAddition(
+      token,
+      { propertyId: a, name: "別の冊", ...file, pageCount: 1 },
+      { now },
+    );
+    if (!failedStart.ok) throw new Error("始められませんでした");
+    await completeBookVersion(
+      token,
+      { versionId: failedStart.data.versionId, outcome: "failed" },
+      { now },
+    );
+    const llm = reader("新しい本文");
+
+    const toReady = await send(token, ready.versionId, 1, llm);
+    const toFailed = await send(token, failedStart.data.versionId, 1, llm);
+
+    expect(toReady.ok || toReady.error.code).toBe("E-CONFLICT");
+    expect(toFailed.ok || toFailed.error.code).toBe("E-CONFLICT");
+    expect(llm.calls).toHaveLength(0);
+    expect((await pageRows(ready.versionId))[0].body).toBe("本文");
+  });
+
+  it("無効な物件の版は 409 E-CONFLICT、無い版は 404 E-NOT-FOUND", async () => {
+    const token = await signIn();
+    const { propertyId, versionId } = await processing(token, 1);
+    await deactivateProperty(token, propertyId, { now });
+    const llm = reader("本文");
+
+    const inactive = await send(token, versionId, 1, llm);
+    const missing = await send(
+      token,
+      "00000000-0000-4000-8000-000000000000",
+      1,
+      llm,
+    );
+    const notUuid = await send(token, "abc", 1, llm);
+
+    expect(inactive.ok || inactive.error.code).toBe("E-CONFLICT");
+    expect(missing.ok || missing.error.code).toBe("E-NOT-FOUND");
+    expect(notUuid.ok || notUuid.error.code).toBe("E-NOT-FOUND");
+    expect(llm.calls).toHaveLength(0);
+  });
+
+  it("TC-49 #6 PNG・幅 800px の WebP・3MB を超える画像・ページ番号 0 と 4（3 ページの版）・50,001 文字の PDF の文字は 400 E-VALIDATION で、T-09 は増えない", async () => {
+    const token = await signIn();
+    const { versionId } = await processing(token, 3);
+    const llm = reader("本文");
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
+    const narrow = Uint8Array.from(webp);
+    narrow.set([0x20, 0x03], 26); // VP8 の幅を 800px に書き換える
+    const large = new Uint8Array(3 * 1024 * 1024 + 1);
+    large.set(webp);
+
+    const results = [
+      await send(token, versionId, 1, llm, { image: png }),
+      await send(token, versionId, 1, llm, { image: narrow }),
+      await send(token, versionId, 1, llm, { image: large }),
+      await send(token, versionId, 1, llm, { image: null }),
+      await send(token, versionId, 0, llm),
+      await send(token, versionId, 4, llm),
+      await send(token, versionId, "1.5", llm),
+      await send(token, versionId, 1, llm, { pdfText: "あ".repeat(50_001) }),
+    ];
+
+    expect(results.map((r) => r.ok || r.error.code)).toEqual(
+      new Array(8).fill("E-VALIDATION"),
+    );
+    expect(await count("pages", versionId)).toBe(0);
+    expect(llm.calls).toHaveLength(0);
+  });
+
+  it("3MB ちょうどの画像と 50,000 文字の PDF の文字は受け付ける（境界）", async () => {
+    const token = await signIn();
+    const { versionId } = await processing(token, 1);
+    const max = new Uint8Array(3 * 1024 * 1024);
+    max.set(webp);
+
+    const result = await send(token, versionId, 1, reader("本文"), {
+      image: max,
+      pdfText: "あ".repeat(50_000),
+    });
+
+    expect(result).toEqual({ ok: true, data: { page: 1 } });
+  });
+});
+
+describe("API-31 の Route Handler（multipart/form-data）", () => {
+  function form(image: Uint8Array<ArrayBuffer>, pdfText: string): FormData {
+    const data = new FormData();
+    data.set("image", new File([image], "page.webp", { type: "image/webp" }));
+    data.set("pdfText", pdfText);
+    return data;
+  }
+
+  async function post(
+    token: string,
+    versionId: string,
+    page: string,
+    body: BodyInit,
+  ): Promise<Response> {
+    const request = new NextRequest(
+      `http://localhost/api/book-versions/${versionId}/pages/${page}`,
+      { method: "POST", headers: { cookie: `tp_staff=${token}` }, body },
+    );
+    return postPage(request, { params: Promise.resolve({ versionId, page }) });
+  }
+
+  it("いちばん大きい 1 ページ（3MB の画像と 50,000 文字）でも、要求の本文は 4MB（Vercel の 4.5MB の内側）に収まる", async () => {
+    const max = new Uint8Array(3 * 1024 * 1024);
+    max.set(webp);
+
+    const encoded = await new Request("http://localhost", {
+      method: "POST",
+      body: form(max, "あ".repeat(50_000)),
+    }).arrayBuffer();
+
+    expect(encoded.byteLength).toBeLessThanOrEqual(4 * 1024 * 1024);
+    expect(encoded.byteLength).toBeLessThan(4.5 * 1000 * 1000);
+  });
+
+  it("本文が 4MB を超える要求は 400 E-VALIDATION で、T-09 は増えない", async () => {
+    const at = new Date();
+    const token = await signIn(at);
+    const { versionId } = await processing(token, 1, at);
+    const big = new Uint8Array(4 * 1024 * 1024);
+    big.set(webp);
+
+    const res = await post(token, versionId, "1", form(big, ""));
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe("E-VALIDATION");
+    expect(await count("pages", versionId)).toBe(0);
+  });
+
+  it("画像が WebP でなければ 400 E-VALIDATION（multipart を読んで service に渡す）", async () => {
+    const at = new Date();
+    const token = await signIn(at);
+    const { versionId } = await processing(token, 1, at);
+
+    const res = await post(
+      token,
+      versionId,
+      "1",
+      form(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), "文字"),
+    );
+
+    expect(res.status).toBe(400);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(await count("pages", versionId)).toBe(0);
+  });
+
+  it("ログインしていなければ 401 E-UNAUTHENTICATED", async () => {
+    const res = await postPage(
+      new NextRequest("http://localhost/api/book-versions/x/pages/1", {
+        method: "POST",
+        body: form(webp, ""),
+      }),
+      { params: Promise.resolve({ versionId: "x", page: "1" }) },
+    );
+
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("TC-44・TC-45 差し替えの反映中は前の版、反映後は新しい版で答える", () => {
   it("TC-44 #1・#2 差し替えを始めて p.1 だけ入れても、冊は processing で active_version_id = V1、回答に渡るページは V1", async () => {
     const token = await signIn();
@@ -322,7 +735,7 @@ describe("TC-44・TC-45 差し替えの反映中は前の版、反映後は新�
       { now },
     );
     if (!replaced.ok) throw new Error("差し替えを始められませんでした");
-    await pages(replaced.data.versionId, {
+    await pages(token, replaced.data.versionId, {
       1: "空調の延長は前日 12 時まで（新）",
     });
 
@@ -346,7 +759,7 @@ describe("TC-44・TC-45 差し替えの反映中は前の版、反映後は新�
       { now },
     );
     if (!replaced.ok) throw new Error("差し替えを始められませんでした");
-    await pages(replaced.data.versionId, {
+    await pages(token, replaced.data.versionId, {
       1: "空調の延長は前日 12 時まで（新）",
     });
 
@@ -395,7 +808,7 @@ describe("TC-44・TC-45 差し替えの反映中は前の版、反映後は新�
       { now },
     );
     if (!first.ok) throw new Error("差し替えを始められませんでした");
-    await pages(first.data.versionId, { 1: "途中" });
+    await pages(token, first.data.versionId, { 1: "途中" });
 
     const second = await startBookReplacement(
       token,
@@ -428,7 +841,7 @@ describe("TC-46 反映に失敗したら前の版で答え続ける", () => {
     if (!old.ok || !fresh.ok) throw new Error("始められませんでした");
     await uploadedMinutesAgo(old.data.versionId, 31);
     await uploadedMinutesAgo(fresh.data.versionId, 29);
-    await pages(old.data.versionId, { 1: "途中" });
+    await pages(token, old.data.versionId, { 1: "途中" });
 
     const result = await getProperty(token, a, { now });
 
@@ -472,7 +885,7 @@ describe("TC-46 反映に失敗したら前の版で答え続ける", () => {
       { now },
     );
     if (!replaced.ok) throw new Error("差し替えを始められませんでした");
-    await pages(replaced.data.versionId, {
+    await pages(token, replaced.data.versionId, {
       1: "空調の延長は前日 12 時まで（新）",
     });
 
@@ -546,7 +959,7 @@ describe("TC-47 冊を削除したら根拠に使わない", () => {
   });
 });
 
-describe("TC-51 完了の確かめ（ページの再送は API-31 のタスク 28）", () => {
+describe("TC-51 完了の確かめ", () => {
   it("TC-51 #2 p.1・p.3 だけで完了すると E-CONFLICT と details.missingPages = [2]。版は processing のまま", async () => {
     const token = await signIn();
     const a = await property();
@@ -556,7 +969,7 @@ describe("TC-51 完了の確かめ（ページの再送は API-31 のタスク 2
       { now },
     );
     if (!started.ok) throw new Error("始められませんでした");
-    await pages(started.data.versionId, { 1: "一", 3: "三" });
+    await pages(token, started.data.versionId, { 1: "一", 3: "三" });
 
     const result = await completeBookVersion(
       token,

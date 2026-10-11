@@ -8,6 +8,13 @@ const FILE_NAME_MAX = 255;
 export const BOOK_FILE_MAX_BYTES = 52_428_800; // 50MB
 export const BOOK_MAX_PAGES = 150; // ADR-011
 
+// API-31 の 1 ページ（ANS-01・ANS-02 のブラウザも同じ値で作る）
+export const PAGE_IMAGE_WIDTH = 1200;
+export const PAGE_IMAGE_MAX_BYTES = 3_145_728; // 3MB
+export const PDF_TEXT_MAX_CHARS = 50_000;
+// 要求の本文の上限。Vercel の関数の 4.5MB の内側（D-16）
+export const PAGE_REQUEST_MAX_BYTES = 4_194_304; // 4MB
+
 export type BookFile = {
   fileName: string;
   fileSize: number;

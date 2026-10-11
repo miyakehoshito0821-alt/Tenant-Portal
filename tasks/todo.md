@@ -526,18 +526,18 @@
 **触るファイル:** `src/domain/schemas/book.ts`, `src/domain/services/books.ts`, `src/app/actions/books.ts`, `src/domain/services/properties.ts`, テスト 2 本
 **大きさ:** M
 
-### - [ ] タスク 28: ページの受け取りと読み取り（API-31・ANS-03）
+### - [x] タスク 28: ページの受け取りと読み取り（API-31・ANS-03）
 
 **持ち越し（タスク 27 から）:** TC-46 #1（読み取りの偽物が 3 回失敗 → 502 E-UPSTREAM、ANS-04 の失敗は `fail_book_version`）、TC-51 #1（p.1 の再送）と #3 の後半（反映済みの版への API-31 は 409）、TC-42 #3（問い合わせ担当だけの職員の `POST /api/book-versions/{id}/pages/1` は 403）。`tests/integration/manuals.test.ts` の `pages()`（SQL で入れる代わり）を、API-31 を通す形に置き換えられるところは置き換える。
 
 **説明:** Route Handler `POST /api/book-versions/{versionId}/pages/{page}`（`multipart/form-data`、同じページは上書き）と ANS-03（ページの画像と文字を保存し、Sonnet で本文テキストと言い換え・キーワードを作る）を作る。ページの失敗は ANS-04 に渡す。
 
 **受入基準:**
-- [ ] TC-43 と TC-51（ページの再送の部分）が通る
-- [ ] 1 ページの要求の大きさが Vercel の関数の上限（4.5MB）に収まることを、テストの WebP で確かめる
+- [x] TC-43 と TC-51（ページの再送の部分）が通る（あわせて TC-46 #1・#2、TC-51 #3 の後半、TC-42 #3、TC-49 #6 も確かめた。`tests/integration/manuals.test.ts` の `pages()` は API-31 を通す形に置き換えた）
+- [x] 1 ページの要求の大きさが Vercel の関数の上限（4.5MB）に収まることを、テストの WebP で確かめる（3MB の画像と 50,000 文字で 4MB 以内）
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/manuals.test.ts`、Claude API は偽物）
+- [x] `npm run test:integration`（`tests/integration/manuals.test.ts`、Claude API は偽物）
 
 **依存:** タスク 27
 **設計の参照:** F-10, R-10-3, API-31, ANS-03, 回答生成の方式 D-2・D-12・D-16, ADR-008, TC-43, TC-51
@@ -546,7 +546,7 @@
 
 ### - [ ] タスク 29: ブラウザの取り込みと S-12 のマニュアル部分（ANS-01・ANS-02）
 
-**持ち越し（タスク 26・27 から）:** API-23（`getProperty`、`src/domain/services/properties.ts`）の冊の一覧（各冊の表示に使う版の選び方を含む）を足し、`PropertyDetailView` に E-09〜E-13・E-17・E-18・E-22〜E-30・E-32・E-33 を足す（E-04 と E-14 の間）。冊の操作の Server Action は `src/app/actions/books.ts` にある。入力の検証は `src/domain/schemas/book.ts` を画面でも使う。TC-46 #6（追加で失敗した冊は books[].status = failed、hasActiveVersion = false）を確かめる。
+**持ち越し（タスク 26・27・28 から）:** TC-49 #6（API-31 の検証）はタスク 28 で確かめた。DB のマイグレーション 014（`save_page`）を公開環境にも当てる。API-23（`getProperty`、`src/domain/services/properties.ts`）の冊の一覧（各冊の表示に使う版の選び方を含む）を足し、`PropertyDetailView` に E-09〜E-13・E-17・E-18・E-22〜E-30・E-32・E-33 を足す（E-04 と E-14 の間）。冊の操作の Server Action は `src/app/actions/books.ts` にある。入力の検証は `src/domain/schemas/book.ts` を画面でも使う。TC-46 #6（追加で失敗した冊は books[].status = failed、hasActiveVersion = false）を確かめる。
 
 **説明:** `pdfjs-dist` を入れ、職員のブラウザで PDF をページに分け（ANS-01）、幅 1,200px の WebP にして（ANS-02）、同時 4 ページ・2 回の再送で API-31 に送り、最後に API-32 を呼ぶ段取りを作る。S-12 のマニュアルの部分（冊の一覧と反映状態、追加・差し替え・削除のモーダル、取り込みの進み具合 E-33、失敗の注記）を作る。
 

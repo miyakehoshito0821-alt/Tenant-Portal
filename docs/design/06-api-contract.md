@@ -1079,7 +1079,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 - **呼び出し元**: S-12（ブラウザが同時に 4 ページまで）
 - **由来**: F-10（AC-10-1, N-05）, D-16
 - **冪等性**: 自然。同じ（版, ページ番号）は上書き
-- **レート・サイズ**: 本文 4MB まで（Vercel の 4.5MB の内側）。関数の実行時間の上限は 300 秒
+- **レート・サイズ**: 本文 4MB まで（Vercel の 4.5MB の内側）。関数の実行時間の上限は 300 秒（Route Handler の `maxDuration = 300`）。本文が 4MB を超えた・multipart として読めなかったときは、画像なしとして手順 3 で E-VALIDATION にする（手順 1・2 は先に行う。タスク 28 で補足）
 
 **Input**
 
@@ -1094,10 +1094,10 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 
 1. セッションと is_maintainer を確かめる（401 / 403）
 2. T-08 を読む。無ければ 404 E-NOT-FOUND。status が processing でなければ 409 E-CONFLICT（終わった・やり直された版）。物件が inactive なら 409 E-CONFLICT
-3. page と image を検証する（WebP として読めること、幅 1,200px、大きさ。400 E-VALIDATION）
-4. T-09（version_id, page_number、body = 空、queries = 空）と T-10 を上書きで書く
+3. page と image を検証する（WebP として読めること、幅 1,200px、大きさ。400 E-VALIDATION）。WebP の幅と高さはヘッダー（VP8・VP8L・VP8X）から読み、画像は展開しない。ブラウザは 400 で取り込みを止めるので、項目ごとの文言（fields）は返さない（タスク 28 で補足）
+4. T-09（version_id, page_number、body = 空、queries = 空）と T-10 を上書きで書く（DB の関数 `save_page`（014）で 1 トランザクション。版の行を押さえて取り込み中かを確かめ直し、取り込み中でなくなっていれば何も書かずに 409 E-CONFLICT。画像は base64 の文字列で渡す。タスク 28 で補足）
 5. ANS-03（Sonnet、3 回まで再試行）。成功したら T-09.body・queries を書く
-6. 3 回とも失敗したら、ANS-04 の失敗の処理（版を failed、ページを消す、T-07.status = failed）を行い、502 E-UPSTREAM
+6. 3 回とも失敗したら、ANS-04 の失敗の処理（版を failed、ページを消す、T-07.status = failed。`fail_book_version`（013））を行い、T-15 に E-UPSTREAM（operation = API-31）を残して 502 E-UPSTREAM
 
 **Output（成功）**: 200 `{ "page": 12 }`
 

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import {
   afterAll,
   beforeAll,
@@ -11,6 +13,7 @@ import { NextRequest } from "next/server";
 import { generate, generateSecret } from "otplib";
 import type { Client } from "pg";
 
+import { POST as postPage } from "@/app/api/book-versions/[versionId]/pages/[page]/route";
 import { GET as getUnansweredCsv } from "@/app/api/unanswered-questions.csv/route";
 import { decideStaffAccess } from "@/app/staff/access";
 import { getHandoff, listHandoffs } from "@/domain/services/handoff-list";
@@ -380,7 +383,7 @@ describe("TC-42 問い合わせ担当だけでは物件を管理できない", (
     expect(after.rows).toEqual(before.rows);
   });
 
-  it("TC-42 #2・TC-50 問い合わせ担当だけの職員の API-26・API-27・API-28・API-32 は E-FORBIDDEN で、T-07・T-08 は変わらない。API-04 はタスク 30、API-31（#3）はタスク 28 で足す", async () => {
+  it("TC-42 #2・TC-50 問い合わせ担当だけの職員の API-26・API-27・API-28・API-32 は E-FORBIDDEN、TC-42 #3 POST /api/book-versions/{id}/pages/1 は 403 E-FORBIDDEN で、T-07〜T-09 は変わらない。API-04 はタスク 30 で足す", async () => {
     const token = await signIn("inquiry@example.com", {
       inquiry: true,
       maintainer: false,
@@ -422,12 +425,35 @@ describe("TC-42 問い合わせ担当だけでは物件を管理できない", (
       ),
     ];
 
+    const form = new FormData();
+    form.set(
+      "image",
+      new File([readFileSync("db/seed/demo-pages/p1-1.webp")], "page.webp", {
+        type: "image/webp",
+      }),
+    );
+    const page = await postPage(
+      new NextRequest(
+        `http://localhost/api/book-versions/${v.rows[0].id}/pages/1`,
+        {
+          method: "POST",
+          headers: { cookie: `tp_staff=${token}` },
+          body: form,
+        },
+      ),
+      { params: Promise.resolve({ versionId: v.rows[0].id, page: "1" }) },
+    );
+
     expect(results.map((r) => r.ok || r.error.code)).toEqual([
       "E-FORBIDDEN",
       "E-FORBIDDEN",
       "E-FORBIDDEN",
       "E-FORBIDDEN",
     ]);
+    expect(page.status).toBe(403);
+    expect((await page.json()).error.code).toBe("E-FORBIDDEN");
     expect(await snapshot()).toEqual(before);
+    const pages = await client.query("select count(*)::int as n from pages");
+    expect(pages.rows[0].n).toBe(0);
   });
 });

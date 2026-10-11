@@ -181,3 +181,81 @@ export async function deleteBookInDb(id: string): Promise<void> {
     throw new Error(`books を消せませんでした: ${error.message}`);
   }
 }
+
+export type IngestTarget = {
+  status: BookVersionStatus;
+  pageCount: number;
+  bookName: string;
+  propertyStatus: "active" | "inactive";
+};
+
+// API-31 の手順 2。版と、その冊の名前・物件の状態。無ければ null
+export async function findVersionForIngest(
+  versionId: string,
+): Promise<IngestTarget | null> {
+  const { data, error } = await db()
+    .from("book_versions")
+    // books への外部キーは book_id と active_version_id の 2 本あるので、制約名で book_id の方を選ぶ
+    .select(
+      "status, page_count, books!book_versions_book_id_fkey!inner(name, properties!inner(status))",
+    )
+    .eq("id", versionId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`book_versions を読めませんでした: ${error.message}`);
+  }
+  if (!data) return null;
+  const row = z
+    .object({
+      status: z.enum(["processing", "active", "failed"]),
+      page_count: z.number().int(),
+      books: z.object({
+        name: z.string(),
+        properties: z.object({ status: z.enum(["active", "inactive"]) }),
+      }),
+    })
+    .parse(data);
+  return {
+    status: row.status,
+    pageCount: row.page_count,
+    bookName: row.books.name,
+    propertyStatus: row.books.properties.status,
+  };
+}
+
+// API-31 の手順 4（014 の save_page）。ページ（本文は空）と画像を上書きで書き、ページの ID を返す。
+// 版が取り込み中でなくなっていれば null
+export async function savePageInDb(input: {
+  versionId: string;
+  page: number;
+  webp: Uint8Array;
+  width: number;
+  height: number;
+}): Promise<string | null> {
+  const { data, error } = await db().rpc("save_page", {
+    p_version_id: input.versionId,
+    p_page_number: input.page,
+    p_webp_base64: Buffer.from(input.webp).toString("base64"),
+    p_width: input.width,
+    p_height: input.height,
+  });
+  if (error) {
+    throw new Error(`ページを保存できませんでした: ${error.message}`);
+  }
+  return z.string().nullable().parse(data);
+}
+
+// API-31 の手順 5。ANS-03 の結果を書く（そのあいだに版が失敗になってページが消えていれば、何も変わらない）
+export async function writePageReading(input: {
+  pageId: string;
+  body: string;
+  queries: string[];
+}): Promise<void> {
+  const { error } = await db()
+    .from("pages")
+    .update({ body: input.body, queries: input.queries })
+    .eq("id", input.pageId);
+  if (error) {
+    throw new Error(`pages を書けませんでした: ${error.message}`);
+  }
+}
