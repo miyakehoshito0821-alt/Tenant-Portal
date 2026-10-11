@@ -638,19 +638,19 @@
 **触るファイル:** `scripts/sql/n01-p95.sql`, `scripts/sql/n05-reflection.sql`, `scripts/backup.ts`, `package.json`, `.gitignore`
 **大きさ:** S
 
-### - [ ] タスク 34: 計画停止の告知の登録（設計が決まってから）
+### - [ ] タスク 34: 計画停止の告知の登録（`scripts/notice.ts`）
 
-**説明:** T-14 に告知を入れる「運用者のスクリプト」を、`/bootcamp-design` で決めた形で作る。設計が決まるまで着手しない（plan.md Open Questions 1）。
+**説明:** T-14 に告知を入れる運用者のスクリプト `scripts/notice.ts`（`npm run notice -- add | list | cancel`）を、API・IPO 契約書「認証」の運用者のスクリプトの欄のとおりに作る（2026-10-11 に設計を追記、plan.md Open Questions 1 は解決）。日時は日本時間、N-02 の規則に反したら登録しない、告知文は自動で作り `--message` で差し替え、取り消しは行を残して表示を止める、接続先は `--env`。
 
 **受入基準:**
-- [ ] 設計書に記録した形とテストケースのとおりに動く
+- [ ] TC-99 #1〜#9 が通る
 
 **確かめ方:**
-- [ ] 設計で決めた TC- のテスト
+- [ ] `npm run test:integration`（`tests/integration/notice-script.test.ts`、時計を固定）
 
-**依存:** タスク 4、設計の追記
-**設計の参照:** T-14, N-02, 画面設計書 S5, API-29（スクリプトの形は未記録）
-**触るファイル:** 設計で決まる
+**依存:** タスク 4、設計の追記（済）
+**設計の参照:** T-14, N-02, 画面設計書 S5・C.E-01, API-29, API・IPO 契約書の運用者のスクリプト, TC-99
+**触るファイル:** `scripts/notice.ts`, `scripts/lib/notice.ts`, `package.json`, `tests/integration/notice-script.test.ts`
 **大きさ:** S
 
 ### - [ ] タスク 35: デプロイと疎通確認（ENV-02・ENV-03）
