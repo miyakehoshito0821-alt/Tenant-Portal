@@ -1,16 +1,15 @@
-import { config } from "dotenv";
 import { Client } from "pg";
 
+import { envFileArg, readDbUrl } from "./lib/env-file";
 import { applyMigrations } from "./lib/migrations";
 
-// npm run db:migrate。.env.local は Next.js の実行時にしか読まれないので明示的に読む（要求定義書 §6 実装上の注意）
-config({ path: ".env.local", quiet: true });
+// npm run db:migrate [-- --env <ファイル>]。既定は .env.local（検証用）。本番は本番用のファイルを渡す
+// （インフラ・実行環境設計書 §5 マイグレーション適用。.env.local は Next.js の実行時にしか読まれないので明示的に読む）
+const { envFile } = envFileArg(process.argv.slice(2));
 
 async function main(): Promise<void> {
-  const connectionString = process.env.SUPABASE_DB_URL;
-  if (!connectionString) {
-    throw new Error("SUPABASE_DB_URL が未設定です");
-  }
+  const connectionString = readDbUrl(envFile);
+  console.log(`接続先: ${envFile} の SUPABASE_DB_URL`);
   const client = new Client({
     connectionString,
     // Supabase の sslmode=require 相当（暗号化する、証明書は検証しない）
@@ -30,6 +29,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(error);
+  console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 });

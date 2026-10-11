@@ -1,8 +1,9 @@
-import { config } from "dotenv";
 import { Client } from "pg";
 import { z } from "zod";
 
 import { generatePassword, hashPassword } from "@/domain/crypto/password";
+
+import { DEFAULT_ENV_FILE, readDbUrl } from "./env-file";
 
 // 運用者のスクリプト（R-12-6）: 職員の作成・パスワードの再設定・認証アプリの登録のやり直し。
 // ポータルに画面は作らない。初期パスワードはスクリプトが作り、DB にはハッシュだけを持つ（タスク 17 で合意）。
@@ -92,13 +93,14 @@ async function updateAndSignOut(
 
 // scripts/staff-*.ts の入口。.env.local を読み（すでにある環境変数は上書きしない）、SUPABASE_DB_URL につないで fn を流す。
 // 本番の職員は、SUPABASE_DB_URL を本番の値にして流す（インフラ・実行環境設計書 §3）
-export function runStaffScript(fn: (client: Client) => Promise<void>): void {
-  config({ path: ".env.local", quiet: true });
+export function runStaffScript(
+  fn: (client: Client) => Promise<void>,
+  envFile: string = DEFAULT_ENV_FILE,
+): void {
   (async () => {
-    const connectionString = process.env.SUPABASE_DB_URL;
-    if (!connectionString) {
-      throw new Error("SUPABASE_DB_URL が未設定です");
-    }
+    // 既定は .env.local（検証用）。本番は --env で本番用のファイルを渡す（インフラ・実行環境設計書 §4）
+    const connectionString = readDbUrl(envFile);
+    console.log(`接続先: ${envFile} の SUPABASE_DB_URL`);
     const client = new Client({
       connectionString,
       // Supabase の sslmode=require 相当（暗号化する、証明書は検証しない）

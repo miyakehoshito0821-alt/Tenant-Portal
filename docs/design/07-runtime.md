@@ -87,7 +87,7 @@ Supabase Free は 2 プロジェクトまでなので、検証用（ENV-01・ENV
 | NEXT_PUBLIC_SUPABASE_URL | Supabase のプロジェクト URL | Yes（検証用 / 本番用） | ENV-01: `.env.local`（Git 管理外）、ENV-02・ENV-03: Vercel の環境変数（Preview / Production） | §6 |
 | NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Supabase の公開キー（§6 の与件として置く。RLS のためアプリのデータ操作には使わない） | Yes | 同上 | §6 |
 | SUPABASE_SECRET_KEY | サーバー側の DB 操作（repository） | Yes | 同上（サーバー専用） | §6, データモデル |
-| SUPABASE_DB_URL | マイグレーション・シーダー・バックアップ（開発者の PC のスクリプトだけ） | Yes | `.env.local`（検証用）と、開発者の PC の本番用の別ファイル（Git 管理外）。Vercel には置かない | §6 |
+| SUPABASE_DB_URL | マイグレーション・シーダー・バックアップ（開発者の PC のスクリプトだけ） | Yes | `.env.local`（検証用）と、開発者の PC の本番用の別ファイル（Git 管理外）。Vercel には置かない。本番用のファイルは `.env.prod-db` のように Next.js が読まない名前にし（`.env.production.local` などは手元のビルドに本番の値が入る）、`npm run db:migrate`・`npm run db:backup`・`npm run notice`・職員のスクリプトに `--env <ファイル>` で渡す。シーダーは検証用だけ（タスク 35 で補足） | §6 |
 | ANTHROPIC_API_KEY | Claude API | No（同じキーで、Anthropic の Console で月 $10 の上限） | `.env.local`、Vercel（Preview / Production） | ADR-007, ANS- |
 | RESEND_API_KEY | メール送信 | No | 同上 | ADR-009, API-07, JOB-01 |
 | MAIL_FROM | 送信元アドレス（この環境では `onboarding@resend.dev`。値は秘密ではないが環境で変えるため変数にする） | No | 同上 | API-07, JOB-01 |
@@ -109,7 +109,7 @@ Supabase Free は 2 プロジェクトまでなので、検証用（ENV-01・ENV
 | push の前の検査 | 手元で `npm run lint`・`npm run typecheck`（tsc）・`npm test`（Vitest）を通す。CI は使わない（要件定義書 Out of Scope） |
 | デプロイのトリガー | Vercel の Git 連携。main への push で本番、それ以外のブランチの push でプレビュー |
 | デプロイ手順 | 1. 手元の検査を通す 2. マイグレーションがあれば §6 の手順で検証用の DB に流し、ENV-02 で確かめる 3. 本番の DB のバックアップを取る（§6 データストア運用） 4. 本番の DB にマイグレーションを流す 5. main に push する 6. Vercel のビルドとデプロイが終わったら §8 の疎通確認をする |
-| マイグレーション適用 | `npm run db:migrate`（`db/migrations/` の連番 SQL を名前順に、`pg` で `SUPABASE_DB_URL` に流す自作の仕組み、§6）。開発者の PC から、検証用 → 本番の順。前のバージョンのアプリでも動く「足すだけ」の変更にし、消す変更は次のリリースで行う（データモデル設計書 §7） |
+| マイグレーション適用 | `npm run db:migrate`（`db/migrations/` の連番 SQL を名前順に、`pg` で `SUPABASE_DB_URL` に流す自作の仕組み、§6）。開発者の PC から、検証用 → 本番の順（本番は `npm run db:migrate -- --env <本番用のファイル>`。タスク 35 で補足）。前のバージョンのアプリでも動く「足すだけ」の変更にし、消す変更は次のリリースで行う（データモデル設計書 §7） |
 | ロールバック（アプリ） | Vercel の即時ロールバックで直前の本番デプロイに戻す（Hobby は直前の 1 つだけ。数秒）。それより前に戻すときは、Git で戻したコミットを main に push する（数分） |
 | ロールバック（DB） | 戻すマイグレーションは書かない。直す変更を新しいマイグレーションとして足す。データが壊れたときは、手順 3 のバックアップから戻す（それ以降のデータは失う。§0 で許容） |
 | リリース承認 | 開発者本人 |
