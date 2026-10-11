@@ -556,7 +556,7 @@
 
 **確かめ方:**
 - [x] `npm run test:unit`（`tests/unit/ingest/browser-ingest.test.ts`, `s12-property-detail.test.tsx`）、`npm run test:integration`（`tests/integration/manuals.test.ts` の TC-49）
-- [ ] （利用者）ENV-01 の Chrome で本物の PDF（10 ページ前後）を追加し、E-33 の進み具合 → 反映済みになることを確かめる（PDF.js は jsdom で動かないため）
+- [x] （利用者）ENV-01 の Chrome で本物の PDF（10 ページ前後）を追加し、E-33 の進み具合 → 反映済みになることを確かめる（PDF.js は jsdom で動かないため。2026-10-11 利用者が確かめた。Windows の Chrome は VS Code が転送した localhost のアドレスで開く）
 
 **依存:** タスク 28
 **設計の参照:** F-10, R-10-7, ANS-01, ANS-02, S-12, ADR-008, ADR-011, モック `#S-12`, TC-49, TC-52, TC-78 #13, 見た目の一致 TC-92, 手動 TC-77（タスク 36）
