@@ -15,6 +15,12 @@ import { GET as getUnansweredCsv } from "@/app/api/unanswered-questions.csv/rout
 import { decideStaffAccess } from "@/app/staff/access";
 import { getHandoff, listHandoffs } from "@/domain/services/handoff-list";
 import {
+  completeBookVersion,
+  deleteBook,
+  startBookAddition,
+  startBookReplacement,
+} from "@/domain/services/books";
+import {
   createProperty,
   deactivateProperty,
   listProperties,
@@ -372,5 +378,56 @@ describe("TC-42 問い合わせ担当だけでは物件を管理できない", (
     ).toEqual(forbidden);
     const after = await client.query("select * from properties order by id");
     expect(after.rows).toEqual(before.rows);
+  });
+
+  it("TC-42 #2・TC-50 問い合わせ担当だけの職員の API-26・API-27・API-28・API-32 は E-FORBIDDEN で、T-07・T-08 は変わらない。API-04 はタスク 30、API-31（#3）はタスク 28 で足す", async () => {
+    const token = await signIn("inquiry@example.com", {
+      inquiry: true,
+      maintainer: false,
+    });
+    const p = await client.query<{ id: string }>(
+      `insert into properties (name, emergency_name, emergency_tel, office_name, office_tel)
+       values ('物件A', '防災', '03-1234-5678', '管理', '03-1234-5679') returning id`,
+    );
+    const b = await client.query<{ id: string }>(
+      "insert into books (property_id, name, status) values ($1, '設備利用ガイド', 'processing') returning id",
+      [p.rows[0].id],
+    );
+    const v = await client.query<{ id: string }>(
+      "insert into book_versions (book_id, file_name, file_size, page_count) values ($1, 'a.pdf', 1000, 1) returning id",
+      [b.rows[0].id],
+    );
+    const snapshot = async () =>
+      (
+        await client.query(
+          "select b.*, v.id as version_id, v.status as version_status from books b left join book_versions v on v.book_id = b.id order by v.id",
+        )
+      ).rows;
+    const before = await snapshot();
+    const file = { fileName: "a.pdf", fileSize: 1000, pageCount: 1 };
+    const now = { now: new Date() };
+
+    const results = [
+      await startBookAddition(
+        token,
+        { propertyId: p.rows[0].id, name: "別の冊", ...file },
+        now,
+      ),
+      await startBookReplacement(token, { bookId: b.rows[0].id, ...file }, now),
+      await deleteBook(token, b.rows[0].id, now),
+      await completeBookVersion(
+        token,
+        { versionId: v.rows[0].id, outcome: "completed" },
+        now,
+      ),
+    ];
+
+    expect(results.map((r) => r.ok || r.error.code)).toEqual([
+      "E-FORBIDDEN",
+      "E-FORBIDDEN",
+      "E-FORBIDDEN",
+      "E-FORBIDDEN",
+    ]);
+    expect(await snapshot()).toEqual(before);
   });
 });

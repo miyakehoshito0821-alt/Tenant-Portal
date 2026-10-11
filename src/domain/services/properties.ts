@@ -13,11 +13,11 @@ import {
 import { newRequestId } from "@/domain/request-id";
 import { parsePropertyInput } from "@/domain/schemas/property";
 
+import { failStaleVersions } from "./books";
 import { recordError } from "./error-events";
 import { authorizeStaff } from "./staff-auth";
 
-// F-09 物件の登録と無効化（API-21〜API-25）。マニュアル保守担当だけ。
-// API-21・API-23 の 30 分の打ち切りはタスク 27、API-23 の冊の一覧はタスク 29 で足す
+// F-09 物件の登録と無効化（API-21〜API-25）。マニュアル保守担当だけ。API-23 の冊の一覧はタスク 29 で足す
 
 type Deps = { now: Date };
 
@@ -74,6 +74,8 @@ export async function listProperties(
   const staff = await authorizeStaff(token, "maintainer", deps);
   if (!staff.ok) return staff;
   try {
+    // 手順 2。30 分を過ぎた取り込み中の版を失敗にしてから読む
+    await failStaleVersions(null, deps.now);
     return { ok: true, data: await listPropertySummaries() };
   } catch (error) {
     return failed("API-21", error, MESSAGES["S-11.E-05"]);
@@ -117,6 +119,8 @@ export async function getProperty(
   try {
     const property = await findPropertyById(id.data);
     if (!property) return notFound;
+    // 手順 2。この物件の、30 分を過ぎた取り込み中の版を失敗にしてから読む
+    await failStaleVersions(property.id, deps.now);
     return {
       ok: true,
       data: {

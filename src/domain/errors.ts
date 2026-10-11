@@ -39,8 +39,13 @@ export type AppError = {
   message: string;
   // 入力欄の名前ごとのメッセージ（E-VALIDATION）
   fields?: Record<string, string>;
-  // E-RATE-LIMITED の解除時刻（ISO 8601）、E-UNAUTHENTICATED の理由（API-02）
-  details?: { until?: string; reason?: "none" | "expired" | "revoked" };
+  // E-RATE-LIMITED の解除時刻（ISO 8601）、E-UNAUTHENTICATED の理由（API-02）、欠けたページ（API-32）
+  details?: {
+    until?: string;
+    reason?: "none" | "expired" | "revoked";
+    // API-32 の E-CONFLICT。そろっていないページ番号（ブラウザが送り直す、Q10）
+    missingPages?: number[];
+  };
 };
 
 export type ActionResult<T> =
@@ -112,6 +117,16 @@ export const MESSAGES = {
   "S-12.E-16":
     "物件を読み込めませんでした。一覧に戻って、もう一度開いてください。",
   "S-12.E-31": "保存できませんでした。もう一度お試しください。",
+  // S-12 のマニュアル（画面設計書 S-12 の入力バリデーションと E-32）
+  "S-12.book.required": "冊名を入力してください",
+  "S-12.book.duplicate": "この物件には、同じ冊名のマニュアルがすでにあります",
+  "S-12.book.max": "冊名は 100 文字以内で入力してください",
+  "S-12.file.required": "PDF ファイルを選んでください",
+  "S-12.file.size": "PDF ファイルは 50MB 以内にしてください",
+  "S-12.file.pages":
+    "PDF は 150 ページまでにしてください。冊を分けて追加してください。",
+  "S-12.file.type": "PDF 以外のファイルは追加できません",
+  "S-12.E-32": "無効な物件のマニュアルは変更できません",
   // S-10 テナント（画面設計書 S-10）
   "S-10.name.required": "テナント名を入力してください",
   "S-10.name.max": "テナント名は 100 文字以内で入力してください",

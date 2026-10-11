@@ -508,18 +508,18 @@
 **触るファイル:** `src/domain/schemas/property.ts`, `src/domain/services/properties.ts`, `src/app/actions/properties.ts`, `src/app/staff/properties/page.tsx`, `src/app/staff/properties/[id]/page.tsx`, テスト 3 本
 **大きさ:** L
 
-### - [ ] タスク 27: 冊の追加・差し替え・削除の開始と完了（API-26〜API-28・API-32・ANS-04）
+### - [x] タスク 27: 冊の追加・差し替え・削除の開始と完了（API-26〜API-28・API-32・ANS-04）
 
 **持ち越し（タスク 26 から）:** API-21（`listProperties`）と API-23（`getProperty`）を開いたときの 30 分の打ち切り（手順 2）。TC-40 #2 の「無効な物件の API-26・API-27・API-28 は E-CONFLICT」、TC-42 #2 の API-26〜API-28・API-32 と #3 の `POST /api/book-versions/{id}/pages/1`（API-31 はタスク 28）を `tests/integration/authorization.test.ts` に足す。
 
 **説明:** Server Action `startBookAddition`・`startBookReplacement`・`deleteBook`・`completeBookVersion` と ANS-04（全ページ成功なら新しい版を反映済みにして前の版を消す、失敗なら前の版のまま冊を「失敗」）を作る。API-21・API-23 を開いたときの 30 分の打ち切りを足す。ファイルの種類・大きさ（50MB）・ページ数（150）の規則はスキーマで画面と共有する。
 
 **受入基準:**
-- [ ] TC-44〜TC-48, TC-50, TC-51（完了の確かめの部分）が通る
-- [ ] TC-68（版・冊の元に戻す遷移が無い）が通る
+- [x] TC-44〜TC-48, TC-50, TC-51（完了の確かめの部分）が通る（API-31 はタスク 28 で作るので、ページは SQL で入れて代わりにした。TC-46 #1・TC-51 #1・#3 の API-31 の部分はタスク 28、TC-46 #6 は冊の一覧を作るタスク 29 で確かめる）
+- [x] TC-68（版・冊の元に戻す遷移が無い）が通る（#2）
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/manuals.test.ts`、時計を差し替え）、`npm run test:unit`（`tests/unit/domain/state-transitions.test.ts`）
+- [x] `npm run test:integration`（`tests/integration/manuals.test.ts`、時計を差し替え）、`npm run test:unit`（`tests/unit/domain/state-transitions.test.ts`, `tests/unit/schemas/book.test.ts`）
 
 **依存:** タスク 13, タスク 26
 **設計の参照:** F-10, R-10-1〜R-10-6, AC-10-2〜AC-10-6, AC-10-8, API-26〜API-28, API-32, ANS-04, T-07〜T-10, 回答生成の方式 §3 冊の反映状態, ADR-011, TC-44〜TC-48, TC-50, TC-51, TC-68
@@ -527,6 +527,8 @@
 **大きさ:** M
 
 ### - [ ] タスク 28: ページの受け取りと読み取り（API-31・ANS-03）
+
+**持ち越し（タスク 27 から）:** TC-46 #1（読み取りの偽物が 3 回失敗 → 502 E-UPSTREAM、ANS-04 の失敗は `fail_book_version`）、TC-51 #1（p.1 の再送）と #3 の後半（反映済みの版への API-31 は 409）、TC-42 #3（問い合わせ担当だけの職員の `POST /api/book-versions/{id}/pages/1` は 403）。`tests/integration/manuals.test.ts` の `pages()`（SQL で入れる代わり）を、API-31 を通す形に置き換えられるところは置き換える。
 
 **説明:** Route Handler `POST /api/book-versions/{versionId}/pages/{page}`（`multipart/form-data`、同じページは上書き）と ANS-03（ページの画像と文字を保存し、Sonnet で本文テキストと言い換え・キーワードを作る）を作る。ページの失敗は ANS-04 に渡す。
 
@@ -544,7 +546,7 @@
 
 ### - [ ] タスク 29: ブラウザの取り込みと S-12 のマニュアル部分（ANS-01・ANS-02）
 
-**持ち越し（タスク 26 から）:** API-23（`getProperty`、`src/domain/services/properties.ts`）の冊の一覧（各冊の表示に使う版の選び方を含む）を足し、`PropertyDetailView` に E-09〜E-13・E-17・E-18・E-22〜E-30・E-32・E-33 を足す（E-04 と E-14 の間）。
+**持ち越し（タスク 26・27 から）:** API-23（`getProperty`、`src/domain/services/properties.ts`）の冊の一覧（各冊の表示に使う版の選び方を含む）を足し、`PropertyDetailView` に E-09〜E-13・E-17・E-18・E-22〜E-30・E-32・E-33 を足す（E-04 と E-14 の間）。冊の操作の Server Action は `src/app/actions/books.ts` にある。入力の検証は `src/domain/schemas/book.ts` を画面でも使う。TC-46 #6（追加で失敗した冊は books[].status = failed、hasActiveVersion = false）を確かめる。
 
 **説明:** `pdfjs-dist` を入れ、職員のブラウザで PDF をページに分け（ANS-01）、幅 1,200px の WebP にして（ANS-02）、同時 4 ページ・2 回の再送で API-31 に送り、最後に API-32 を呼ぶ段取りを作る。S-12 のマニュアルの部分（冊の一覧と反映状態、追加・差し替え・削除のモーダル、取り込みの進み具合 E-33、失敗の注記）を作る。
 
@@ -562,6 +564,8 @@
 **大きさ:** M
 
 ### - [ ] タスク 30: 試し質問（API-04・S-13）
+
+**持ち越し（タスク 27 から）:** TC-42 #2 の「問い合わせ担当だけの職員の API-04 は E-FORBIDDEN」を `tests/integration/authorization.test.ts` に足す。
 
 **説明:** Server Action `askTrialQuestion` を、API-03 と同じ ANS-05〜ANS-10 で作る（記録の種類だけ「試し質問」、引き継ぎと「解決しなかった」は無い）。S-13 を作り、S-12 の「試し質問で確かめる」からも開けるようにする。
 

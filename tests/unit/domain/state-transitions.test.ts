@@ -1,9 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { staffStageAllows } from "@/domain/state-transitions";
+import {
+  bookVersionCanBecome,
+  staffStageAllows,
+} from "@/domain/state-transitions";
 
-// TC-68 状態遷移の不変条件（データモデル設計書 §3）。#1（T-01）・#2（T-08）・#4（T-13）・#5（T-02）は、
+// TC-68 状態遷移の不変条件（データモデル設計書 §3）。#1（T-01）・#4（T-13）・#5（T-02）は、
 // その表を扱うタスクでここに足す
 describe("TC-68 状態遷移の不変条件", () => {
   it("TC-68 #3 T-04 が pending_mfa なら、API-09・API-10・API-11 のほかの職員の操作は認可しない", () => {
@@ -22,5 +25,14 @@ describe("TC-68 状態遷移の不変条件", () => {
     for (const op of ["API-30", "API-13", "API-04", "API-05", "API-32"]) {
       expect(staffStageAllows("active", op)).toBe(true);
     }
+  });
+
+  it("TC-68 #2 T-08 が active / failed なら processing に戻す遷移は無い。processing からは active か failed にだけなる", () => {
+    expect(bookVersionCanBecome("active", "processing")).toBe(false);
+    expect(bookVersionCanBecome("failed", "processing")).toBe(false);
+    expect(bookVersionCanBecome("active", "failed")).toBe(false);
+    expect(bookVersionCanBecome("failed", "active")).toBe(false);
+    expect(bookVersionCanBecome("processing", "active")).toBe(true);
+    expect(bookVersionCanBecome("processing", "failed")).toBe(true);
   });
 });

@@ -1,0 +1,183 @@
+import { z } from "zod";
+
+import type { BookVersionStatus } from "@/domain/state-transitions";
+
+import { db } from "./db";
+
+// T-07 books・T-08 book_versions（冊と版）。複数の行を一度に変える操作は 013 の DB の関数
+
+// Postgres の一意制約の違反（同じ物件に同じ冊名、uq_books_property_name）
+const UNIQUE_VIOLATION = "23505";
+
+type BookFileColumns = {
+  fileName: string;
+  fileSize: number;
+  pageCount: number;
+};
+
+// API-26 の手順 5。冊名が重複したら null
+export async function startBookAdditionInDb(input: {
+  propertyId: string;
+  name: string;
+  file: BookFileColumns;
+  now: Date;
+}): Promise<{ bookId: string; versionId: string } | null> {
+  const { data, error } = await db().rpc("start_book_addition", {
+    p_property_id: input.propertyId,
+    p_name: input.name,
+    p_file_name: input.file.fileName,
+    p_file_size: input.file.fileSize,
+    p_page_count: input.file.pageCount,
+    p_now: input.now.toISOString(),
+  });
+  if (error?.code === UNIQUE_VIOLATION) return null;
+  if (error) {
+    throw new Error(`冊の追加を始められませんでした: ${error.message}`);
+  }
+  const [row] = z
+    .array(z.object({ book_id: z.string(), version_id: z.string() }))
+    .length(1)
+    .parse(data);
+  return { bookId: row.book_id, versionId: row.version_id };
+}
+
+// API-27 の手順 3。新しい取り込み中の版の ID を返す
+export async function startBookReplacementInDb(input: {
+  bookId: string;
+  file: BookFileColumns;
+  now: Date;
+}): Promise<string> {
+  const { data, error } = await db().rpc("start_book_replacement", {
+    p_book_id: input.bookId,
+    p_file_name: input.file.fileName,
+    p_file_size: input.file.fileSize,
+    p_page_count: input.file.pageCount,
+    p_now: input.now.toISOString(),
+  });
+  if (error) {
+    throw new Error(`冊の差し替えを始められませんでした: ${error.message}`);
+  }
+  return z.string().parse(data);
+}
+
+// API-27・API-28 の手順 2。冊とその物件。無ければ null
+export async function findBook(
+  id: string,
+): Promise<{ id: string; propertyId: string } | null> {
+  const { data, error } = await db()
+    .from("books")
+    .select("id, property_id")
+    .eq("id", id)
+    .maybeSingle<{ id: string; property_id: string }>();
+  if (error) {
+    throw new Error(`books を読めませんでした: ${error.message}`);
+  }
+  return data ? { id: data.id, propertyId: data.property_id } : null;
+}
+
+export type BookVersion = {
+  id: string;
+  bookId: string;
+  status: BookVersionStatus;
+  pageCount: number;
+};
+
+// API-32 の手順 2。無ければ null
+export async function findBookVersion(id: string): Promise<BookVersion | null> {
+  const { data, error } = await db()
+    .from("book_versions")
+    .select("id, book_id, status, page_count")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`book_versions を読めませんでした: ${error.message}`);
+  }
+  if (!data) return null;
+  const row = z
+    .object({
+      id: z.string(),
+      book_id: z.string(),
+      status: z.enum(["processing", "active", "failed"]),
+      page_count: z.number().int(),
+    })
+    .parse(data);
+  return {
+    id: row.id,
+    bookId: row.book_id,
+    status: row.status,
+    pageCount: row.page_count,
+  };
+}
+
+// API-32 の手順 4。本文が空でないページの番号
+export async function listFilledPageNumbers(
+  versionId: string,
+): Promise<number[]> {
+  const { data, error } = await db()
+    .from("pages")
+    .select("page_number")
+    .eq("version_id", versionId)
+    .neq("body", "");
+  if (error) {
+    throw new Error(`pages を読めませんでした: ${error.message}`);
+  }
+  return z
+    .array(z.object({ page_number: z.number().int() }))
+    .parse(data)
+    .map((row) => row.page_number);
+}
+
+// ANS-04 の成功（013 の complete_book_version）。取り込み中でなければ false
+export async function completeBookVersionInDb(
+  versionId: string,
+  now: Date,
+): Promise<boolean> {
+  const { data, error } = await db().rpc("complete_book_version", {
+    p_version_id: versionId,
+    p_now: now.toISOString(),
+  });
+  if (error) {
+    throw new Error(`版を反映済みにできませんでした: ${error.message}`);
+  }
+  return z.boolean().parse(data);
+}
+
+// ANS-04 の失敗（013 の fail_book_version）。取り込み中でなければ false
+export async function failBookVersionInDb(
+  versionId: string,
+  now: Date,
+): Promise<boolean> {
+  const { data, error } = await db().rpc("fail_book_version", {
+    p_version_id: versionId,
+    p_now: now.toISOString(),
+  });
+  if (error) {
+    throw new Error(`版を失敗にできませんでした: ${error.message}`);
+  }
+  return z.boolean().parse(data);
+}
+
+// 30 分の打ち切り（013 の fail_stale_book_versions）。propertyId が null ならすべての物件。失敗にした版の数を返す
+export async function failStaleBookVersions(input: {
+  propertyId: string | null;
+  before: Date;
+  now: Date;
+}): Promise<number> {
+  const { data, error } = await db().rpc("fail_stale_book_versions", {
+    p_property_id: input.propertyId,
+    p_before: input.before.toISOString(),
+    p_now: input.now.toISOString(),
+  });
+  if (error) {
+    throw new Error(`取り込みの打ち切りができませんでした: ${error.message}`);
+  }
+  return z.number().int().parse(data);
+}
+
+// API-28 の手順 3。冊を消す（版・ページ・画像は CASCADE）
+export async function deleteBookInDb(id: string): Promise<void> {
+  const { error } = await db().from("books").delete().eq("id", id);
+  if (error) {
+    throw new Error(`books を消せませんでした: ${error.message}`);
+  }
+}

@@ -838,7 +838,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 
 **Input**: activeOnly（boolean。S-13 の選択肢と S-10 の登録は true）
 
-選択肢の部分（id・name・status を名前順に、権限は呼び出し元の画面のもの）は、S-07 のためにタスク 23 で先に作った（services `getPropertyOptions`）。S-11 の一覧と集計はタスク 26 で作った（services `listProperties`）。手順 2 の 30 分の打ち切りは、版を扱うタスク 27 で作る
+選択肢の部分（id・name・status を名前順に、権限は呼び出し元の画面のもの）は、S-07 のためにタスク 23 で先に作った（services `getPropertyOptions`）。S-11 の一覧と集計はタスク 26 で作った（services `listProperties`）。手順 2 の 30 分の打ち切りはタスク 27 で足した
 
 **Process**
 
@@ -902,7 +902,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 2. この物件の版のうち、processing かつ uploaded_at が 30 分より前のものを失敗にする（API-21 の手順 2 と同じ）
 3. T-01、有効なテナント数、T-07（名前順）を読む。各冊について、表示に使う版を決める: processing か failed の版があればそれ（最後の追加・差し替え）、無ければ active の版
 
-物件の情報と有効なテナント数はタスク 26 で、冊の一覧はマニュアルの部分を作るタスク 29 で、手順 2 はタスク 27 で作る
+物件の情報と有効なテナント数はタスク 26 で、手順 2 はタスク 27 で、冊の一覧はマニュアルの部分を作るタスク 29 で作る
 
 **Output**
 
@@ -984,7 +984,9 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 2. 検証（冊名の空・長さ、ファイルの大きさ。E-VALIDATION、`fields` に name / file）
 3. T-01 を読む（無ければ E-NOT-FOUND、inactive なら E-CONFLICT「無効な物件のマニュアルは変更できません」）
 4. 同じ物件に同じ冊名の T-07 があれば E-VALIDATION（`fields.name` = 「この物件には、同じ冊名のマニュアルがすでにあります」、R-10-1）
-5. T-07（status = processing、active_version_id = NULL）と T-08（status = processing）を作る
+5. T-07（status = processing、active_version_id = NULL）と T-08（status = processing）を作る（1 つのトランザクションで。DB の関数 `start_book_addition`（013）。冊名の重複は uq_books_property_name の違反として受け取り、手順 4 の E-VALIDATION にする。タスク 27 で補足）
+
+ファイルの検証はブラウザが数えたページ数で行い、ページ数が数えられていない（1 以上の整数でない）ときとファイル名が 255 文字を超えるときは `fields.file` = 「PDF 以外のファイルは追加できません」（R-10-7。ブラウザで PDF として開けなかった、とみなす。タスク 27 で補足）
 
 **Output（成功）**: `{ bookId, versionId }`
 
@@ -1011,7 +1013,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 
 1. 権限確認・検証（E-VALIDATION）
 2. T-07 と T-01 を読む（無ければ E-NOT-FOUND、物件が inactive なら E-CONFLICT）
-3. 1 つのトランザクションで: この冊の processing・failed の版を消す（ページ・画像も CASCADE で消える）。新しい T-08（processing）を作り、T-07.status = processing にする。active_version_id は変えない（反映が終わるまで前の版で回答する）
+3. 1 つのトランザクションで: この冊の processing・failed の版を消す（ページ・画像も CASCADE で消える）。新しい T-08（processing）を作り、T-07.status = processing にする。active_version_id は変えない（反映が終わるまで前の版で回答する）（DB の関数 `start_book_replacement`（013）。タスク 27 で補足）
 
 **Output（成功）**: `{ bookId, versionId }`
 
@@ -1131,7 +1133,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 2. T-08 を読む（無ければ E-NOT-FOUND）。active・failed なら `{ status }` を返して終わる
 3. outcome = failed なら ANS-04 の失敗の処理をして `{ status: "failed" }`
 4. T-09 のうち body が空でない行の数を数える。page_count と違えば E-CONFLICT（`details.missingPages` に欠けたページ番号。ブラウザは欠けたページを送り直してから再度呼ぶ。Q10）
-5. 1 つのトランザクションで: T-08.status = active、finished_at = 今。前の active の版（T-07.active_version_id）を消す。T-07.active_version_id = この版、status = ready
+5. 1 つのトランザクションで: T-08.status = active、finished_at = 今。前の active の版（T-07.active_version_id）を消す。T-07.active_version_id = この版、status = ready（DB の関数 `complete_book_version`（013）。手順 3 の失敗と 30 分の打ち切りは `fail_book_version`・`fail_stale_book_versions`（013）で、版を failed・finished_at = 今にしてページを消し、冊を failed にする。タスク 27 で補足）
 
 **Output（成功）**: `{ status: "ready" / "failed" }`
 
