@@ -38,3 +38,8 @@ export function unansweredQuery(filters: UnansweredFilters): string {
   const query = params.toString();
   return query ? `?${query}` : "";
 }
+
+// S-12.E-10「試し質問で確かめる」。その物件を選んだ S-13 を開く（S-13 はタスク 30 で property を読む）
+export function trialPath(propertyId: string): string {
+  return `${STAFF_PATHS["S-13"]}?${new URLSearchParams({ property: propertyId })}`;
+}

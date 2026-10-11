@@ -902,7 +902,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 2. この物件の版のうち、processing かつ uploaded_at が 30 分より前のものを失敗にする（API-21 の手順 2 と同じ）
 3. T-01、有効なテナント数、T-07（名前順）を読む。各冊について、表示に使う版を決める: processing か failed の版があればそれ（最後の追加・差し替え）、無ければ active の版
 
-物件の情報と有効なテナント数はタスク 26 で、手順 2 はタスク 27 で、冊の一覧はマニュアルの部分を作るタスク 29 で作る
+物件の情報と有効なテナント数はタスク 26 で、手順 2 はタスク 27 で、冊の一覧はタスク 29 で作った。取り込み中・失敗の版は差し替えを始めるたびに消えるので、1 冊に高々 1 つ（タスク 29 で補足）
 
 **Output**
 
@@ -912,7 +912,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 | books[].id / name | uuid / string | 冊 | T-07 |
 | books[].status | "processing" / "ready" / "failed" | 反映状態（S-12.E-12） | T-07.status |
 | books[].hasActiveVersion | boolean | 前の版で回答しているか（注記の出し分け） | T-07.active_version_id |
-| books[].fileName / pageCount / updatedAt | string / integer / timestamptz | ファイル・ページ・更新日時 | 表示に使う版の T-08 |
+| books[].fileName / pageCount / updatedAt | string / integer / timestamptz | ファイル・ページ・更新日時（updatedAt は表示に使う版の uploaded_at。タスク 29 で補足） | 表示に使う版の T-08 |
 
 **Output（エラー）**: E-NOT-FOUND・E-INTERNAL（S-12.E-16）
 

@@ -11,7 +11,7 @@ import {
 } from "@/domain/services/books";
 import { STAFF_COOKIE } from "@/domain/services/staff-auth";
 
-// API-26〜API-28・API-32。S-12 のマニュアルの部分（タスク 29）が引数で呼ぶ
+// API-26〜API-28・API-32。S-12 のマニュアルの部分（BookManager）が引数で呼ぶ
 
 async function staffToken(): Promise<string | undefined> {
   return (await cookies()).get(STAFF_COOKIE.name)?.value;

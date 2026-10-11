@@ -10,6 +10,7 @@ import {
   updatePropertyInDb,
   type PropertySummary,
 } from "@/domain/repositories/properties";
+import { listBooksOfProperty, type BookRow } from "@/domain/repositories/books";
 import { newRequestId } from "@/domain/request-id";
 import { parsePropertyInput } from "@/domain/schemas/property";
 
@@ -32,6 +33,8 @@ export type PropertyDetail = {
     officeTel: string;
     activeTenantCount: number;
   };
+  // 冊（名前順）と反映状態（S-12.E-12）
+  books: BookRow[];
 };
 
 const saveError = (
@@ -134,6 +137,7 @@ export async function getProperty(
           officeTel: property.officeTel,
           activeTenantCount: await countActiveTenants(property.id),
         },
+        books: await listBooksOfProperty(property.id),
       },
     };
   } catch (error) {

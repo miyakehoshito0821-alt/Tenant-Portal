@@ -432,7 +432,7 @@ describe("API-21 物件の一覧（S-11）・API-23 物件の詳細（物件の�
     });
   });
 
-  it("API-23 は物件の情報と有効なテナント数を返す。存在しない・形の違う ID は E-NOT-FOUND（S-12.E-16 の文言）", async () => {
+  it("API-23 は物件の情報と有効なテナント数、冊（無ければ空）を返す。存在しない・形の違う ID は E-NOT-FOUND（S-12.E-16 の文言）", async () => {
     const token = await signIn();
     const created = await createProperty(token, input, { now });
     if (!created.ok) throw new Error("登録できませんでした");
@@ -450,6 +450,7 @@ describe("API-21 物件の一覧（S-11）・API-23 物件の詳細（物件の�
           status: "active",
           activeTenantCount: 1,
         },
+        books: [],
       },
     });
     expect(missing).toEqual({

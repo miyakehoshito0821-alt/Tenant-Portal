@@ -930,6 +930,91 @@ describe("TC-46 反映に失敗したら前の版で答え続ける", () => {
       active_version_id: null,
     });
   });
+
+  it("TC-46 #6 追加（前の版なし）で失敗した冊は、API-23 で books[].status = failed、hasActiveVersion = false", async () => {
+    const token = await signIn();
+    const a = await property();
+    const started = await startBookAddition(
+      token,
+      { propertyId: a, name: "設備利用ガイド", ...file, pageCount: 1 },
+      { now },
+    );
+    if (!started.ok) throw new Error("始められませんでした");
+    await completeBookVersion(
+      token,
+      { versionId: started.data.versionId, outcome: "failed" },
+      { now },
+    );
+
+    const result = await getProperty(token, a, { now });
+
+    expect(result.ok && result.data.books).toEqual([
+      {
+        id: started.data.bookId,
+        name: "設備利用ガイド",
+        status: "failed",
+        hasActiveVersion: false,
+        fileName: "設備利用ガイド.pdf",
+        pageCount: 1,
+        updatedAt: now.toISOString(),
+      },
+    ]);
+  });
+});
+
+describe("API-23 冊の一覧", () => {
+  it("冊は名前順。表示に使う版は、取り込み中か失敗の版があればそれ、無ければ反映済みの版", async () => {
+    const token = await signIn();
+    const a = await property();
+    const later = new Date(now.getTime() + 60_000);
+    // 反映済みだけの冊
+    const ready = await readyBook(token, a, "入居のしおり", { 1: "本文" });
+    // 反映済み V1 があり、V2 を差し替え中の冊
+    const busy = await readyBook(token, a, "設備利用ガイド", { 1: "本文" });
+    const replaced = await startBookReplacement(
+      token,
+      {
+        bookId: busy.bookId,
+        fileName: "設備利用ガイド_v2.pdf",
+        fileSize: 1000,
+        pageCount: 2,
+      },
+      { now: later },
+    );
+    if (!replaced.ok) throw new Error("差し替えを始められませんでした");
+
+    const result = await getProperty(token, a, { now: later });
+
+    expect(result.ok && result.data.books).toEqual([
+      {
+        id: ready.bookId,
+        name: "入居のしおり",
+        status: "ready",
+        hasActiveVersion: true,
+        fileName: "設備利用ガイド.pdf",
+        pageCount: 1,
+        updatedAt: now.toISOString(),
+      },
+      {
+        id: busy.bookId,
+        name: "設備利用ガイド",
+        status: "processing",
+        hasActiveVersion: true,
+        fileName: "設備利用ガイド_v2.pdf",
+        pageCount: 2,
+        updatedAt: later.toISOString(),
+      },
+    ]);
+  });
+
+  it("冊が無ければ books は空", async () => {
+    const token = await signIn();
+    const a = await property();
+
+    const result = await getProperty(token, a, { now });
+
+    expect(result.ok && result.data.books).toEqual([]);
+  });
 });
 
 describe("TC-47 冊を削除したら根拠に使わない", () => {

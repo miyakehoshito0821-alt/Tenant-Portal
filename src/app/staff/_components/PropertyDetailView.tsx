@@ -15,15 +15,16 @@ import type { PropertyDetail } from "@/domain/services/properties";
 
 import { STAFF_PATHS } from "../paths";
 
+import { BookManager, type BookActions, type IngestParts } from "./BookManager";
+import { openPdf, postPage } from "./ingest-client";
 import { Modal } from "./Modal";
 import { PropertyFields } from "./PropertyFields";
 
-// S-12 物件の詳細（画面設計書 S-12、モック #S-12）のうち、物件の情報・変更・無効化の部分。
-// マニュアルの部分（E-09〜E-13、E-17・E-18、E-22〜E-33）はタスク 29 で足す
+// S-12 物件の詳細（画面設計書 S-12、モック #S-12）。マニュアルの部分は BookManager
 
 const SAVE_ERROR = "保存できませんでした。もう一度お試しください。";
 
-type Actions = {
+type Actions = BookActions & {
   update: (
     propertyId: string,
     input: PropertyInput,
@@ -42,14 +43,19 @@ function SaveError() {
   );
 }
 
+const REAL_INGEST: IngestParts = { open: openPdf, sendPage: postPage };
+
 export function PropertyDetailView({
   detail,
   actions,
+  ingest = REAL_INGEST,
 }: {
   // API-23 の結果。null は読み込めない・存在しない（E-16）
   detail: PropertyDetail | null;
-  // API-24・API-25（Server Action）
+  // API-24〜API-28・API-32（Server Action）
   actions: Actions;
+  // PDF.js と API-31 の送信（テストでは偽物）
+  ingest?: IngestParts;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -138,6 +144,14 @@ export function PropertyDetailView({
                 </dl>
               )}
             </div>
+
+            <BookManager
+              propertyId={property.id}
+              active={active}
+              books={detail.books}
+              actions={actions}
+              ingest={ingest}
+            />
 
             {active && (
               <div

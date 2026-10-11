@@ -259,3 +259,67 @@ export async function writePageReading(input: {
     throw new Error(`pages を書けませんでした: ${error.message}`);
   }
 }
+
+export type BookRow = {
+  id: string;
+  name: string;
+  status: "processing" | "ready" | "failed";
+  hasActiveVersion: boolean;
+  fileName: string;
+  pageCount: number;
+  updatedAt: string;
+};
+
+const bookRowSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(["processing", "ready", "failed"]),
+  active_version_id: z.string().nullable(),
+  book_versions: z.array(
+    z.object({
+      id: z.string(),
+      status: z.enum(["processing", "active", "failed"]),
+      file_name: z.string(),
+      page_count: z.number().int(),
+      uploaded_at: z.string(),
+    }),
+  ),
+});
+
+// API-23 の手順 3。物件の冊（名前順）と、各冊の表示に使う版（取り込み中か失敗の版があればそれ、無ければ反映済みの版）
+export async function listBooksOfProperty(
+  propertyId: string,
+): Promise<BookRow[]> {
+  const { data, error } = await db()
+    .from("books")
+    // books への外部キーは book_id と active_version_id の 2 本あるので、制約名で book_id の方を選ぶ
+    .select(
+      "id, name, status, active_version_id, book_versions!book_versions_book_id_fkey(id, status, file_name, page_count, uploaded_at)",
+    )
+    .eq("property_id", propertyId)
+    .order("name", { ascending: true });
+  if (error) {
+    throw new Error(`books を読めませんでした: ${error.message}`);
+  }
+  return z
+    .array(bookRowSchema)
+    .parse(data)
+    .flatMap((row) => {
+      // 取り込み中・失敗の版は、差し替えを始めるたびに消えるので 1 冊に高々 1 つ
+      const shown =
+        row.book_versions.find((v) => v.status !== "active") ??
+        row.book_versions.find((v) => v.id === row.active_version_id);
+      if (!shown) return [];
+      return [
+        {
+          id: row.id,
+          name: row.name,
+          status: row.status,
+          hasActiveVersion: row.active_version_id !== null,
+          fileName: shown.file_name,
+          pageCount: shown.page_count,
+          updatedAt: new Date(shown.uploaded_at).toISOString(),
+        },
+      ];
+    });
+}

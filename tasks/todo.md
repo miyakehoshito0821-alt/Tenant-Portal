@@ -544,19 +544,19 @@
 **触るファイル:** `src/app/api/book-versions/[versionId]/pages/[page]/route.ts`, `src/domain/services/answering/read-page.ts`, `src/domain/services/ingest.ts`, `tests/integration/manuals.test.ts`
 **大きさ:** M
 
-### - [ ] タスク 29: ブラウザの取り込みと S-12 のマニュアル部分（ANS-01・ANS-02）
+### - [x] タスク 29: ブラウザの取り込みと S-12 のマニュアル部分（ANS-01・ANS-02）
 
 **持ち越し（タスク 26・27・28 から）:** TC-49 #6（API-31 の検証）はタスク 28 で確かめた。DB のマイグレーション 014（`save_page`）を公開環境にも当てる。API-23（`getProperty`、`src/domain/services/properties.ts`）の冊の一覧（各冊の表示に使う版の選び方を含む）を足し、`PropertyDetailView` に E-09〜E-13・E-17・E-18・E-22〜E-30・E-32・E-33 を足す（E-04 と E-14 の間）。冊の操作の Server Action は `src/app/actions/books.ts` にある。入力の検証は `src/domain/schemas/book.ts` を画面でも使う。TC-46 #6（追加で失敗した冊は books[].status = failed、hasActiveVersion = false）を確かめる。
 
 **説明:** `pdfjs-dist` を入れ、職員のブラウザで PDF をページに分け（ANS-01）、幅 1,200px の WebP にして（ANS-02）、同時 4 ページ・2 回の再送で API-31 に送り、最後に API-32 を呼ぶ段取りを作る。S-12 のマニュアルの部分（冊の一覧と反映状態、追加・差し替え・削除のモーダル、取り込みの進み具合 E-33、失敗の注記）を作る。
 
 **受入基準:**
-- [ ] TC-49 と TC-52（PDF.js と送信は偽物）、TC-78 #13 が通る
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-12` のマニュアル部分に一致する
+- [x] TC-49 と TC-52（PDF.js と送信は偽物）、TC-78 #13 が通る（あわせて TC-46 #5・#6）
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-12` のマニュアル部分に一致する（単体テストと本番ビルドの HTML で確かめた。ブラウザでの見比べはできる道具が無いので、利用者の確かめに含める）
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/ingest/browser-ingest.test.ts`, `s12-property-detail.test.tsx`）、`npm run test:integration`（`tests/integration/manuals.test.ts` の TC-49）
-- [ ] 利用者が ENV-01 の Chrome で本物の PDF（10 ページ前後）を追加し、E-33 の進み具合 → 反映済みになることを確かめる（PDF.js は jsdom で動かないため）
+- [x] `npm run test:unit`（`tests/unit/ingest/browser-ingest.test.ts`, `s12-property-detail.test.tsx`）、`npm run test:integration`（`tests/integration/manuals.test.ts` の TC-49）
+- [ ] （利用者）ENV-01 の Chrome で本物の PDF（10 ページ前後）を追加し、E-33 の進み具合 → 反映済みになることを確かめる（PDF.js は jsdom で動かないため）
 
 **依存:** タスク 28
 **設計の参照:** F-10, R-10-7, ANS-01, ANS-02, S-12, ADR-008, ADR-011, モック `#S-12`, TC-49, TC-52, TC-78 #13, 見た目の一致 TC-92, 手動 TC-77（タスク 36）
@@ -565,7 +565,7 @@
 
 ### - [ ] タスク 30: 試し質問（API-04・S-13）
 
-**持ち越し（タスク 27 から）:** TC-42 #2 の「問い合わせ担当だけの職員の API-04 は E-FORBIDDEN」を `tests/integration/authorization.test.ts` に足す。
+**持ち越し（タスク 27・29 から）:** S-12.E-10 は `/staff/trial?property={物件 ID}` で開く（`trialPath`）ので、S-13 はこの property を最初の選択にする。TC-42 #2 の「問い合わせ担当だけの職員の API-04 は E-FORBIDDEN」を `tests/integration/authorization.test.ts` に足す。
 
 **説明:** Server Action `askTrialQuestion` を、API-03 と同じ ANS-05〜ANS-10 で作る（記録の種類だけ「試し質問」、引き継ぎと「解決しなかった」は無い）。S-13 を作り、S-12 の「試し質問で確かめる」からも開けるようにする。
 
