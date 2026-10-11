@@ -653,21 +653,23 @@
 **触るファイル:** `scripts/notice.ts`, `scripts/lib/notice.ts`, `package.json`, `tests/integration/notice-script.test.ts`
 **大きさ:** S
 
-### - [ ] タスク 35: デプロイと疎通確認（ENV-02・ENV-03）
+### - [x] タスク 35: デプロイと疎通確認（ENV-02・ENV-03）
 
 **説明:** 利用者が行う手順をまとめ、エージェントは手順書の確認とローカルで確かめられることを担う。Supabase の本番用プロジェクト、Vercel のプロジェクトと環境変数（Preview / Production）、UptimeRobot、Anthropic の Console の月 $10 の上限を設定する。インフラ・実行環境設計書 §5 のデプロイ手順（検査 → 検証用 DB → ENV-02 → 本番のバックアップ → 本番 DB → main に push → 疎通確認）を流す。
 
 **進み具合（2026-10-11）:**
 - 本番用の Supabase のプロジェクトを作り（利用者）、`.env.prod-db`（Git 管理外、権限 600）から `npm run db:migrate -- --env .env.prod-db` で 001〜014 を流した（表 16、すべて RLS、pgroonga・pgcrypto）。表が 0 の DB だったのでバックアップは取っていない
 - Vercel にリポジトリを取り込み（プロジェクト名 tenant-portal）、main を push して本番のデプロイができた（環境変数を入れる前のビルド）。環境変数を Production / Preview に入れた（利用者。`NEXT_PUBLIC_` は Config）
-- `preview/release-1` を push したが、main と同じコミットは Vercel がデプロイし直さないのでプレビューが作られなかった。新しいコミットを push してプレビューを作る
+- `preview/release-1` を push したが、main と同じコミットは Vercel がデプロイし直さないのでプレビューが作られなかった。新しいコミット（c4ad457）を push してプレビューを作った。Framework Preset が Next.js でなく Vercel の 404 になったので、利用者が直して作り直した
+- 本番 https://tenant-portal-peach.vercel.app 。本番のデモのデータは、職員を staff-create.ts（--env .env.prod-db）で、物件・マニュアル・テナントを画面から入れた（利用者）
+- UptimeRobot（5 分ごとに /api/health）と Anthropic の月 $10 の上限を設定した（利用者）
 
 **受入基準:**
-- [ ] TC-95〜TC-98 が ENV-02・ENV-03 で通る
-- [ ] TC-70・TC-74 の月 1 回の確認の場所（UptimeRobot の記録、各ダッシュボード）がそろっている
+- [x] TC-95〜TC-98 が ENV-02・ENV-03 で通る（検証設計書 §5 に記録）
+- [x] TC-70・TC-74 の月 1 回の確認の場所（UptimeRobot の記録、各ダッシュボード）がそろっている
 
 **確かめ方:**
-- [ ] 利用者がデプロイ後に TC-95〜TC-98 を行い、検証設計書 §5 に記録する
+- [x] 利用者がデプロイ後に TC-95〜TC-98 を行い、検証設計書 §5 に記録する
 
 **依存:** タスク 31, タスク 33
 **設計の参照:** ENV-02, ENV-03, インフラ・実行環境設計書 §2〜§5・§8, ADR-010, TC-70, TC-74, TC-95〜TC-98
