@@ -2,14 +2,14 @@ import { z } from "zod";
 
 import { MESSAGES } from "@/domain/errors";
 
+import { isTel } from "./tel";
+
 // API-07 の入力（R-05-2〜R-05-5、画面設計書 S-04 の入力バリデーション）。S-04（画面内）と API-07（サーバー）で
 // 同じ判定とメッセージを使う。fields は入力欄の名前ごとのメッセージ（name / dept / tel / email / either / callback）
 
 const NAME_MAX = 50;
 const DEPT_MAX = 50;
 const EMAIL_MAX = 254;
-// 電話番号は数字とハイフンだけで、数字が 10〜11 桁（共通の電話番号の形式）
-const TEL_CHARS = /^[0-9-]+$/;
 
 export type HandoffInput = {
   name: string;
@@ -25,11 +25,6 @@ export type HandoffFields = Partial<
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function telIsValid(tel: string): boolean {
-  const digits = tel.replace(/-/g, "").length;
-  return TEL_CHARS.test(tel) && digits >= 10 && digits <= 11;
 }
 
 function emailIsValid(email: string): boolean {
@@ -55,7 +50,7 @@ export function parseHandoffInput(
   if (tel === "" && email === "") {
     fields.either = MESSAGES["S-04.either"];
   } else {
-    if (tel !== "" && !telIsValid(tel)) {
+    if (tel !== "" && !isTel(tel)) {
       fields.tel = MESSAGES["S-04.tel.format"];
     } else if (tel === "" && callback === "tel") {
       fields.tel = MESSAGES["S-04.tel.callback"];

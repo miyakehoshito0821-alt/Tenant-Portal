@@ -490,18 +490,18 @@
 
 ## Phase 6: 物件とマニュアル（J-03 / F-09〜F-11）
 
-### - [ ] タスク 26: 物件の登録・変更・無効化（API-21〜API-25・S-11・S-12 の物件部分）
+### - [x] タスク 26: 物件の登録・変更・無効化（API-21〜API-25・S-11・S-12 の物件部分）
 
-**持ち越し（タスク 23 から）:** API-21 の選択肢の部分（services `getPropertyOptions`、`src/domain/services/property-options.ts`）は S-07 のために先に作った。S-11 の一覧（有効なテナント数・冊数・反映状態の集計）と、手順 2 の 30 分の打ち切りをここで足し、選択肢と同じ読み取りにまとめる。
+**持ち越し（タスク 23 から）:** API-21 の選択肢の部分（services `getPropertyOptions`、`src/domain/services/property-options.ts`）は S-07 のために先に作った。S-11 の一覧（有効なテナント数・冊数・反映状態の集計）をここで足す。手順 2 の 30 分の打ち切りは、この下の説明のとおりタスク 27 で足す（タスク 26 で注記を直した）。
 
 **説明:** 物件の入力の Zod スキーマ、services `listProperties`・`getProperty` と Server Action `createProperty`・`updateProperty`・`deactivateProperty` を作る。S-11 と、S-12 の物件情報・連絡先・無効化の部分を作る（マニュアルの部分はタスク 29）。一覧と詳細を開いたときの 30 分の打ち切りの判定は、版を扱うタスク 27 で足す。
 
 **受入基準:**
-- [ ] TC-38〜TC-42 と TC-78 #12 が通る
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-11` と `#S-12` の物件部分に一致する
+- [x] TC-38〜TC-42 と TC-78 #12 が通る（TC-40 #2 の API-26〜API-28、TC-42 #2・#3 は冊の操作を作るタスク 27 以降で足す）
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-11` と `#S-12` の物件部分に一致する
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/schemas/property.test.ts`, `s11-properties.test.tsx`）、`npm run test:integration`（`tests/integration/properties.test.ts`）
+- [x] `npm run test:unit`（`tests/unit/schemas/property.test.ts`, `s11-properties.test.tsx`, `s12-property-detail.test.tsx`）、`npm run test:integration`（`tests/integration/properties.test.ts`, `tests/integration/authorization.test.ts`）
 
 **依存:** タスク 20
 **設計の参照:** F-09, R-09-1〜R-09-3, AC-09-1〜AC-09-5, API-21〜API-25, S-11, S-12, モック `#S-11`・`#S-12`, TC-38〜TC-42, TC-78 #12, TC-57（その画面の行）, 見た目の一致 TC-91・TC-92（タスク 36）
@@ -509,6 +509,8 @@
 **大きさ:** L
 
 ### - [ ] タスク 27: 冊の追加・差し替え・削除の開始と完了（API-26〜API-28・API-32・ANS-04）
+
+**持ち越し（タスク 26 から）:** API-21（`listProperties`）と API-23（`getProperty`）を開いたときの 30 分の打ち切り（手順 2）。TC-40 #2 の「無効な物件の API-26・API-27・API-28 は E-CONFLICT」、TC-42 #2 の API-26〜API-28・API-32 と #3 の `POST /api/book-versions/{id}/pages/1`（API-31 はタスク 28）を `tests/integration/authorization.test.ts` に足す。
 
 **説明:** Server Action `startBookAddition`・`startBookReplacement`・`deleteBook`・`completeBookVersion` と ANS-04（全ページ成功なら新しい版を反映済みにして前の版を消す、失敗なら前の版のまま冊を「失敗」）を作る。API-21・API-23 を開いたときの 30 分の打ち切りを足す。ファイルの種類・大きさ（50MB）・ページ数（150）の規則はスキーマで画面と共有する。
 
@@ -541,6 +543,8 @@
 **大きさ:** M
 
 ### - [ ] タスク 29: ブラウザの取り込みと S-12 のマニュアル部分（ANS-01・ANS-02）
+
+**持ち越し（タスク 26 から）:** API-23（`getProperty`、`src/domain/services/properties.ts`）の冊の一覧（各冊の表示に使う版の選び方を含む）を足し、`PropertyDetailView` に E-09〜E-13・E-17・E-18・E-22〜E-30・E-32・E-33 を足す（E-04 と E-14 の間）。
 
 **説明:** `pdfjs-dist` を入れ、職員のブラウザで PDF をページに分け（ANS-01）、幅 1,200px の WebP にして（ANS-02）、同時 4 ページ・2 回の再送で API-31 に送り、最後に API-32 を呼ぶ段取りを作る。S-12 のマニュアルの部分（冊の一覧と反映状態、追加・差し替え・削除のモーダル、取り込みの進み具合 E-33、失敗の注記）を作る。
 

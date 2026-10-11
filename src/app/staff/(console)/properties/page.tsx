@@ -1,9 +1,16 @@
+import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { createProperty } from "@/app/actions/properties";
+import { listProperties } from "@/domain/services/properties";
+import { STAFF_COOKIE } from "@/domain/services/staff-auth";
+
 import { Forbidden } from "../../_components/Forbidden";
+import { PropertyList } from "../../_components/PropertyList";
 import { requireStaff } from "../../dal";
 
-// S-11 物件の一覧（/staff/properties）。マニュアル保守担当だけ。一覧の中身はタスク 25 で作る
+// S-11 物件の一覧（/staff/properties）。マニュアル保守担当だけ
 export default function Page() {
   return (
     <Suspense fallback={null}>
@@ -17,13 +24,9 @@ async function PropertiesGate() {
   if (access.kind === "forbidden") {
     return <Forbidden role={access.role} home={access.home} />;
   }
-  return (
-    <section id="S-11" className="p-6 lg:p-8">
-      <div className="flex flex-col gap-5 max-w-[1100px]">
-        <h1 className="text-xl font-bold" data-id="S-11.E-01">
-          物件とマニュアル
-        </h1>
-      </div>
-    </section>
-  );
+  const token = (await cookies()).get(STAFF_COOKIE.name)?.value;
+  // 時刻はリクエスト時の値（Cache Components では connection() のあとで作る）
+  await connection();
+  const result = await listProperties(token, { now: new Date() });
+  return <PropertyList result={result} create={createProperty} />;
 }

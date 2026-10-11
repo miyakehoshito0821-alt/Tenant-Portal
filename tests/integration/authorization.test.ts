@@ -14,6 +14,12 @@ import type { Client } from "pg";
 import { GET as getUnansweredCsv } from "@/app/api/unanswered-questions.csv/route";
 import { decideStaffAccess } from "@/app/staff/access";
 import { getHandoff, listHandoffs } from "@/domain/services/handoff-list";
+import {
+  createProperty,
+  deactivateProperty,
+  listProperties,
+  updateProperty,
+} from "@/domain/services/properties";
 import { getPropertyOptions } from "@/domain/services/property-options";
 import {
   createTenant,
@@ -324,5 +330,47 @@ describe("API-21 物件の選択肢（呼び出し元の画面の権限）", () 
       ["日本橋 三和ビル", "active"],
     ]);
     expect(denied.ok || denied.error.code).toBe("E-FORBIDDEN");
+  });
+});
+
+describe("TC-42 問い合わせ担当だけでは物件を管理できない", () => {
+  it("TC-42 #1 問い合わせ担当だけの職員の API-21（S-11）・API-22・API-24・API-25 は E-FORBIDDEN（マニュアル保守担当の C.E-12）で、T-01 は変わらない。API-26〜API-28・API-32・API-04 はタスク 27 以降で足す", async () => {
+    const token = await signIn("inquiry@example.com", {
+      inquiry: true,
+      maintainer: false,
+    });
+    const p = await client.query<{ id: string }>(
+      `insert into properties (name, emergency_name, emergency_tel, office_name, office_tel)
+       values ('物件A', '防災', '03-1234-5678', '管理', '03-1234-5679') returning id`,
+    );
+    const before = await client.query("select * from properties order by id");
+    const input = {
+      name: "新しい物件",
+      emergencyName: "防災",
+      emergencyTel: "03-1234-5678",
+      officeName: "管理",
+      officeTel: "03-1234-5679",
+    };
+    const forbidden = {
+      ok: false,
+      error: {
+        code: "E-FORBIDDEN",
+        message:
+          "この画面は「マニュアル保守担当」の権限を持つ職員だけが使えます。権限が必要な場合は、システムの運用担当に依頼してください。",
+      },
+    };
+
+    expect(await listProperties(token, { now: new Date() })).toEqual(forbidden);
+    expect(await createProperty(token, input, { now: new Date() })).toEqual(
+      forbidden,
+    );
+    expect(
+      await updateProperty(token, p.rows[0].id, input, { now: new Date() }),
+    ).toEqual(forbidden);
+    expect(
+      await deactivateProperty(token, p.rows[0].id, { now: new Date() }),
+    ).toEqual(forbidden);
+    const after = await client.query("select * from properties order by id");
+    expect(after.rows).toEqual(before.rows);
   });
 });

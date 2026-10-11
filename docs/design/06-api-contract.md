@@ -838,7 +838,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 
 **Input**: activeOnly（boolean。S-13 の選択肢と S-10 の登録は true）
 
-選択肢の部分（id・name・status を名前順に、権限は呼び出し元の画面のもの）は、S-07 のためにタスク 23 で先に作った（services `getPropertyOptions`）。手順 2 の 30 分の打ち切りと、S-11 の集計は API-21 の残りとしてタスク 26 で作る
+選択肢の部分（id・name・status を名前順に、権限は呼び出し元の画面のもの）は、S-07 のためにタスク 23 で先に作った（services `getPropertyOptions`）。S-11 の一覧と集計はタスク 26 で作った（services `listProperties`）。手順 2 の 30 分の打ち切りは、版を扱うタスク 27 で作る
 
 **Process**
 
@@ -875,7 +875,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 | officeName | フォーム | string | Yes | 1〜100 文字 | 管理会社の連絡先の名称 | S-11.E-07 |
 | officeTel | フォーム | string | Yes | 電話番号の形式 | 管理会社の電話番号 | S-11.E-07 |
 
-**Process**: 1. 権限確認 2. 検証（S-11 の入力バリデーションの全行、E-VALIDATION） 3. T-01 に書く（status = active） 4. S-12（`/staff/properties/{id}`）へリダイレクト
+**Process**: 1. 権限確認 2. 検証（S-11 の入力バリデーションの全行、E-VALIDATION） 3. T-01 に書く（status = active） 4. S-12（`/staff/properties/{id}`）へリダイレクト（`{ propertyId }` を返し、S-11 のモーダルがその S-12 へ移る。S-10 などのモーダルと同じく、E-VALIDATION・E-INTERNAL をモーダルの中に出せるようにするため。タスク 26 で補足）
 
 **Output（成功）**: S-12 へのリダイレクト
 
@@ -901,6 +901,8 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 1. 権限確認
 2. この物件の版のうち、processing かつ uploaded_at が 30 分より前のものを失敗にする（API-21 の手順 2 と同じ）
 3. T-01、有効なテナント数、T-07（名前順）を読む。各冊について、表示に使う版を決める: processing か failed の版があればそれ（最後の追加・差し替え）、無ければ active の版
+
+物件の情報と有効なテナント数はタスク 26 で、冊の一覧はマニュアルの部分を作るタスク 29 で、手順 2 はタスク 27 で作る
 
 **Output**
 
