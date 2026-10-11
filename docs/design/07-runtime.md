@@ -51,7 +51,7 @@ flowchart LR
 | コンポーネント | 役割 | 実行形態 | 対応する N- |
 |--------------|------|---------|------------|
 | Next.js アプリ | 画面・Server Actions・Route Handlers（API-01〜API-33） | Vercel Functions（Node.js、Fluid compute、関数の地域は `hnd1`、最大 300 秒） | N-01, N-02, N-06, N-07 |
-| Cron | JOB-01 を 1 日 1 回呼ぶ | Vercel Cron（Hobby: 1 日 1 回、時刻は ±59 分） | N-05, N-08 |
+| Cron | JOB-01 を 1 日 1 回呼ぶ | Vercel Cron（Hobby: 1 日 1 回、時刻は ±59 分）。`vercel.json` の `crons` に `0 19 * * *`（Cron の時刻は常に UTC なので、日本時間 4:00。https://vercel.com/docs/cron-jobs 。タスク 31 で補足） | N-05, N-08 |
 | データベース | 全テーブル（T-01〜T-15）、全文検索 | Supabase Free（PostgreSQL、東京 ap-northeast-1、500MB） | N-01, N-03, N-06, N-08 |
 | Claude API | 取り込みの読み取り・判定・回答 | 外部サービス（Anthropic、従量課金、月 $10 の上限） | N-01, N-04, N-09 |
 | Resend | 引き継ぎの通知メール・エラーの要約メール | 外部サービス（無料、月 3,000 通・1 日 100 通） | N-02（運用）, R-05-7 |
@@ -137,7 +137,7 @@ flowchart LR
 | 死活監視 | UptimeRobot Free が 5 分ごとに `GET /api/health` を確かめる。200 以外が続いたら開発者にメール | N-02 |
 | 稼働率 | UptimeRobot の月ごとの稼働率の記録で測る（§0 のとおり 99.5% は約束しない） | N-02 |
 | ログ | アプリはエラーを Vercel のログ（1 時間保持）に出し、同じ内容を T-15 に書く（API・IPO 契約の共通エラー形式）。T-15 は 90 日で JOB-01 が消す。リクエストごとに ID を振り、ログと T-15 の両方に入れて追えるようにする。個人情報（連絡先・質問の文）はログにも T-15 にも書かない | N-06, N-08 |
-| エラーの知らせ | JOB-01 の最後に、前日（日本時間）の T-15 が 1 件以上あれば、件数を種類別に数え、最新 20 件の要約（日時・操作・コード）を ALERT_MAIL_TO にメールする | N-02 |
+| エラーの知らせ | JOB-01 の最後に、前日（日本時間）の T-15 が 1 件以上あれば、件数を種類別に数え、最新 20 件の要約（日時・操作・コード）を ALERT_MAIL_TO にメールする。テキストメールで、件名は「【テナントポータル】前日のエラー {n} 件（{YYYY-MM-DD}）」、本文は記録した件数・種類別の件数・新しい順の各行（日時 操作 コード 要約）・確かめる場所・送信専用の注記。ALERT_MAIL_TO が無ければ送らない。Idempotency-Key は日付ごとに 1 つ（`src/domain/mail/error-digest.ts`。タスク 31 で補足） | N-02 |
 | 性能（N-01） | T-12.elapsed_ms から、月ごとの 95 パーセンタイルを SQL で集計する（開発者が月 1 回） | N-01 |
 | 反映時間（N-05） | T-08.uploaded_at と finished_at の差を、月ごとに SQL で集計する | N-05 |
 | 費用（N-09） | Anthropic の Console の月の上限 $10。Resend・Vercel・Supabase・UptimeRobot は無料枠の使用量をダッシュボードで月 1 回確かめる | N-09 |

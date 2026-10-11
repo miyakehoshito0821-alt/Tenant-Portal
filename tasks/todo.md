@@ -590,15 +590,15 @@
 
 ## Phase 7: 運用・品質・リリース
 
-### - [ ] タスク 31: 定期処理 JOB-01 と Cron
+### - [x] タスク 31: 定期処理 JOB-01 と Cron
 
 **説明:** Route Handler `GET /api/jobs/cleanup`（`Authorization: Bearer {CRON_SECRET}`、違えば 401）で JOB-01 の手順（止まった取り込みの失敗、期限切れのセッション・誤りの記録の削除、連絡先 1 年・履歴 2 年・T-15 90 日の削除、前日のエラーの要約メール）を順に流す。1 つの手順の失敗で残りを止めない。`vercel.json` に 1 日 1 回の Cron を書く。
 
 **受入基準:**
-- [ ] TC-65 #1〜#11 が通る
+- [x] TC-65 #1〜#11 が通る
 
 **確かめ方:**
-- [ ] `npm run test:integration`（`tests/integration/job-cleanup.test.ts`、時計を固定、Resend は偽物）
+- [x] `npm run test:integration`（`tests/integration/job-cleanup.test.ts`、時計を固定、Resend は偽物）
 
 **依存:** タスク 21, タスク 27
 **設計の参照:** JOB-01, N-05, N-08, R-06-3, データモデル設計書 §6, インフラ・実行環境設計書 §0・§7, TC-65（TC-98 はタスク 35）
