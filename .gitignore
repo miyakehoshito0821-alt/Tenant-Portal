@@ -46,3 +46,6 @@ next-env.d.ts
 
 # npm run db:backup のバックアップ（個人情報を含むので Git に入れない。インフラ・実行環境設計書 §6）
 /backups/
+# 架空のデモのマニュアル（db/seed/demo-manuals/）の評価用の質問は、他社の資料を含まないので Git に入れる
+!/eval/新菜摘区第二ビル.json
+!/eval/湖美智子区第一ビル.json
