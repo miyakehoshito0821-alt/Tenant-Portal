@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 回答品質の評価（npm run eval）の質問ファイルと結果。他社のマニュアルの内容を含むので Git に入れない（形は eval/README.md）
+/eval/*.json
+/eval/results/
