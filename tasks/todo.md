@@ -657,6 +657,11 @@
 
 **説明:** 利用者が行う手順をまとめ、エージェントは手順書の確認とローカルで確かめられることを担う。Supabase の本番用プロジェクト、Vercel のプロジェクトと環境変数（Preview / Production）、UptimeRobot、Anthropic の Console の月 $10 の上限を設定する。インフラ・実行環境設計書 §5 のデプロイ手順（検査 → 検証用 DB → ENV-02 → 本番のバックアップ → 本番 DB → main に push → 疎通確認）を流す。
 
+**進み具合（2026-10-11）:**
+- 本番用の Supabase のプロジェクトを作り（利用者）、`.env.prod-db`（Git 管理外、権限 600）から `npm run db:migrate -- --env .env.prod-db` で 001〜014 を流した（表 16、すべて RLS、pgroonga・pgcrypto）。表が 0 の DB だったのでバックアップは取っていない
+- Vercel にリポジトリを取り込み（プロジェクト名 tenant-portal）、main を push して本番のデプロイができた（環境変数を入れる前のビルド）。環境変数を Production / Preview に入れた（利用者。`NEXT_PUBLIC_` は Config）
+- `preview/release-1` を push したが、main と同じコミットは Vercel がデプロイし直さないのでプレビューが作られなかった。新しいコミットを push してプレビューを作る
+
 **受入基準:**
 - [ ] TC-95〜TC-98 が ENV-02・ENV-03 で通る
 - [ ] TC-70・TC-74 の月 1 回の確認の場所（UptimeRobot の記録、各ダッシュボード）がそろっている
