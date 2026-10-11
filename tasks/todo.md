@@ -466,16 +466,16 @@
 **触るファイル:** `src/domain/services/unanswered.ts`, `src/app/api/unanswered-questions.csv/route.ts`, `src/app/staff/unanswered/page.tsx`, テスト 3〜4 本
 **大きさ:** M
 
-### - [ ] タスク 25: テナントの管理（API-17〜API-20・S-10）
+### - [x] タスク 25: テナントの管理（API-17〜API-20・S-10）
 
 **説明:** テナント名の Zod スキーマ、services `listTenants` と Server Action `createTenant`・`reissueTenantCode`・`deactivateTenant`（無効な物件には登録しない、コードは発行・再発行の 1 回だけ表示）、S-10 とそのモーダルを作る。
 
 **受入基準:**
-- [ ] TC-32〜TC-37、TC-27（テナントの部分）と TC-78 #11 が通る
-- [ ] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-10` と一致する
+- [x] TC-32〜TC-37、TC-27（テナントの部分）と TC-78 #11 が通る
+- [x] 見出しの階層・要素の順序・文言・`data-id` がモックの `#S-10` と一致する
 
 **確かめ方:**
-- [ ] `npm run test:unit`（`tests/unit/schemas/tenant.test.ts`, `s10-tenants.test.tsx`）、`npm run test:integration`（`tests/integration/tenants.test.ts`, `tests/integration/authorization.test.ts`）
+- [x] `npm run test:unit`（`tests/unit/schemas/tenant.test.ts`, `s10-tenants.test.tsx`）、`npm run test:integration`（`tests/integration/tenants.test.ts`, `tests/integration/authorization.test.ts`）
 
 **依存:** タスク 8, タスク 20
 **設計の参照:** F-08, R-08-1〜R-08-6, AC-08-1〜AC-08-5, API-17〜API-20, S-10, モック `#S-10`, TC-27, TC-32〜TC-37, TC-78 #11, TC-57（その画面の行）, 見た目の一致 TC-90（タスク 36）

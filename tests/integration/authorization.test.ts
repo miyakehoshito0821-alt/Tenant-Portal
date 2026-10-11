@@ -15,6 +15,12 @@ import { GET as getUnansweredCsv } from "@/app/api/unanswered-questions.csv/rout
 import { decideStaffAccess } from "@/app/staff/access";
 import { getHandoff, listHandoffs } from "@/domain/services/handoff-list";
 import { getPropertyOptions } from "@/domain/services/property-options";
+import {
+  createTenant,
+  deactivateTenant,
+  listTenants,
+  reissueTenantCode,
+} from "@/domain/services/tenants";
 import { listUnansweredQuestions } from "@/domain/services/unanswered";
 import { encryptTotpSecret, parseTotpKey } from "@/domain/crypto/totp-secret";
 import {
@@ -204,7 +210,7 @@ describe("職員画面のガード（画面設計書「権限と表示」、API-
 });
 
 describe("TC-27 問い合わせ担当だけが一覧・CSV・テナントを使える", () => {
-  it("TC-27 #1 保守担当だけの職員は API-13・API-14・API-15 が E-FORBIDDEN（C.E-12 の文言）。API-17 はタスク 25 で足す", async () => {
+  it("TC-27 #1 保守担当だけの職員は API-13・API-14・API-15・API-17 が E-FORBIDDEN（C.E-12 の文言）", async () => {
     const token = await signIn("maintainer@example.com", {
       inquiry: false,
       maintainer: true,
@@ -229,6 +235,43 @@ describe("TC-27 問い合わせ担当だけが一覧・CSV・テナントを使�
     expect(
       await listUnansweredQuestions(token, {}, { now: new Date() }),
     ).toEqual(forbidden);
+    expect(await listTenants(token, {}, { now: new Date() })).toEqual(
+      forbidden,
+    );
+  });
+
+  it("TC-27 #3・TC-36 保守担当だけの職員の API-18・API-19・API-20 は E-FORBIDDEN で、T-02 は変わらない", async () => {
+    const token = await signIn("maintainer@example.com", {
+      inquiry: false,
+      maintainer: true,
+    });
+    const p = await client.query<{ id: string }>(
+      `insert into properties (name, emergency_name, emergency_tel, office_name, office_tel)
+       values ('物件A', '防災', '03-1234-5678', '管理', '03-1234-5679') returning id`,
+    );
+    const t = await client.query<{ id: string }>(
+      "insert into tenants (property_id, name, code_hmac) values ($1, '既存', 'h') returning id",
+      [p.rows[0].id],
+    );
+    const before = await client.query("select * from tenants order by id");
+
+    const results = [
+      await createTenant(
+        token,
+        { propertyId: p.rows[0].id, name: "テスト商事" },
+        { now: new Date() },
+      ),
+      await reissueTenantCode(token, t.rows[0].id, { now: new Date() }),
+      await deactivateTenant(token, t.rows[0].id, { now: new Date() }),
+    ];
+
+    expect(results.map((r) => r.ok || r.error.code)).toEqual([
+      "E-FORBIDDEN",
+      "E-FORBIDDEN",
+      "E-FORBIDDEN",
+    ]);
+    const after = await client.query("select * from tenants order by id");
+    expect(after.rows).toEqual(before.rows);
   });
 
   it("TC-27 #2 保守担当だけの職員の GET /api/unanswered-questions.csv は 403 E-FORBIDDEN", async () => {

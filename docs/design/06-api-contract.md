@@ -795,7 +795,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 
 1. 権限確認
 2. T-02 と T-01 を読む。無ければ E-NOT-FOUND。物件が inactive なら E-CONFLICT
-3. 新しいコードを作り、T-02 を code_hmac = 新しい値、code_version = +1、code_issued_at = 今、status = active、deactivated_at = NULL に更新する（重複時の作り直しは API-18 と同じ）
+3. 新しいコードを作り、T-02 を code_hmac = 新しい値、code_version = +1、code_issued_at = 今、status = active、deactivated_at = NULL に更新する（重複時の作り直しは API-18 と同じ）。更新は手順 2 で読んだ code_version のままのときだけ行い、同時に再発行されて版が変わっていたら E-INTERNAL にする（版を飛ばさない。タスク 25 で補足）
 4. コードを返す
 
 **Output（成功）**: `{ tenantId, tenantName, code }`（S-10.E-20・E-21）
