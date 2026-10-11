@@ -126,8 +126,8 @@ flowchart LR
 | 配置 | Supabase Free、東京（ap-northeast-1）。冗長化は Supabase の標準のまま | N-01, N-02 |
 | 一時停止の防止 | UptimeRobot が 5 分ごとに `GET /api/health`（API-33）を呼び、T-14 を 1 回読む（1 日 288 回の問い合わせ） | N-02（§0） |
 | 一時停止したとき | 警告メール（停止の約 1 週間前）と停止の通知メールを開発者が受ける。Supabase のダッシュボードで「Resume project」を押して戻す（データは保たれる、停止から 1 年以内） | N-02（§0） |
-| バックアップ | 開発者の PC から `npm run db:backup`（`pg_dump` で本番の DB を 1 ファイルに書き出すスクリプト）。マイグレーションの前と、毎月 1 日に手で行う。ファイルは開発者の PC に置き、Git に入れない。直近 3 回分を残す | N-02（§0） |
-| 復元 | `psql` でバックアップのファイルを本番の DB に流し込む。復元の手順は、最初のバックアップを取ったときに検証用の DB で一度試す | N-02 |
+| バックアップ | 開発者の PC から `npm run db:backup`（`pg_dump` で本番の DB を 1 ファイルに書き出すスクリプト）。マイグレーションの前と、毎月 1 日に手で行う。ファイルは開発者の PC に置き、Git に入れない。直近 3 回分を残す。書き出すのは public の表のデータだけ（スキーマはマイグレーションで作る）で、先頭に「トリガーを止めて public の表を空にする」前置きを付ける。本番は `npm run db:backup -- --env <本番用のファイル>`（既定は `.env.local` の検証用）。ファイルは `backups/{接続先のユーザー名}-{日本時間の日時}.sql`、権限 600。`pg_dump` は DB と同じか新しい版（DB は 17 なので `postgresql-client-18`、PostgreSQL の公式の apt リポジトリ）。パスワードは引数に出さず `PGPASSWORD` で渡す（タスク 33 で補足） | N-02（§0） |
+| 復元 | `psql` でバックアップのファイルを本番の DB に流し込む（`psql --single-transaction -v ON_ERROR_STOP=1 -f <ファイル> --dbname <接続先>`。同じマイグレーションを当てた DB に戻す。途中で失敗したら何も変わらない）。復元の手順は、最初のバックアップを取ったときに検証用の DB で一度試す（タスク 33 で補足。https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore 、https://www.postgresql.org/docs/current/app-pgdump.html ） | N-02 |
 | 容量 | 500MB まで。デモの物件は 3 件まで（ページ画像 約 15MB）。Supabase のダッシュボードで使用量を月 1 回確かめ、400MB を超えたらデモの冊を減らす | N-03（§0） |
 
 ## 7. 監視・ログ・アラート

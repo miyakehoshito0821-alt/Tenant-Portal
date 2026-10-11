@@ -43,3 +43,6 @@ next-env.d.ts
 # 回答品質の評価（npm run eval）の質問ファイルと結果。他社のマニュアルの内容を含むので Git に入れない（形は eval/README.md）
 /eval/*.json
 /eval/results/
+
+# npm run db:backup のバックアップ（個人情報を含むので Git に入れない。インフラ・実行環境設計書 §6）
+/backups/
