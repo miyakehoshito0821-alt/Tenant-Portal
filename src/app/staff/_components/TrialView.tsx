@@ -73,11 +73,18 @@ export function TrialView({
 
   async function run(key: number, question: string): Promise<void> {
     const current = generation.current;
-    const result = await ask({
-      propertyId,
-      ...(conversationId ? { conversationId } : {}),
-      question,
-    });
+    let result: ActionResult<AskResult>;
+    try {
+      result = await ask({
+        propertyId,
+        ...(conversationId ? { conversationId } : {}),
+        question,
+      });
+    } catch {
+      // 通信エラー（Server Action が reject）も E-14（画面設計書 S-13 エラー・例外表示）
+      if (current === generation.current) showError(key, question);
+      return;
+    }
     if (current !== generation.current) return;
     if (result.ok) {
       setConversationId(result.data.conversationId);
@@ -100,6 +107,10 @@ export function TrialView({
       setLengthError(true);
       return;
     }
+    showError(key, question);
+  }
+
+  function showError(key: number, question: string): void {
     setItems((prev) =>
       prev.map((item) =>
         item.key === key ? { key, question, state: "error" } : item,

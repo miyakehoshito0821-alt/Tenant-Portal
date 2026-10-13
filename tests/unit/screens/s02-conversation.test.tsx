@@ -276,6 +276,26 @@ describe("TC-78 #2 S-02 質問とやりとり", () => {
     expect(document.querySelectorAll('[data-id="S-02.E-20"]')).toHaveLength(1);
   });
 
+  it("通信エラー（ask が reject）: E-21 を出して送れる状態に戻り、「もう一度送る」で送り直せる", async () => {
+    const ask = vi
+      .fn<Ask>()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(answered("conv-1", "q-1"));
+    renderS02(ask);
+
+    await send("空調を延長したい");
+    await waitFor(() => expect(byId("S-02.E-21")).not.toBeNull());
+    expect(byId("S-02.E-22")).toBeNull();
+    expect(byId("S-02.E-09")).not.toHaveProperty("disabled", true);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "もう一度送る" }));
+    });
+
+    await waitFor(() => expect(byId("S-02.E-11")).not.toBeNull());
+    expect(byId("S-02.E-21")).toBeNull();
+  });
+
   it("E-VALIDATION（500 文字超）: 送らずに E-10 の上に E-24。空のときは何もしない", async () => {
     const ask = vi.fn<Ask>();
     renderS02(ask);

@@ -100,9 +100,16 @@ export function Conversation({
   const pending = items.some((item) => item.state === "pending");
 
   async function run(key: number, question: string): Promise<void> {
-    const result = await ask(
-      conversationId ? { conversationId, question } : { question },
-    );
+    let result: ActionResult<AskResult>;
+    try {
+      result = await ask(
+        conversationId ? { conversationId, question } : { question },
+      );
+    } catch {
+      // 通信エラー（Server Action が reject）も E-21（画面設計書 S-02 エラー・例外表示）
+      showError(key, question);
+      return;
+    }
     if (result.ok) {
       setConversationId(result.data.conversationId);
       setItems((prev) =>
@@ -124,6 +131,10 @@ export function Conversation({
       setLengthError(true);
       return;
     }
+    showError(key, question);
+  }
+
+  function showError(key: number, question: string): void {
     setItems((prev) =>
       prev.map((item) =>
         item.key === key ? { key, question, state: "error" } : item,

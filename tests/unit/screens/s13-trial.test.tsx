@@ -253,6 +253,30 @@ describe("S-13 試し質問", () => {
     expect(byId("S-13.E-08")).not.toBeNull();
   });
 
+  it("通信エラー（ask が reject）も E-14。送れる状態に戻り、「もう一度送る」で送り直せる", async () => {
+    const ask = vi
+      .fn<Ask>()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(answer());
+    renderTrial(ask, "p-1");
+
+    await send("空調は？");
+    expect(byId("S-13.E-14")).not.toBeNull();
+    expect(byId("S-13.E-15")).toBeNull();
+    expect(
+      (screen.getByRole("button", { name: "送る" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "もう一度送る" }));
+    });
+
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(byId("S-13.E-14")).toBeNull();
+    expect(byId("S-13.E-08")).not.toBeNull();
+  });
+
   it("500 文字を超えると送らずに E-16（E-06 の上）。サーバーの E-VALIDATION も E-16。空なら送らない", async () => {
     const ask = vi.fn<Ask>().mockResolvedValue({
       ok: false,

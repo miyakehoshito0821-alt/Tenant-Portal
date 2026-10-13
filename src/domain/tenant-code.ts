@@ -19,9 +19,18 @@ export function formatTenantCode(code: string): string {
   return code.match(new RegExp(`.{1,${GROUP}}`, "g"))?.join("-") ?? code;
 }
 
-// 照合の前に大文字にそろえ、ハイフンと空白を除く
+// かな入力の「-」キーで入る長音と、ダッシュ・マイナスの類（NFKC では半角のハイフンにならないもの）
+const SEPARATORS = /[-\s‐‑‒–—―−ー]/g;
+
+// 正規化する前の生の入力の上限（API-01 の Input）。NFKC は結合文字が続くと長さの 2 乗の時間がかかるので、
+// 長い入力は正規化せずに空（誤ったコード）として扱う。全角や区切りを足しても 12 文字のコードには十分
+const MAX_RAW_LENGTH = 128;
+
+// 照合の前に NFKC で全角の英数字・ハイフン・空白を半角にし、大文字にそろえ、ハイフン・長音・ダッシュ類と空白を除く
+// （API-01 の手順 2。コードの 32 文字にはどれも含まれない）
 export function normalizeTenantCode(input: string): string {
-  return input.toUpperCase().replace(/[-\s]/g, "");
+  if (input.length > MAX_RAW_LENGTH) return "";
+  return input.normalize("NFKC").toUpperCase().replace(SEPARATORS, "");
 }
 
 // DB にはコードそのものではなく、この HMAC-SHA256（16 進）だけを持つ（T-02.code_hmac）

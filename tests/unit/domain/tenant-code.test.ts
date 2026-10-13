@@ -41,12 +41,39 @@ describe("テナントコード", () => {
     expect(normalizeTenantCode(" abcd-efgh jklm ")).toBe("ABCDEFGHJKLM");
   });
 
+  it("全角の英数字・ハイフン・空白、かな入力の長音「ー」やダッシュ類も、半角と同じにそろえる", () => {
+    expect(normalizeTenantCode("ＡＢＣＤ－ＥＦＧＨ－ＪＫＬＭ")).toBe(
+      "ABCDEFGHJKLM",
+    );
+    expect(normalizeTenantCode("ａｂｃｄ　ｅｆｇｈ　２３４５")).toBe(
+      "ABCDEFGH2345",
+    );
+    expect(normalizeTenantCode("ABCDーEFGH‐JKLM")).toBe("ABCDEFGHJKLM");
+    expect(normalizeTenantCode("ABCD−EFGH―JKLM–2345—6789")).toBe(
+      "ABCDEFGHJKLM23456789",
+    );
+  });
+
+  it("生の入力が 128 文字を超えたら正規化せずに空を返す（NFKC の処理時間が長さの 2 乗で増えるため）", () => {
+    const padded = `${" ".repeat(116)}ABCDEFGHJKLM`;
+    expect(padded).toHaveLength(128);
+    expect(normalizeTenantCode(padded)).toBe("ABCDEFGHJKLM");
+    expect(normalizeTenantCode(` ${padded}`)).toBe("");
+
+    // 結合文字を並べた 1MB 近い入力でも、すぐに返る
+    const combining = "̖́ͅ".repeat(110_000);
+    const started = performance.now();
+    expect(normalizeTenantCode(combining)).toBe("");
+    expect(performance.now() - started).toBeLessThan(50);
+  });
+
   it("HMAC-SHA256 は 16 進 64 文字で、表記の揺れ（小文字・ハイフン・空白）があっても同じ値になる", () => {
     const key = "k".repeat(48);
     const a = hashTenantCode("ABCD-EFGH-JKLM", key);
     expect(a).toMatch(/^[0-9a-f]{64}$/);
     expect(hashTenantCode("abcd efgh jklm", key)).toBe(a);
     expect(hashTenantCode("ABCDEFGHJKLM", key)).toBe(a);
+    expect(hashTenantCode("ＡＢＣＤーＥＦＧＨーＪＫＬＭ", key)).toBe(a);
   });
 
   it("鍵が違えば HMAC も違う", () => {
