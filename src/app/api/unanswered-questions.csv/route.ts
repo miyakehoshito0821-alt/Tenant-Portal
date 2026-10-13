@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { csvLine } from "@/domain/csv";
 import { formatJstDate, formatJstDateTime } from "@/domain/datetime";
 import { HTTP_STATUS, type RouteErrorBody } from "@/domain/errors";
 import type { UnansweredKind } from "@/domain/repositories/questions";
@@ -16,11 +17,6 @@ const KIND_LABEL: Record<UnansweredKind, string> = {
   handed_off: "引き継がれた",
 };
 const BOM = "﻿";
-
-// 各値はダブルクォートで囲み、中のダブルクォートは 2 つにする
-function csvLine(values: string[]): string {
-  return `${values.map((v) => `"${v.replaceAll('"', '""')}"`).join(",")}\r\n`;
-}
 
 export async function GET(request: NextRequest): Promise<Response> {
   const params = request.nextUrl.searchParams;
