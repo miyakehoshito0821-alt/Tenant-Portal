@@ -19,7 +19,12 @@ import type { PropertyDetail } from "@/domain/services/properties";
 
 import { trialPath } from "../paths";
 
-import { ingestBook, type IngestDeps, type OpenPdf } from "./browser-ingest";
+import {
+  ingestBook,
+  type IngestDeps,
+  type IngestResult,
+  type OpenPdf,
+} from "./browser-ingest";
 import { Modal } from "./Modal";
 
 // S-12 物件の詳細のマニュアルの部分（画面設計書 S-12 の E-09〜E-13・E-17・E-18・E-22〜E-33、モック #S-12）
@@ -81,17 +86,23 @@ export function BookManager({
     file: File,
     start: (file: BookFile) => Promise<Started>,
   ): Promise<ModalErrors | null> {
-    const result = await ingestBook(file, ingest.open, {
-      start,
-      sendPage: ingest.sendPage,
-      complete: actions.complete,
-      onStarted: (total) => {
-        setDialog(null);
-        setProgress({ name, sent: 0, total });
-        router.refresh();
-      },
-      onProgress: (sent, total) => setProgress({ name, sent, total }),
-    });
+    let result: IngestResult;
+    try {
+      result = await ingestBook(file, ingest.open, {
+        start,
+        sendPage: ingest.sendPage,
+        complete: actions.complete,
+        onStarted: (total) => {
+          setDialog(null);
+          setProgress({ name, sent: 0, total });
+          router.refresh();
+        },
+        onProgress: (sent, total) => setProgress({ name, sent, total }),
+      });
+    } finally {
+      // 取り込みを進めていなければ E-33 は出さない（モーダルを閉じたあとに失敗しても残さない）
+      setProgress(null);
+    }
     if (result.kind === "invalid") return { fields: result.fields };
     if (result.kind === "rejected") {
       const { error } = result;
@@ -102,7 +113,6 @@ export function BookManager({
       if (error.message === MESSAGES["S-12.E-32"]) return { inactive: true };
       return { failed: true };
     }
-    setProgress(null);
     router.refresh();
     return null;
   }

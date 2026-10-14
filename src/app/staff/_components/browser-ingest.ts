@@ -123,7 +123,8 @@ async function sendAll(
     if (outcome === "stop") return "stopped";
     if (outcome === "fail") return finish(versionId, "failed", deps);
 
-    const done = await deps.complete({ versionId, outcome: "completed" });
+    const done = await sendComplete(versionId, "completed", deps);
+    if (!done) return "stopped";
     if (done.ok) return done.data.status;
     const missing = done.error.details?.missingPages;
     if (
@@ -142,8 +143,21 @@ async function finish(
   outcome: "failed",
   deps: IngestDeps,
 ): Promise<"failed" | "stopped"> {
-  const done = await deps.complete({ versionId, outcome });
-  return done.ok ? "failed" : "stopped";
+  const done = await sendComplete(versionId, outcome, deps);
+  return done?.ok ? "failed" : "stopped";
+}
+
+// API-32。通信エラー（Server Action が reject）は null。止めるだけで、版は 30 分で失敗になる（TC-52 #7）
+async function sendComplete(
+  versionId: string,
+  outcome: "completed" | "failed",
+  deps: IngestDeps,
+): Promise<ActionResult<{ status: "ready" | "failed" }> | null> {
+  try {
+    return await deps.complete({ versionId, outcome });
+  } catch {
+    return null;
+  }
 }
 
 // pages を同時 4 ページずつ送る。1 ページでも止める理由があれば、新しいページは送らない

@@ -253,6 +253,35 @@ describe("TC-52 ブラウザの取り込みの段取り", () => {
     expect(result).toEqual({ kind: "done", status: "ready" });
   });
 
+  it("TC-52 #7 API-32 が通信エラー（Server Action が reject）なら止める（版は 30 分で失敗になる）", async () => {
+    const completedFails = fakeDeps();
+    completedFails.deps.complete = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const failedFails = fakeDeps((page) =>
+      page === 2
+        ? { ok: false, status: 400, code: "E-VALIDATION" }
+        : { ok: true },
+    );
+    failedFails.deps.complete = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+
+    const completed = await ingestBook(
+      pdfFile(),
+      async () => fakePdf(3).pdf,
+      completedFails.deps,
+    );
+    const failed = await ingestBook(
+      pdfFile(),
+      async () => fakePdf(3).pdf,
+      failedFails.deps,
+    );
+
+    expect(completed).toEqual({ kind: "done", status: "stopped" });
+    expect(failed).toEqual({ kind: "done", status: "stopped" });
+  });
+
   it("API-26・API-27 が拒んだら、その結果を返してページは送らない（モーダルが E-25・E-27・E-31・E-32 を出す）", async () => {
     const { pdf } = fakePdf(3);
     const f = fakeDeps();

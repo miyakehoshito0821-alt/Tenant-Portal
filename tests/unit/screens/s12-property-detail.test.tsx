@@ -595,6 +595,46 @@ describe("S-12 物件の詳細（マニュアルの部分）", () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
+  it("冊を追加: 完了（API-32）が通信エラーでも E-33 を消して読み直す（取り込み中のまま残さない）", async () => {
+    const complete = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const startAddition = vi.fn(async () => ({
+      ok: true as const,
+      data: { bookId: "b-9", versionId: "v-9" },
+    }));
+    renderDetail(
+      withBooks([]),
+      { startAddition, complete },
+      {
+        open: async () => ({
+          pageCount: 2,
+          getPage: async () => ({
+            text: "",
+            toWebp: async () => new Blob(["x"], { type: "image/webp" }),
+          }),
+          close: async () => {},
+        }),
+        sendPage: vi.fn(async () => ({ ok: true }) as const),
+      },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "冊を追加" }));
+    fireEvent.change(screen.getByLabelText("冊名必須"), {
+      target: { value: "入居のしおり" },
+    });
+    fireEvent.change(screen.getByLabelText("PDF ファイル必須"), {
+      target: { files: [new File(["%PDF"], "shiori.pdf")] },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "追加する" }));
+    });
+
+    expect(complete).toHaveBeenCalled();
+    expect(byId("S-12.E-33")).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
   it("差し替え: E-22（「{冊名}」を差し替える、いまのファイルの文、E-28「差し替える」）。API-27 に冊を渡す", async () => {
     const startReplacement = vi.fn(async () => ({
       ok: false as const,
