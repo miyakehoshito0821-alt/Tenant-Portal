@@ -493,6 +493,43 @@ describe("TC-61 職員ログインの受付停止", () => {
     expect(next.ok || next.error.code).toBe("E-CREDENTIALS");
     expect((await user()).login_fail_count).toBe(1);
   });
+
+  // 同時に送られた別の試行が、照合のあいだに 5 回目の誤りを書いた状態を、照合の偽物の中で作る
+  async function lockDuringVerify(s: Staff, now: Date): Promise<true> {
+    for (let i = 0; i < 5; i++) await failPassword(s, now);
+    return true;
+  }
+
+  it("TC-61 #5 パスワードの照合のあいだに停止されたら、照合が通っても E-RATE-LIMITED で、T-04 を作らない", async () => {
+    const s = await staff();
+    const now = at("10:00:00");
+
+    const result = await loginWithPassword(
+      { email: s.email, password: s.password },
+      { now, verifyPassword: () => lockDuringVerify(s, now) },
+    );
+
+    expect(result.ok || result.error.code).toBe("E-RATE-LIMITED");
+    expect(await sessions()).toEqual([]);
+  });
+
+  it("TC-61 #5 ワンタイムコードの照合のあいだに停止されたら、照合が通っても E-RATE-LIMITED で、セッションは pending のまま", async () => {
+    const s = await staff();
+    const now = at("10:00:00");
+    const login = await loginWithPassword(
+      { email: s.email, password: s.password },
+      { now },
+    );
+    if (!login.ok) throw new Error("ログインできませんでした");
+
+    const result = await verifyOneTimeCode(
+      { token: login.data.token, code: "000000" },
+      { now, verifyTotp: () => lockDuringVerify(s, now) },
+    );
+
+    expect(result.ok || result.error.code).toBe("E-RATE-LIMITED");
+    expect((await sessions()).map((row) => row.stage)).toEqual(["pending_mfa"]);
+  });
 });
 
 describe("TC-62 ログアウト", () => {
@@ -757,5 +794,28 @@ describe("TC-60 初回ログインで認証アプリを登録する", () => {
     );
 
     expect(result.ok || result.error.code).toBe("E-RATE-LIMITED");
+  });
+
+  it("TC-61 #5 コードの照合のあいだに停止されたら、照合が通っても E-RATE-LIMITED で、T-03 に鍵を書かない", async () => {
+    const { token } = await newcomer();
+    await ready(token);
+    const now = at("10:02:00");
+
+    const result = await confirmTotpEnrollment(
+      { token, code: "000000" },
+      {
+        now,
+        verifyTotp: async () => {
+          await client.query(
+            "update users set login_locked_until = $1 where email = 'new@example.com'",
+            [at("10:17:00")],
+          );
+          return true;
+        },
+      },
+    );
+
+    expect(result.ok || result.error.code).toBe("E-RATE-LIMITED");
+    expect((await newcomerRow()).totp_secret_enc).toBeNull();
   });
 });

@@ -84,6 +84,18 @@ export async function findPendingSession(
     : null;
 }
 
+// 照合が通ったあとに T-03 を読み直し、そのあいだに受付停止が書かれていれば解除時刻を返す（R-12-7）。
+// 停止の確かめは照合の前にも行うが、同時に送られた試行はどれもその前の確かめを通るので、照合のあとにもう一度見る
+export async function lockedAfterVerify(
+  userId: string,
+  now: Date,
+): Promise<Date | null> {
+  const latest = await findUserById(userId);
+  return latest?.loginLockedUntil && latest.loginLockedUntil > now
+    ? latest.loginLockedUntil
+    : null;
+}
+
 export function rateLimited(until: Date): ActionResult<never> {
   return {
     ok: false,
@@ -128,6 +140,8 @@ export async function loginWithPassword(
       const lockedUntil = await recordLoginFailure(user.id, deps.now);
       return lockedUntil ? rateLimited(lockedUntil) : credentials;
     }
+    const lockedMeanwhile = await lockedAfterVerify(user.id, deps.now);
+    if (lockedMeanwhile) return rateLimited(lockedMeanwhile);
 
     // 手順 4・5
     const token = Buffer.from((deps.random ?? randomBytes)(32)).toString(
@@ -200,6 +214,8 @@ export async function verifyOneTimeCode(
             error: { code: "E-CREDENTIALS", message: MESSAGES["S-06.E-05"] },
           };
     }
+    const lockedMeanwhile = await lockedAfterVerify(user.id, deps.now);
+    if (lockedMeanwhile) return rateLimited(lockedMeanwhile);
 
     // 手順 4・5
     await activateStaffSession(session.id, deps.now);

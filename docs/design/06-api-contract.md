@@ -481,7 +481,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 
 1. T-03 を lower(email) で探す（DB の関数 `find_user_by_email`。PostgREST の ilike ではメールアドレスの `_` や `*` がワイルドカードになるため。タスク 18 で補足）。無いか status = inactive なら、時間をそろえるためにダミーのハッシュで照合してから E-CREDENTIALS
 2. login_locked_until が未来なら E-RATE-LIMITED（R-12-7）
-3. Argon2id で password を照合する。違えば login_fail_count を 1 増やし、5 になったら login_locked_until を今 + 15 分、login_fail_count を 0 にして E-RATE-LIMITED。そうでなければ E-CREDENTIALS（数えるのは DB の関数 `record_login_failure` の 1 つの UPDATE。同時の誤りでも数え漏れない。タスク 18 で補足）
+3. Argon2id で password を照合する。違えば login_fail_count を 1 増やし、5 になったら login_locked_until を今 + 15 分、login_fail_count を 0 にして E-RATE-LIMITED。そうでなければ E-CREDENTIALS（数えるのは DB の関数 `record_login_failure` の 1 つの UPDATE。同時の誤りでも数え漏れない。タスク 18 で補足）。合っていても T-03 を読み直し、照合のあいだに login_locked_until が未来になっていれば E-RATE-LIMITED（同時に送られた試行はどれも手順 2 を通るので、停止を飛び越えて試せないようにする。2026-10-14 レビューで補足）
 4. T-04 に（token_hash, user_id, stage = pending_mfa）を書き、Cookie `tp_staff` を設定する
 5. totp_secret_enc が空なら S-14、あれば S-06 へリダイレクトする
 
@@ -514,7 +514,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 
 1. Cookie の T-04 を読む。無い、pending_mfa でない、作成から 10 分を超えた、のどれかなら E-UNAUTHENTICATED
 2. T-03 を読む。login_locked_until が未来なら E-RATE-LIMITED
-3. totp_secret_enc を復号し、otplib で照合する（前後 1 ステップ）。違えば API-08 の手順 3 と同じく回数を数え、E-CREDENTIALS か E-RATE-LIMITED。数字 6 桁でないコード（空を含む）も、照合せずに誤りとして数える（タスク 18 で補足）
+3. totp_secret_enc を復号し、otplib で照合する（前後 1 ステップ）。違えば API-08 の手順 3 と同じく回数を数え、E-CREDENTIALS か E-RATE-LIMITED。数字 6 桁でないコード（空を含む）も、照合せずに誤りとして数える（タスク 18 で補足）。合っていても API-08 の手順 3 と同じく T-03 を読み直す
 4. T-04 を stage = active、authenticated_at = 今、last_active_at = 今にする。T-03.login_fail_count を 0 にする
 5. is_inquiry なら S-07、そうでなければ S-11 へリダイレクトする
 
@@ -571,7 +571,7 @@ API-26・API-27 は画面設計書の仮番のまま「開始」の操作とし�
 
 1. Cookie の T-04 を読む（API-09 の手順 1 と同じ）。pending_totp_secret_enc が空なら E-UNAUTHENTICATED
 2. T-03.login_locked_until が未来なら E-RATE-LIMITED
-3. pending_totp_secret_enc を復号してコードを照合する。違えば API-08 の手順 3 と同じく数えて E-CREDENTIALS か E-RATE-LIMITED
+3. pending_totp_secret_enc を復号してコードを照合する。違えば API-08 の手順 3 と同じく数えて E-CREDENTIALS か E-RATE-LIMITED。合っていても API-08 の手順 3 と同じく T-03 を読み直す
 4. 1 つのトランザクションで: T-03.totp_secret_enc = その値、login_fail_count = 0。T-04 を stage = active、authenticated_at・last_active_at = 今、pending_totp_secret_enc = NULL（supabase-js にトランザクションが無いので DB の関数 `confirm_totp_enrollment`（010）で行う。タスク 19 で補足）
 5. API-09 の手順 5 と同じくリダイレクトする
 

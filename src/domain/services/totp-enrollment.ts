@@ -23,7 +23,11 @@ import {
 import { newRequestId } from "@/domain/request-id";
 
 import { recordError } from "./error-events";
-import { findPendingSession, rateLimited } from "./staff-auth";
+import {
+  findPendingSession,
+  lockedAfterVerify,
+  rateLimited,
+} from "./staff-auth";
 
 // 初回ログインの認証アプリの登録（R-12-5、API-10・API-11）
 
@@ -133,6 +137,8 @@ export async function confirmTotpEnrollment(
             error: { code: "E-CREDENTIALS", message: MESSAGES["S-14.E-08"] },
           };
     }
+    const lockedMeanwhile = await lockedAfterVerify(user.id, deps.now);
+    if (lockedMeanwhile) return rateLimited(lockedMeanwhile);
 
     // 手順 4・5
     if (!(await confirmTotpEnrollmentInDb(session.id, deps.now))) {
