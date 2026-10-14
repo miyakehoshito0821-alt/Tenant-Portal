@@ -97,7 +97,7 @@
 | N-03 | 全物件規模の質問数を流す負荷試験 | 全物件規模で N-01 と N-02 を満たす | この環境では行わない（ADR-010、Supabase Free 500MB・Vercel Hobby）。本番として動かすときに実施 | TC-71 |
 | N-04 | `npm run eval` でデモ物件ごとに評価用の質問 30 問と安全制約の質問を流す | 30 問の 90% 以上で正しい回答と根拠ページ、安全制約の質問は 100% 断る | 判定する | TC-12, TC-16 |
 | N-05 | 取り込みを結合テストで確かめる。公開環境では T-08 の uploaded_at〜finished_at を月ごとに SQL で出す | アップロードから 30 分以内に反映、反映中も回答を止めない | 判定する | TC-43, TC-44, TC-72 |
-| N-06 | 認証・セッション・権限の結合テスト | AC-01-1〜AC-01-6、AC-12-1〜AC-12-7 | 判定する | TC-01〜TC-06, TC-55〜TC-62 |
+| N-06 | 認証・セッション・権限の結合テスト、応答ヘッダー | AC-01-1〜AC-01-6、AC-12-1〜AC-12-7 | 判定する | TC-01〜TC-06, TC-55〜TC-62, TC-100 |
 | N-07 | 手動で 4 ブラウザ × スマホ・PC | テナント側の F-01〜F-05 が使える | 判定する | TC-73 |
 | N-08 | JOB-01 の結合テスト | 連絡先は 1 年、履歴は 2 年で消える | 判定する（ポートフォリオでは最大 1 日遅れを許容、ADR-010） | TC-65 |
 | N-09 | Anthropic の Console と各サービスのダッシュボードを月 1 回確かめる | 年 100 万円以内 | ポートフォリオでは月 $10 以下（ADR-010）で判定する | TC-74 |
@@ -945,6 +945,15 @@
 | 7 | 表示中の告知 A、これからの告知 B | `cancel A` / `cancel B` | どちらも行は残り、API-29 で出なくなる（show_until = 今）。B の show_from は今の 1 秒前になる。取り消した 10 月の停止があっても、10 月の `add` は入る |
 | 8 | 終わった告知 C、無い ID、UUID の形でない ID | `cancel` | エラーで止まり、T-14 は変わらない |
 | 9 | `--env` に SUPABASE_DB_URL の無いファイル / 日時の形が違う / `--start` が無い / 知らない操作 | 各操作 | 理由を出して終了コード 1。T-14 は変わらない |
+
+### TC-100 応答ヘッダー（正常系・単体と疎通確認）
+
+- **対応**: N-06 / インフラ・実行環境設計書 §3「応答ヘッダー」・§8 #5（2026-10-14 レビューで追加）
+- **レベル**: 単体  **実行**: `tests/unit/security-headers.test.ts`（`next.config.ts` の `headers()` を呼ぶ）。デプロイ後は §8 #5 の `curl -I`
+
+| # | Given | When | Then |
+|---|-------|------|------|
+| 1 | `next.config.ts` | `headers()` を呼ぶ | `/(.*)` に CSP（`frame-ancestors 'none'`・`default-src 'self'`・`object-src 'none'`・`form-action 'self'` を含む）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: same-origin`、`Strict-Transport-Security: max-age=63072000; includeSubDomains` |
 
 ### TC-75〜TC-77 ジャーニーの手動確認
 

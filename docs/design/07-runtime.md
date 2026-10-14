@@ -76,6 +76,7 @@ Supabase Free は 2 プロジェクトまでなので、検証用（ENV-01・ENV
 | DB への到達 | アプリからは `@supabase/supabase-js` と `SUPABASE_SECRET_KEY`（サーバー側だけ）。マイグレーション・シーダー・バックアップは開発者の PC から `pg`・`pg_dump` で `SUPABASE_DB_URL`（Session pooler の URI） | N-06 |
 | 行の保護 | 全テーブルで RLS を有効にしポリシーなし（公開キーでは読み書きできない、データモデル設計書） | N-06 |
 | 人の権限 | Vercel・Supabase・Anthropic・Resend・UptimeRobot のアカウントは開発者 1 人。各サービスで 2 段階認証を有効にする | N-06 |
+| 応答ヘッダー | 全パスに `next.config.ts` の `headers()` で付ける。CSP（nonce なし。`default-src 'self'`、`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'`、`img-src 'self' blob: data:`、`font-src 'self' data:`、`object-src 'none'`、`base-uri 'self'`、`form-action 'self'`、`frame-ancestors 'none'`、`upgrade-insecure-requests`）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: same-origin`、`Strict-Transport-Security: max-age=63072000; includeSubDomains`。職員画面を罠サイトの iframe に読み込ませる操作の誘導（クリックジャッキング）を防ぐ。nonce は全画面を動的にするので使わない（Next.js 同梱ドキュメント content-security-policy.md「Without Nonces」。2026-10-14 レビューで補足） | N-06 |
 | Cron の保護 | `GET /api/jobs/cleanup` は `Authorization: Bearer {CRON_SECRET}` が一致しないと 401 | N-06 |
 | TLS・ドメイン | `*.vercel.app` の証明書を Vercel が自動で管理する。HTTP は HTTPS へ転送される | N-06 |
 | 関数の地域 | Vercel の関数の地域を東京（`hnd1`）にする（`vercel.json` の `regions`）。DB と同じ東京に置き、往復の遅れを減らす | N-01 |
@@ -151,6 +152,7 @@ flowchart LR
 | 2 | `/` を開き、デモのテナントコードで入場し、空調の質問をする | 根拠つきの回答が返り、根拠のタブで S-03 が開く（検証設計書で TC- を割り当てる） | ENV-02, ENV-03 |
 | 3 | `/staff` に職員でログインし、引き継ぎの一覧（S-07）を開く | 一覧が出る | ENV-02, ENV-03 |
 | 4 | `GET /api/jobs/cleanup` を `CRON_SECRET` なしで呼ぶ | 401 | ENV-03 |
+| 5 | `curl -I` で `/` と `/staff` を取る | §3「応答ヘッダー」の 5 つが付いている（TC-100） | ENV-02, ENV-03 |
 
 ## 9. コスト概算
 
