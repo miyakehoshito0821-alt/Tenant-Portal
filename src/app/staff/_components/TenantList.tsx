@@ -503,8 +503,12 @@ function CodeDialog({
   const [copied, setCopied] = useState(false);
 
   async function copy(): Promise<void> {
-    await navigator.clipboard?.writeText(issued.code);
-    setCopied(true);
+    try {
+      await navigator.clipboard?.writeText(issued.code);
+      setCopied(true);
+    } catch {
+      // 許可されない・使えないブラウザでは何もしない（コードは画面に出ているので手で写せる）
+    }
   }
 
   return (

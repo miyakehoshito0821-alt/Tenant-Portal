@@ -14,6 +14,7 @@ import { newRequestId } from "@/domain/request-id";
 
 import { failStaleVersions } from "./books";
 import { recordError } from "./error-events";
+import { STAFF_SESSION_MS } from "./staff-auth";
 
 // JOB-01 定期処理（API・IPO 契約 §4、データモデル設計書 §6）。1 日 1 回、Cron が Route Handler から呼ぶ。
 // 各手順は独立に実行し、失敗はログと T-15（E-JOB-FAILED）に残して次の手順へ進む。どの手順も何度流しても結果は同じ
@@ -22,10 +23,6 @@ type Env = Record<string, string | undefined>;
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
-// T-04 の期限（R-12-4、Q5。staff-auth と同じ値）
-const PENDING_MS = 10 * MIN;
-const IDLE_MS = 30 * MIN;
-const LIMIT_MS = 12 * 60 * MIN;
 // 最後の誤りから 1 日（データモデル設計書 §6）
 const CODE_ATTEMPT_MS = DAY;
 // T-15 の保持（ADR-010）
@@ -57,9 +54,9 @@ export async function runCleanup(deps: {
       "staff_sessions",
       () =>
         deleteExpiredStaffSessions({
-          pendingBefore: at(PENDING_MS),
-          idleBefore: at(IDLE_MS),
-          limitBefore: at(LIMIT_MS),
+          pendingBefore: at(STAFF_SESSION_MS.pending),
+          idleBefore: at(STAFF_SESSION_MS.idle),
+          limitBefore: at(STAFF_SESSION_MS.limit),
         }),
     ],
     // 手順 3

@@ -34,9 +34,12 @@ import { recordError } from "./error-events";
 
 // F-12 職員のログイン（API・IPO 契約書「認証」、API-08・API-09・API-12・API-30）
 
-const PENDING_MS = 10 * 60 * 1000; // pending_mfa の有効期間（Q5）
-const IDLE_MS = 30 * 60 * 1000; // 無操作（R-12-4）
-const LIMIT_MS = 12 * 60 * 60 * 1000; // ログインからの最長（R-12-4）
+// T-04 の期限。JOB-01 の削除も同じ値を使う
+export const STAFF_SESSION_MS = {
+  pending: 10 * 60 * 1000, // pending_mfa の有効期間（Q5）
+  idle: 30 * 60 * 1000, // 無操作（R-12-4）
+  limit: 12 * 60 * 60 * 1000, // ログインからの最長（R-12-4）
+} as const;
 const MAX_EMAIL_LENGTH = 254; // API-08 の Input
 const MAX_PASSWORD_LENGTH = 256; // API-08 の Input
 
@@ -76,7 +79,7 @@ export async function findPendingSession(
     : null;
   return session &&
     staffStageAllows(session.stage, operation) &&
-    now.getTime() - session.createdAt.getTime() <= PENDING_MS
+    now.getTime() - session.createdAt.getTime() <= STAFF_SESSION_MS.pending
     ? session
     : null;
 }
@@ -272,11 +275,11 @@ export async function getCurrentStaff(
 
     // 手順 2
     const now = deps.now.getTime();
-    if (now - session.authenticatedAt.getTime() > LIMIT_MS) {
+    if (now - session.authenticatedAt.getTime() > STAFF_SESSION_MS.limit) {
       await deleteStaffSession(session.id);
       return { ok: true, data: { status: "expired_limit" } };
     }
-    if (now - session.lastActiveAt.getTime() > IDLE_MS) {
+    if (now - session.lastActiveAt.getTime() > STAFF_SESSION_MS.idle) {
       await deleteStaffSession(session.id);
       return { ok: true, data: { status: "expired_idle" } };
     }
