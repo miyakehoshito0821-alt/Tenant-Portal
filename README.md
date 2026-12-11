@@ -4,7 +4,7 @@
 SALT2 ブートキャンプ Sprint 1 の作品です（Sprint 1 発表 **1位**）。
 
 - デモ: https://tenant-portal-peach.vercel.app
-  - 入場にはテナントコードが要ります。デモのコードは公開していないので、見たい方は個別にご連絡ください
+  - 入場にはテナントコードが要ります（デモのコードは公開していません）。画面は[発表資料](https://hoshito-portfolio.vercel.app/slides/tenant-portal.pdf)でご覧いただけます
 - 設計書: [docs/design/](docs/design/README.md) ／ 設計判断の記録: [docs/decisions/](docs/decisions/)
 
 ## 何を解決するか
